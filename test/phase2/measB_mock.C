@@ -14,6 +14,10 @@
 // Verdad: mu de B true (árbol truth, KOrigin 0-3) en los eventos con calidad del grupo, sobre las partículas del grupo
 // o sobre los pi+ true. Error: el del ajuste (el de la fracción de pi, aparte).
 //
+// Cantidad publicada (decisión del 27-nov): K+ que paran en el volumen activo por pi+ (K+) que entra en el TPC (final true a
+// z > 0) = R x c / BR, con c = [mu de B con la K parada en el volumen activo por pi+ que llega al TPC] / [mu de B por pi+
+// con calidad], del MC (corrige el sesgo de la calidad del haz y la extrapolación), y BR(K+ -> mu+ nu) = 0,6356.
+//
 //   root -l -b -q 'test/phase2/measB_mock.C+("xs_v100to105d01b.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml")'
 #include "TFile.h"
 #include "TTree.h"
@@ -53,20 +57,24 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   TFile fx(xs); TTree* t = (TTree*)fx.Get("ana"); TTree* tru = (TTree*)fx.Get("truth");
   // ---- truth: mu de B por evento
   using Key = std::tuple<int, int, int>;
-  std::map<Key, int> nBtrue;
-  { Int_t run, sub, evt, kor;
-    tru->SetBranchStatus("*", 0); for(const char* b : {"run", "subrun", "evt", "truemu_korigin"})tru->SetBranchStatus(b, 1);
+  std::map<Key, int> nBtrue, nBact;   // mu de B; y con la K parada (inicio del mu) en el volumen activo
+  { Int_t run, sub, evt, kor; Float_t st[3];
+    const double act[6] = {-360., 360., 0., 607.5, 0., 695.};
+    tru->SetBranchStatus("*", 0); for(const char* b : {"run", "subrun", "evt", "truemu_korigin", "truemu_start"})tru->SetBranchStatus(b, 1);
     tru->SetBranchAddress("run", &run); tru->SetBranchAddress("subrun", &sub); tru->SetBranchAddress("evt", &evt); tru->SetBranchAddress("truemu_korigin", &kor);
-    for(Long64_t e = 0; e < tru->GetEntries(); e++){ tru->GetEntry(e); if(kor >= 0 && kor <= 3)nBtrue[Key{run, sub, evt}]++; } }
+    tru->SetBranchAddress("truemu_start", st);
+    for(Long64_t e = 0; e < tru->GetEntries(); e++){ tru->GetEntry(e); if(kor < 0 || kor > 3)continue; nBtrue[Key{run, sub, evt}]++;
+      if(st[0] > act[0] && st[0] < act[1] && st[1] > act[2] && st[1] < act[3] && st[2] > act[4] && st[2] < act[5])nBact[Key{run, sub, evt}]++; } }
+  const double kBR = 0.6356;
   // ---- microtree
   const int N = 1000, ND = 200;
   if(t->GetMaximum("ncand") > N || t->GetMaximum("seltrk_ndau") > ND){ printf("ERROR: tamaño de los arrays\n"); return 1; }
   Int_t run, sub, evt, sp, hs, q, tpdg, nd, nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
-  Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3];
+  Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3], tend[4];
   Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
   t->SetBranchStatus("*", 0);
   auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
-  I("run", &run); I("subrun", &sub); I("evt", &evt); I("beam_truespecies", &sp); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_truepdg", &tpdg);
+  I("run", &run); I("subrun", &sub); I("evt", &evt); I("beam_truespecies", &sp); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_truepdg", &tpdg); I("beam_trueendpos", tend);
   I("seltrk_ndau", &nd); I("seltrk_endpos", end); I("seltrk_enddir", edir); I("seltrk_CNNscore", cnn);
   I("seltrk_dau_pos", dpos); I("seltrk_dau_endpos", dend); I("seltrk_dau_dir", ddir);
   I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
@@ -84,11 +92,18 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   for(int k = 0; k < kNSub; k++)for(int s = 0; s < 2; s++)hSub[k][s] = new TH1D(Form("s%d%d", k, s), "", nb, x0, x1);
   // recuentos: partículas del haz, pi+ true, mu de B true; por papel, especie y trozo (trozo solo PD)
   double nBeam[2][2] = {{0}}, nPiTrue[2] = {0}, nB[2][2] = {{0}}, nBeamSub[kNSub][2] = {{0}}, nPiSub[kNSub] = {0}, nBSub[kNSub][2] = {{0}};
+  // cantidad publicada (truth): partícula de la especie (pi+ o K+ true) que llega al TPC y mu de B con la K en el volumen
+  // activo, en todos los eventos (con y sin calidad); y mu de B por partícula true de la especie con calidad (para c)
+  double nReach[2][2] = {{0}}, nBactReach[2][2] = {{0}}, nReachSub[kNSub][2] = {{0}}, nBactReachSub[kNSub][2] = {{0}}, nSpBQ[2][2] = {{0}}, nBSpBQ[2][2] = {{0}};
   // clases pi/mu/e: matriz del MC [true][reco] y reco en PD (total y por trozo)
   double mat[3][3] = {{0}}, recoPD[3] = {0}, recoSub[kNSub][3] = {{0}};
   for(Long64_t e = 1; e < t->GetEntries(); e += 2){
     const int role = (e % 4 == 1) ? 0 : 1, k = (e/4) % kNSub;
     t->GetEntry(e);
+    { const int ts = tpdg == 211 ? 0 : tpdg == 321 ? 1 : -1;
+      if(ts >= 0 && tend[2] > 0){ const int na = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0;
+        nReach[role][ts]++; nBactReach[role][ts] += na; if(role){ nReachSub[k][ts]++; nBactReachSub[k][ts] += na; } }
+      if(ts >= 0 && hs && q == 1){ nSpBQ[role][ts]++; nBSpBQ[role][ts] += nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0; } }
     if(sp < 0 || sp > 1 || !hs || q != 1)continue;
     nBeam[role][sp]++; if(role)nBeamSub[k][sp]++;
     const int nbt = nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0;
@@ -156,6 +171,22 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       double m = 0, v = 0; for(double x : pull)m += x; m /= std::max<size_t>(1, pull.size()); for(double x : pull)v += (x - m)*(x - m); v = std::sqrt(v/std::max<size_t>(1, pull.size() - 1));
       printf("     pulls en %zu trozos: media %+.2f, anchura %.2f\n", pull.size(), m, v);
     }
+    // cantidad publicada: K+ que paran en el volumen activo por pi+ (K+) que entra en el TPC
+    { const double cMC = (nBactReach[0][s]/nReach[0][s])/(nBSpBQ[0][s]/nSpBQ[0][s]);
+      const double fpi = s == 0 ? fPi(recoPD) : 1.;
+      const double R = nK*r/(nBeam[1][s]*fpi), eR = eK*r/(nBeam[1][s]*fpi);
+      const double P = R*cMC/kBR, eP = eR*cMC/kBR, Pt = nBactReach[1][s]/nReach[1][s]/kBR;
+      printf("   CANTIDAD PUBLICADA: K+ parados en el volumen activo por %s que entra en el TPC = %.5f +- %.5f (%.1f %%); verdad %.5f; cierre %+.1f %% = %+.2f sigma (c del MC = %.4f)\n",
+             s == 0 ? "pi+" : "K+", P, eP, 100*eP/P, Pt, 100*(P/Pt - 1), (P - Pt)/eP, cMC);
+      std::vector<double> pull;
+      for(int k = 0; k < kNSub; k++){
+        double nk, ek; if(!Fit(*hSub[k][s], tK, tP, nk, ek) || ek <= 0)continue;
+        const double fk = s == 0 ? fPi(recoSub[k]) : 1.;
+        const double Pk = nk*r/(nBeamSub[k][s]*fk)*cMC/kBR, ePk = ek*r/(nBeamSub[k][s]*fk)*cMC/kBR, Ptk = nBactReachSub[k][s]/nReachSub[k][s]/kBR;
+        pull.push_back((Pk - Ptk)/ePk);
+      }
+      double m = 0, v = 0; for(double x : pull)m += x; m /= std::max<size_t>(1, pull.size()); for(double x : pull)v += (x - m)*(x - m); v = std::sqrt(v/std::max<size_t>(1, pull.size() - 1));
+      printf("     pulls en %zu trozos: media %+.2f, anchura %.2f\n", pull.size(), m, v); }
   }
   return 0;
 }
