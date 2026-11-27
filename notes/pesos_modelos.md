@@ -107,6 +107,15 @@ de 11.2 (nominal FTFP_BERT provisional, 10.000 eventos del minitree de regresió
 Cuando llegue `kaonprod106.txt`: `root -l -b -q 'test/phase2/kaon_model_tables.C+("<g4models>/kaonprod106.txt,<g4models>/kaonprod.txt:_g4112", "QGSP_BERT", "src/pdSystematics/data/kaonProductionModels.root")'`
 (el fichero ocupa ~15 kB: va al repositorio), comprobar el log y lanzar la d01d.
 
+**Tablas hechas (28-nov):** `kaonProductionModels.root` desde `kaonprod106.txt` (200 puntos) + `kaonprod.txt:_g4112`;
+nominal QGSP_BERT 10.6; modelos en este orden (índice de `kmodel_w`): 0 BERT, 1 FTFP_BERT, 2 FTFP, 3 INCL, 4 BERT_g4112,
+5 FTFP_BERT_g4112, 6 FTFP_g4112, 7 INCL_g4112. En 10.6 QGSP_BERT y FTFP_BERT son idénticos (peso 1 exacto: comprobación
+de identidad). Bertini casi no cambia entre versiones (pi+ 6 GeV: 0,094 en 10.6, 0,092 en 11.2); FTF sí (0,078 frente a
+0,051). INCL no tiene K0L en 10.6 (peso 1 para ese proyectil). Prueba, 10.000 eventos del minitree de regresión,
+<w> de la K+ que para de la 1a interacción (KOrigin 0, 85 mu) / secundarias (KOrigin 2, 128):
+BERT 1,41 / 1,05; FTFP_BERT 1 / 1; FTFP 0,99 / 0,43; INCL 1,27 / 1,10; BERT_g4112 1,40 / 1,05; FTFP_BERT_g4112 0,72 / 0,94;
+FTFP_g4112 0,64 / 0,78; INCL_g4112 1,31 / 1,09. El <w> del evento en `ana` se mueve 1-3 %.
+
 **Orden de trabajo.** (1) tablas desde `kaonprod106.txt` (macro que hace el ROOT); (2) función + variable del
 microtree; comprobar que BERT/QGSP_BERT da en truth de v1_00 la multiplicidad del generador (~0,09/0,078); (3) entra en
 la pasada d01d junto con TrueKChain; (4) `measB_result` con las curvas repesadas; (5) EventWeight y toys si hacen falta
