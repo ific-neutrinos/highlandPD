@@ -8,6 +8,7 @@
 #include "pdDataClasses.hxx"
 #include "kaonAnalysisUtils.hxx"
 #include "muCandidateUtils.hxx"
+#include "KaonProductionModels.hxx"
 #include "TSystem.h"
 #include <algorithm>
 
@@ -237,6 +238,9 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarI  (output(), fulldump,       "MC: volcado completo (evento con un K+ secundario)");
   AddVarFixVI(output(), sel_fitlevel,  "por rama: cand_level de la muestra del ajuste de B (todos los cortes menos la ventana)", 2);
   AddVarFixVI(output(), sel_countlevel, "por rama: cand_level con todos los cortes (ventana incluida)", 2);
+  // pesos de producción de K+ por modelo (KaonProductionModels; 1 si no hay tablas o en datos)
+  AddVarFixVF(output(), kmodel_w, Form("peso de producción de K+ del evento por modelo (producto sobre sus K+ producidas; nominal %s; modelos %s)",
+                                       KaonProductionModels::Instance().Nominal().c_str(), KaonProductionModels::Instance().ModelList().c_str()), KaonProductionModels::kMaxModels);
   AddVarI  (output(), hasslice,       "hay beam slice");
   AddVarI  (output(), hasvertex,      "hay vértice (final del primario de la beam slice)");
   // calidad del haz con el inicio del primario corregido por SCE (26-nov): la selección sigue sin correcciones, así que
@@ -449,6 +453,8 @@ void secondaryKaonProductionXSAnalysis::DefineTruthTree(){
     standardPDTree::AddStandardVariables_BeamInstrumentationTrue(output());
 
   AddVarI  (output(), truemu_korigin,   "origen de la K (0 1a interacción, 1 con K->K, 2 secundaria, 3 K del haz, 4 cadena cortada, 6 otra raíz, -1 no es mu+ de K+)");
+  AddVarFixVF(output(), truemu_kmodel_w, Form("peso de producción de la K+ madre del mu por modelo (nominal %s; modelos %s; 1 sin tablas)",
+                                              KaonProductionModels::Instance().Nominal().c_str(), KaonProductionModels::Instance().ModelList().c_str()), KaonProductionModels::kMaxModels);
   AddVarFixVI(output(), truemu_level_full, "como accum_level[rama], con toda la información guardada (vista completa de los eventos con volcado)", 2);
   AddVarF  (output(), truemu_mom,       "momento del mu (MeV/c)");
   AddVarF  (output(), truemu_kmomend,   "momento final de la K madre (MeV/c; -1 sin madre K guardada)");
@@ -530,6 +536,9 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
   for(const muCandUtils::Candidate& c : b.Candidates)if(c.hasSlice){ slice = true; break; }
   output().FillVar(hasslice, (Int_t)slice);
   _beamEv.hasslice = slice;
+  { float w[KaonProductionModels::kMaxModels]; for(float& x : w)x = 1;
+    KaonProductionModels::Instance().EventWeights(GetSpill().TrueParticles, w);
+    output().FillVectorVarFromArray(kmodel_w, w, KaonProductionModels::kMaxModels); }
   output().FillVar(hasvertex, (Int_t)b.HasVertex);
   { Int_t q = -1; Float_t st[3] = {-999, -999, -999}; Float_t cosbi = -999;
     AnaEventPD* ev = static_cast<AnaEventPD*>(&GetEvent());
@@ -887,6 +896,9 @@ void secondaryKaonProductionXSAnalysis::FillTruthTree(const AnaTrueParticlePD& p
     for(int ib = 0; ib < 2; ib++)output().FillVectorVar(truemu_level_full, it == _fullLevel.end() ? 0 : it->second[ib], ib); }
   output().FillVar(truemu_mom, (Float_t)(1000.*part.Momentum));
   auto ik = byID.find(part.ParentID);
+  { float w[KaonProductionModels::kMaxModels]; for(float& x : w)x = 1;
+    if(ik != byID.end() && ik->second->PDG == 321)KaonProductionModels::Instance().MultiplyKaonWeights(ik->second, byID, w);
+    output().FillVectorVarFromArray(truemu_kmodel_w, w, KaonProductionModels::kMaxModels); }
   output().FillVar(truemu_kmomend, (Float_t)((ik != byID.end() && ik->second->PDG == 321) ? 1000.*ik->second->MomentumEnd : -1.));
   output().FillVectorVarFromArray(truemu_start, part.Position, 3);
   output().FillVectorVarFromArray(truemu_end,   part.PositionEnd, 3);

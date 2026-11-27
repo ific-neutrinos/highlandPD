@@ -163,7 +163,7 @@ public:
   enum enumMicroTrees_secondaryKaonProductionXSAnalysis{
     // evento
     fulldump = standardPDTree::enumStandardMicroTreesLast_standardPDTree,
-    sel_fitlevel, sel_countlevel, hasslice, hasvertex, vertex, nmucand_presel, nmucand, hastruevertex, truevertex,
+    sel_fitlevel, sel_countlevel, kmodel_w, hasslice, hasvertex, vertex, nmucand_presel, nmucand, hastruevertex, truevertex,
     beam_quality_sce, beam_start_sce, beam_cos_bi, beam_reach, beam_reach_n,
     beam_kinkmax, beam_kinkmax_s, beam_kinkmax_z, beam_peakmax, beam_peakmax_s, beam_int_s, beam_int_z, beam_int_kink, beam_int_dedx, beam_nhits,
     beam_species, beam_truespecies,
@@ -194,7 +194,7 @@ public:
     // árbol truth
     truek_angmax, truek_keatmax, truek_ke0, truek_n10, truek_n20, truek_n30, truek_ntrj,
     truekc_npieces, truekc_nel20, truekc_nel30, truekc_nqe20, truekc_nqe30, truekc_nel20low, truekc_nqe20low, truekc_maxisqe, truekc_length, truekc_angmax, truekc_keatmax, truekc_ke0,
-    truemu_korigin, truemu_level_full, truemu_mom, truemu_kmomend, truemu_start, truemu_end, truemu_contained,
+    truemu_korigin, truemu_kmodel_w, truemu_level_full, truemu_mom, truemu_kmomend, truemu_start, truemu_end, truemu_contained,
     truek_length, truek_nreco, truek_besteff, truek_bestpur, truek_bestlength, truek_bestistrack,
     // árbol config
     highlandpd_version,
