@@ -17,10 +17,13 @@ producción (Prod4a) qué modelo transporta K+ de baja energía en cada physics 
 ## Versión de la simulación (28-nov, comprobado en FNAL)
 
 Prod4a (los minitrees de todos los bloques): etapa de Geant4 con dunetpc v09_17_01, larg4 v09_03_01, **Geant4
-10.6.p01** (`geant4 v4_10_6_p01c`), physics list **QGSP_BERT** (`protoDUNE_refactored_g4_stage1.fcl`). En QGSP_BERT
-Bertini cubre las interacciones de hadrones hasta ~12 GeV (por confirmar en el código de 10.6): **el nominal es Bertini
-puro** en todo nuestro rango; FTF es un modelo alternativo (FTFP_BERT). Las tablas del nominal para los pesos deben
-salir de Geant4 10.6.p01 con QGSP_BERT (`tools/g4models` usa 11.2.2: rehacer).
+10.6.p01** (`geant4 v4_10_6_p01c`), physics list **QGSP_BERT** (`protoDUNE_refactored_g4_stage1.fcl`). **Corregido el 28-nov con el código de 10.6.1** (`G4HadronicParameters`, `G4HadronPhysicsQGSP_BERT`): QGSP_BERT usa
+BERT < 6 GeV, FTFP 3-25 GeV (transición lineal BERT -> FTF entre 3 y 6) y QGSP > 12 GeV: **a nuestras energías es igual
+que FTFP_BERT**; el nominal cruza la transición (3 GeV/c casi todo BERT, 6 y 7 GeV/c casi todo FTF). La comparación de
+la 11.2 (BERT 0,09 frente al MC 0,078) no medía una diferencia de versión: a 6 GeV el MC es sobre todo FTF (FTFP_BERT
+11.2: ~0,05). Las tablas del nominal se hacen igualmente con la versión del MC: `tools/g4models/run_fnal.sh` (Geant4
+10.6.p01 de cvmfs con el HadronicGenerator de Hadr09 de la 10.7.0, el primero que existe; sus proxies usan las
+transiciones de la 10.6). Comprobación: K+ por interacción con la distribución de energía del pi al interaccionar.
 
 ## Qué se repesa
 
