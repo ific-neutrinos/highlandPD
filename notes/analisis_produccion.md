@@ -141,8 +141,9 @@ Resultados con `mu_cand_big19.root` (73.070 eventos de MC a 6 GeV):
   pi+: 0,0689 +- 0,0051 (7,3 %) frente a 0,0721 true, cierre -4,5 % (-0,64 sigma solo con el error del ajuste); pulls
   media -0,20, anchura 1,20. K+: 0,335 +- 0,037 (11,1 %) frente a 0,290, +15,6 % (+1,2 sigma); pulls +0,18 / 0,81.
 - **Falta en el error la estadística del MC en r** (r = mu de B true / mu de K del espectro): ~5,5 % para pi (331 mu de K
-  en el espectro del MC) y ~13 % para K (62). Con ella los cierres son -0,5 sigma (pi) y +0,9 sigma (K), y las anchuras
-  de los pulls (1,2) se explican. En K se ve directamente: r del MC 8,10 frente a 6,81 en los PD (913/134).
+  en el espectro del MC) y ~13 % para K (62). Con ella (añadido a measB_mock el mismo día: r = 6,73 +- 5,1 % pi, 8,10 +- 11,9 % K)
+  los cierres son -0,53 sigma (pi, error total 8,9 %) y +0,83 sigma (K, 16,3 %). El error de r es común a todos los trozos:
+  no cambia la anchura de los pulls (1,2 con 10 trozos es compatible con 1: la anchura tiene ~0,24 de error). En K se ve directamente: r del MC 8,10 frente a 6,81 en los PD (913/134).
   En la medida real el MC son los 10 bloques (sin pseudo-datos), pero solo la mitad impar (la par entrenó el BDT):
   reentrenar el BDT con k-fold (2 mitades cruzadas) dobla el MC útil. Propuesta: (1) añadir el error de r a measB_mock;
   (2) BDT k-fold.

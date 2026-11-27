@@ -173,6 +173,9 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   for(int s = 0; s < 2; s++){
     TH1D tK(*hK[0][s]), tP(*hP[0][s]);
     const double nKspecMC = tK.Integral(), r = nB[0][s]/nKspecMC;
+    // error estadístico del MC en r (28-nov): eficiencia binomial 1/r = nKspec/nB -> dr/r = sqrt((1 - eps)/nKspec).
+    // Es común a todos los trozos de los pseudo-datos (no entra en los pulls) y va en cuadratura con el del ajuste.
+    const double eps = std::min(1., nKspecMC/nB[0][s]), erRel = std::sqrt((1 - eps)/nKspecMC);
     tK.Scale(1./nKspecMC); if(tP.Integral() > 0)tP.Scale(1./tP.Integral());
     printf("\n== haz %s: partículas con calidad MC %.0f / PD %.0f; mu de B true MC %.0f / PD %.0f; mu de K en el espectro MC %.0f / PD %.0f; r = %.3f\n",
            sn[s], nBeam[0][s], nBeam[1][s], nB[0][s], nB[1][s], nKspecMC, hK[1][s]->Integral(), r);
@@ -203,13 +206,14 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       lf->AddEntry(d, "pseudo-data", "lep"); lf->AddEntry(fK, Form("fit: kaon muons (%.0f #pm %.0f)", nK, eK), "f"); lf->AddEntry(fP, "fit: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f");
       lf->AddEntry(fB, "fit: exp(pol2)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
     printf("   ajuste PD: N_K = %.1f +- %.1f (true %.0f: %+.1f %%)%s\n", nK, eK, hK[1][s]->Integral(), 100*(nK/hK[1][s]->Integral() - 1), ok ? "" : " (ajuste no convergió)");
+    printf("   r = %.3f +- %.3f (%.1f %%, estadística del MC: %.0f mu de K seleccionados de %.0f mu de B)\n", r, r*erRel, 100*erRel, nKspecMC, nB[0][s]);
     // por partícula del grupo y por pi+ (solo e/mu/pi)
     for(int per = 0; per < (s == 0 ? 2 : 1); per++){
       const double fpi = per ? fPi(recoPD) : 1.;
       const double den = nBeam[1][s]*fpi, R = nK*r/den, eR = eK*r/den;
-      const double Rt = per ? nB[1][s]/nPiTrue[1] : nB[1][s]/nBeam[1][s];
-      printf("   %s: R = %.5f +- %.5f (%.1f %%); verdad %.5f; cierre %+.1f %% = %+.2f sigma\n", per ? "por pi+ (fracción de pi medida)" : (s == 0 ? "por partícula del grupo" : "por K del haz"),
-             R, eR, 100*eR/R, Rt, 100*(R/Rt - 1), (R - Rt)/eR);
+      const double Rt = per ? nB[1][s]/nPiTrue[1] : nB[1][s]/nBeam[1][s], eT = std::hypot(eR, R*erRel);
+      printf("   %s: R = %.5f +- %.5f (ajuste) +- %.5f (MC en r) (%.1f %% en total); verdad %.5f; cierre %+.1f %% = %+.2f sigma (total; %+.2f solo ajuste)\n", per ? "por pi+ (fracción de pi medida)" : (s == 0 ? "por partícula del grupo" : "por K del haz"),
+             R, eR, R*erRel, 100*eT/R, Rt, 100*(R/Rt - 1), (R - Rt)/eT, (R - Rt)/eR);
       // pulls
       std::vector<double> pull;
       for(int k = 0; k < kNSub; k++){
@@ -226,10 +230,11 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     { const double cMC = (nBactReach[0][s]/nReach[0][s])/(nBSpBQ[0][s]/nSpBQ[0][s]);
       const double fpi = s == 0 ? fPi(recoPD) : 1.;
       const double R = nK*r/(nBeam[1][s]*fpi), eR = eK*r/(nBeam[1][s]*fpi);
-      const double P = R*cMC/kBR, eP = eR*cMC/kBR, Pt = nBactReach[1][s]/nReach[1][s]/kBR;
-      printf("   CANTIDAD PUBLICADA: K+ parados en el volumen activo por %s que entra en el TPC = %.5f +- %.5f (%.1f %%); verdad %.5f; cierre %+.1f %% = %+.2f sigma (c del MC = %.4f)\n",
-             s == 0 ? "pi+" : "K+", P, eP, 100*eP/P, Pt, 100*(P/Pt - 1), (P - Pt)/eP, cMC);
-      if(res)fprintf(res, "%.1f %s %.6f %.6f %.6f %.6f\n", pBeam, s == 0 ? "pi+" : "K+", P, eP, Pt, nBactReach[0][s]/nReach[0][s]/kBR);
+      const double P = R*cMC/kBR, eP = eR*cMC/kBR, Pt = nBactReach[1][s]/nReach[1][s]/kBR, ePT = std::hypot(eP, P*erRel);
+      printf("   CANTIDAD PUBLICADA: K+ parados en el volumen activo por %s que entra en el TPC = %.5f +- %.5f (ajuste) +- %.5f (MC en r) (%.1f %% en total); verdad %.5f; cierre %+.1f %% = %+.2f sigma (total; %+.2f solo ajuste) (c del MC = %.4f)\n",
+             s == 0 ? "pi+" : "K+", P, eP, P*erRel, 100*ePT/P, Pt, 100*(P/Pt - 1), (P - Pt)/ePT, (P - Pt)/eP, cMC);
+      // resFile: error total (ajuste y estadística del MC en r)
+      if(res)fprintf(res, "%.1f %s %.6f %.6f %.6f %.6f\n", pBeam, s == 0 ? "pi+" : "K+", P, ePT, Pt, nBactReach[0][s]/nReach[0][s]/kBR);
       std::vector<double> pull;
       for(int k = 0; k < kNSub; k++){
         double nk, ek; if(!Fit(*hSub[k][s], tK, tP, nk, ek) || ek <= 0)continue;
