@@ -165,3 +165,20 @@ Resultados con `mu_cand_big19.root` (73.070 eventos de MC a 6 GeV):
   (chi2 de los 10 bins de 25 MeV/c ~19: p ~ 0,04). Junto con el chi2 malo del ajuste con el BDT (TODO de la nota), apunta
   a que el fondo libre es demasiado flexible: probar a fijar la forma del fondo del MC (con una normalización o
   inclinación libres) y comparar sesgo y error.
+
+### 28-nov: fondo del ajuste de B (`measB_mock`, `bkgMode`; logs `measB_mock_bkgmodes*.log`)
+
+k-fold, PD = v1_06-v1_09. N_K del ajuste frente al true (pi+ / K+), pulls de pi+ en 10 trozos (media / anchura):
+- 0 exp(pol2) libre (hasta hoy): -13,9 / +2,4 %; pulls -0,33 / 1,21; en el propio MC +3,9 / +2,3 %.
+- 1 plantilla del MC (resto: ni mu de K ni pi de Kpi2) x N: -5,9 / +4,9 %; pulls +0,06 / 0,95.
+- 2 plantilla x N (1 + a u): -7,7 / +5,5 %; pulls +0,04 / 0,97.
+- 3, 4 plantilla alisada (exp(pol3)): -11,8 / +13-15 %; sesgo de +15-18 % en el haz K en el propio MC (el fondo tiene
+  estructura que una exponencial no recoge: por eso exp(pol2) libre absorbe señal). Descartadas.
+- Estadística de las plantillas del MC (300 réplicas Poisson de fondo, mu de K y Kpi2; ahora en el error del ajuste):
+  5,8 % de N_K con plantilla (3,5 % con exp(pol2)); el chi2 de la plantilla (114/46) lo refleja. Error total de la
+  cantidad publicada: pi+ 9,8 % (plantilla, modo 2) frente a 9,5 % (modo 0); K+ 14,4 frente a 14,9 %.
+  Cierres con el modo 2: pi+ -3,8 % (-0,40 sigma), K+ +2,0 % (+0,14 sigma).
+- **Propuesta: modo 2 como nominal** (sin sesgo en los pulls; la inclinación libre absorbe una diferencia suave de forma
+  datos/MC). Con el MC de los 10 bloques la estadística de las plantillas baja a ~4 %. Sistemático de forma del fondo:
+  comparar las bandas laterales de datos y MC (150-190 y 260-400 MeV/c, casi sin K) cuando se abran los datos; la
+  inclinación ajustada en datos dice cuánto se mueve. Por defecto la macro sigue en el modo 0.

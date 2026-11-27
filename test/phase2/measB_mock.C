@@ -40,6 +40,7 @@
 #include "TLegend.h"
 #include "TLatex.h"
 #include "TStyle.h"
+#include "TRandom3.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -51,23 +52,49 @@
 namespace mbm {
   const double x0 = 150, x1 = 400; const int nb = 50;
   const int kNSub = 10;
+  // Fondo del ajuste (28-nov): 0 exp(pol2) libre (nominal); con la forma del MC del resto (ni mu de K ni pi de Kpi2),
+  // normalizada a 1 (gTB): 1 N x plantilla, 2 N x plantilla x (1 + a u); con la plantilla alisada (exp(pol3) ajustado al
+  // resto del MC, gTBs): 3 N, 4 N (1 + a u). u = (p - 150)/100.
+  int gBkgMode = 0; const TH1D* gTB = nullptr; TH1D* gTBs = nullptr; double gLastChi2 = 0; int gLastNdf = 0;
+  const char* kBkgName[5] = {"exp(pol2) libre", "plantilla del MC x N", "plantilla del MC x N (1 + a u)", "plantilla alisada x N", "plantilla alisada x N (1 + a u)"};
+  void MakeTemplates(const TH1D& bMC){   // bMC: resto del MC (sin normalizar)
+    static TH1D tb, tbs; tb = bMC; tb.SetDirectory(nullptr); if(tb.Integral() > 0)tb.Scale(1./tb.Integral()); gTB = &tb;
+    TF1 g("gsm", "exp([0] + [1]*(x-150)/100 + [2]*pow((x-150)/100,2) + [3]*pow((x-150)/100,3))", x0, x1);
+    g.SetParameters(std::log(tb.GetBinContent(1) + 1e-6), -1, 0, 0); TH1D c(tb); c.Fit(&g, "QNR0");
+    tbs = tb; tbs.SetDirectory(nullptr); for(int b = 1; b <= nb; b++)tbs.SetBinContent(b, g.Eval(tbs.GetBinCenter(b)));
+    tbs.Scale(1./tbs.Integral()); gTBs = &tbs;
+  }
   // ajuste: N_K y su error; tK, tP formas normalizadas (MC)
   bool Fit(const TH1D& hD, const TH1D& tK, const TH1D& tP, double& nK, double& eK, double* par = nullptr){
     std::function<double(double*, double*)> fn = [&tK, &tP](double* x, double* p) -> double {
       const int b = std::min(nb, std::max(1, int((x[0] - x0)/5) + 1)); const double u = (x[0] - x0)/100;
-      return p[0]*tK.GetBinContent(b) + p[1]*tP.GetBinContent(b) + std::exp(p[2] + p[3]*u + p[4]*u*u); };
+      double bk;
+      switch(gBkgMode){
+        case 1: bk = p[2]*gTB->GetBinContent(b); break;
+        case 2: bk = p[2]*gTB->GetBinContent(b)*(1 + p[3]*u); break;
+        case 3: bk = p[2]*gTBs->GetBinContent(b); break;
+        case 4: bk = p[2]*gTBs->GetBinContent(b)*(1 + p[3]*u); break;
+        default: bk = std::exp(p[2] + p[3]*u + p[4]*u*u);
+      }
+      return p[0]*tK.GetBinContent(b) + p[1]*tP.GetBinContent(b) + bk; };
     TF1 f("fmock", fn, x0, x1, 5);
     const double tot = std::max(1., hD.Integral());
-    f.SetParameters(0.2*tot, 0.02*tot, std::log(hD.GetBinContent(1) + 1), -1, 0);
+    if(gBkgMode == 0)f.SetParameters(0.2*tot, 0.02*tot, std::log(hD.GetBinContent(1) + 1), -1, 0);
+    else{ f.SetParameters(0.2*tot, 0.02*tot, 0.78*tot, 0, 0); f.SetParLimits(2, 0, 3*tot); f.FixParameter(4, 0);
+          if(gBkgMode == 1 || gBkgMode == 3)f.FixParameter(3, 0); else f.SetParLimits(3, -0.9, 2); }
     f.SetParLimits(0, 0, 2*tot); f.SetParLimits(1, 0, 2*tot);
     TH1D h(hD); const int st = h.Fit(&f, "LQNR0");
     nK = f.GetParameter(0); eK = f.GetParError(0);
     if(par)for(int i = 0; i < 5; i++)par[i] = f.GetParameter(i);
+    // chi2 de Pearson con la predicción (bins con predicción > 0) y grados de libertad
+    double c2 = 0; int nd = 0; for(int b = 1; b <= nb; b++){ const double m = f.Eval(h.GetBinCenter(b)); if(m <= 0)continue; c2 += std::pow(h.GetBinContent(b) - m, 2)/m; nd++; }
+    gLastChi2 = c2; gLastNdf = nd - f.GetNumberFreeParameters();
     return st == 0;
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0){
+  mbm::gBkgMode = bkgMode;
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
   FILE* res = resFile[0] ? fopen(resFile, "a") : nullptr;
@@ -190,7 +217,26 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     tK.Scale(1./nKspecMC); if(tP.Integral() > 0)tP.Scale(1./tP.Integral());
     printf("\n== haz %s: partículas con calidad MC %.0f / PD %.0f; mu de B true MC %.0f / PD %.0f; mu de K en el espectro MC %.0f / PD %.0f; r = %.3f\n",
            sn[s], nBeam[0][s], nBeam[1][s], nB[0][s], nB[1][s], nKspecMC, hK[1][s]->Integral(), r);
+    { TH1D bMC(*hAll[0][s]); bMC.Add(hK[0][s], -1); bMC.Add(hP[0][s], -1); MakeTemplates(bMC); }
     double nK, eK, par[5]; const bool ok = Fit(*hAll[1][s], tK, tP, nK, eK, par);
+    printf("   fondo del ajuste: %s; chi2/ndf = %.1f/%d\n", kBkgName[gBkgMode], gLastChi2, gLastNdf);
+    // error por la estadística de las plantillas del MC (28-nov): 300 réplicas Poisson de las formas del MC (resto, mu de
+    // K, pi de Kpi2), reajuste de los PD; la dispersión de N_K va en cuadratura con el error del ajuste
+    double eTpl = 0;
+    { TRandom3 rnd(12345); std::vector<double> v;
+      TH1D bMC0(*hAll[0][s]); bMC0.Add(hK[0][s], -1); bMC0.Add(hP[0][s], -1);
+      for(int it = 0; it < 300; it++){
+        TH1D bb(bMC0), kk(*hK[0][s]), pp(*hP[0][s]);
+        for(TH1D* x : {&bb, &kk, &pp})for(int b = 1; b <= nb; b++)x->SetBinContent(b, rnd.Poisson(std::max(0., x->GetBinContent(b))));
+        if(kk.Integral() <= 0)continue; kk.Scale(1./kk.Integral()); if(pp.Integral() > 0)pp.Scale(1./pp.Integral());
+        MakeTemplates(bb);
+        double n1, e1; if(Fit(*hAll[1][s], kk, pp, n1, e1))v.push_back(n1);
+      }
+      double m = 0, q = 0; for(double x : v)m += x; m /= std::max<size_t>(1, v.size()); for(double x : v)q += (x - m)*(x - m);
+      eTpl = std::sqrt(q/std::max<size_t>(1, v.size() - 1));
+      printf("   estadística de las plantillas del MC: dispersión de N_K %.1f (%.1f %%) en %zu réplicas (media %.1f)\n", eTpl, 100*eTpl/std::max(1., nK), v.size(), m);
+      MakeTemplates(bMC0); }
+    eK = std::hypot(eK, eTpl);
     // figura: (izquierda) pseudo-datos frente al MC escalado al mismo número de partículas del haz, por componente;
     // (derecha) ajuste sobre los pseudo-datos, con sus componentes y los mu de K true de los pseudo-datos
     { const double sc = nBeam[1][s]/nBeam[0][s];
@@ -207,7 +253,8 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       cfig->cd(2*s + 2); gPad->SetLeftMargin(0.13);
       TH1D* fK = (TH1D*)tK.Clone(Form("fK%d", s)); fK->Scale(par[0]); TH1D* fP = (TH1D*)tP.Clone(Form("fP%d", s)); fP->Scale(par[1]);
       TH1D* fB = (TH1D*)tK.Clone(Form("fB%d", s)); fB->Reset();
-      for(int b = 1; b <= nb; b++){ const double u = (fB->GetBinCenter(b) - x0)/100; fB->SetBinContent(b, std::exp(par[2] + par[3]*u + par[4]*u*u)); }
+      for(int b = 1; b <= nb; b++){ const double u = (fB->GetBinCenter(b) - x0)/100; fB->SetBinContent(b, gBkgMode == 0 ? std::exp(par[2] + par[3]*u + par[4]*u*u) :
+        par[2]*(gBkgMode <= 2 ? gTB : gTBs)->GetBinContent(b)*((gBkgMode == 2 || gBkgMode == 4) ? 1 + par[3]*u : 1.)); }
       fK->SetFillColor(kRed - 7); fK->SetLineColor(kRed - 7); fP->SetFillColor(kOrange + 1); fP->SetLineColor(kOrange + 1); fB->SetFillColor(kAzure - 9); fB->SetLineColor(kAzure - 9);
       THStack* sf = new THStack(Form("sf%d", s), Form("%s beam: fit of the pseudo-data;Momentum from range, #mu hypothesis (MeV/c);Candidates / 5 MeV/c", s == 0 ? "e/#mu/#pi" : "K"));
       sf->Add(fK); sf->Add(fP); sf->Add(fB);
