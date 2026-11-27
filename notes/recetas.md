@@ -168,12 +168,13 @@ Al acabar escribe `Hecho: xs_<nombre>.root`. Comprobar que tiene las ramas esper
 root -l -b -q -e 'TFile f("xs_<nombre>.root"); ((TTree*)f.Get("ana"))->Print("candmu*")'
 ```
 
-**Otra causa de `Auth failed` (28-nov): entorno mal montado.** Si el log o un `TFile::Open` a mano dicen `Plugin version
-SecClnt v5.1.0 is incompatible with secztn v5.7.3`, ROOT (xrootd 5.1 de ups) está cargando el plugin de tokens del
-sistema del contenedor (5.7.3): falta `source setup_larsoft.sh` en esa ventana o va en otro orden. Ventana nueva con la
-receta 0 completa (setup_larsoft, luego highland y highlandPD) y probar a abrir un minitree con `TFile::Open` antes de lanzar.
-
-**Token caducado en pasadas largas (28-nov):** si un bloque empieza horas después (otro bloque delante en el mismo bucle), xrootd falla con `TNetXNGFile::Open: [FATAL] Auth failed` y los trozos se caen sin procesar nada ("trozo NN sin salida"; así salió vacío `pair_v104d01.root`). Antes de lanzar, `htgettoken -a htvaultprod.fnal.gov -i dune`, y en otra tmux de la máquina `while true; do htgettoken -a htvaultprod.fnal.gov -i dune > /dev/null 2>&1; sleep 3000; done`. Comprobar al acabar: `grep -H "Hecho\|sin salida" run_*.log`.
+**`Auth failed` de xrootd en FNAL (28-nov, corregido):** el xrootd de dunesw (5.1, ups) no sabe usar tokens (el aviso
+`Plugin version SecClnt v5.1.0 is incompatible with secztn v5.7.3` es su intento fallido con el plugin del sistema): lee con
+el **proxy X509 que deja `justin get-token`** en `/tmp/x509up_u<uid>`. Cuando caduca (pasadas largas, un bloque que
+empieza horas después), los trozos caen sin procesar nada ("trozo NN sin salida"; así salió vacío `pair_v104d01.root`).
+`htgettoken` NO lo arregla (solo renueva el token). Antes de lanzar: `justin get-token && voms-proxy-info -file
+/tmp/x509up_u$(id -u) -timeleft`; en pasadas largas, en otra tmux de la máquina:
+`while true; do justin get-token > /dev/null 2>&1; sleep 3000; done`. Comprobar al acabar: `grep -H "Hecho\|sin salida" run_*.log`.
 
 ## 7. Traer ficheros al portátil
 
