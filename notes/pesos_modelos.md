@@ -1,0 +1,51 @@
+# Pesos de modelos hadrónicos para A, B y C (propuesta, 27-nov-2026)
+
+Idea del usuario (27-nov): en vez de simular cada modelo, repesar el MC nominal con pesos por evento (sistemáticos de
+highland): cada modelo da un peso distinto según los kaones del evento, y eso se propaga a todo el análisis. Sirve para
+dos cosas a la vez: (i) las predicciones de cada modelo para la figura del resultado (B, A y C frente al momento) y
+(ii) el sistemático de modelo de las correcciones (eficiencia r, factor c de la calidad del haz, formas del ajuste).
+
+## Qué se repesa
+
+1. **Producción de K+** (lo que cambia A y B). Por cada K+ producida en una interacción hadrónica (el primer K+ de
+   cada cadena: su madre es el proyectil; los pasos K+ -> K+ son transporte), peso
+   w = n_M(proyectil, p_proyectil; T_K, cos theta_K) / n_N(...), cociente de la multiplicidad de K+ por interacción
+   inelástica entre el modelo M y el nominal N, en bins de energía y ángulo de la K (como el repesado de producción de
+   hadrones de T2K con NA61). Peso del evento: producto sobre sus K+ producidas. Las interacciones sin K+ llevan
+   (1 - n_M)/(1 - n_N) ~ 1 (n << 1): despreciable.
+   - Proyectiles que importan (truth de v1_00): pi+ (primera interacción y la mayoría de las secundarias), K0L, pi-,
+     p, n. Momentos: de ~0,5 GeV/c (secundarias) a 7 GeV/c.
+   - Tablas: con `tools/g4models` (Hadr09, generador sin transporte) ampliado a esos proyectiles, una rejilla de
+     momentos y la distribución (T_K, cos theta_K); una tabla por physics list (Bertini, FTFP_BERT, INCL, QGSP...).
+2. **Transporte de K+** (lo que cambia B a través de cuántas K paran, y C directamente). Como Geant4Reweight: a lo
+   largo de la trayectoria true de cada K+ (las guardamos), peso de supervivencia exp(-n_Ar * integral(sigma_M -
+   sigma_N) dl) por proceso (elástica, inelástica), y sigma_M/sigma_N en el punto donde interacciona. Las secciones
+   eficaces K+-Ar de cada modelo salen de Geant4 (G4HadronicProcessStore) en función de T_K.
+3. (Opcional) **Sección eficaz inelástica del proyectil** (pi+ -Ar): Geant4Reweight ya existe para pi y p en DUNE.
+   Importa para el denominador de A más que para B.
+
+## Cómo entra en highland
+
+- `KaonProductionWeight` y `KaonTransportWeight` en `pdSystematics`, como `BeamCompositionWeight`: `EventWeightBase`
+  que calcula el peso desde la truth del evento (ancestros completos: `SaveTrueAncestors`; trayectorias de K+:
+  `TrueTrajPDGs`). Tablas en `pdSystematics/data` (`BinnedParams` o un fichero ROOT propio, una por modelo).
+- Dos modos: **discreto** (un "toy" por modelo: da la predicción de cada modelo y el cambio de las correcciones) y
+  **continuo** (parámetros con error: escala de multiplicidad por proyectil y región de energía, inclinación del
+  espectro; toys -> covarianza). Propuesta: discreto primero (predicciones y envolvente), continuo después si hace falta
+  una covarianza.
+- Predicción de cada modelo: R_M = suma de w x (señal true) / suma de w x (partículas del haz), a nivel truth, sin
+  reconstruir nada. Sistemático: rehacer r, c y las formas del ajuste con los pesos y mirar cómo cambia el resultado
+  medido de los pseudo-datos.
+
+## Cuidados
+
+- **Versión de Geant4**: las tablas del nominal tienen que salir de la misma versión y physics list que la producción
+  (dunesw v09_56; `tools/g4models` usa 11.2.2). Si no, el peso del nominal no es 1. Comprobación: tabla del nominal
+  -> peso 1 en todos los eventos.
+- El repesado solo mueve lo que el nominal produce: sirve si el nominal cubre el espacio de fases de los demás modelos
+  (FTFP_BERT produce K+ en todo el rango). Pesos grandes (protones, x2,7-4,6) -> menos estadística efectiva: vigilarla.
+- No cambia el resto del evento (conservación de la energía, otras partículas): aceptable para el rendimiento de K.
+- Validación: un bloque pequeño simulado de verdad con otra physics list (solo la etapa de Geant4, truth) a 6 GeV,
+  comparado con el MC nominal repesado.
+- Para C, la elástica y la quasi-elástica de K+ a baja energía difieren mucho entre modelos: el peso de transporte es
+  justamente la predicción de C de cada modelo.

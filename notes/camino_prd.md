@@ -63,6 +63,9 @@ montado y sin números.
 
 ## 7. Predicciones de modelos para la comparación
 
+**Decidido el 27-nov:** con pesos por evento en highland (ver `pesos_modelos.md`), no con simulaciones aparte; y el
+análisis se hará también a 3 y 7 GeV.
+
 - B, A y C en truth con varias physics lists (Bertini, FTFP_BERT, INCL, QGSP) y versiones de Geant4. Solo necesitan la
   etapa de G4, sin reconstrucción: mucho más baratas que una producción completa.
 - Comprobar la versión de Geant4 de dunesw v09_56 y su transición Bertini-FTF (TODO de la intro).
