@@ -1,0 +1,83 @@
+# Qué nos falta para mandar A, B y C a PRD (hoja de ruta, 27-nov-2026)
+
+Planteado por el usuario el 27-nov: no una revisión de la nota como si fuera el artículo, sino el trabajo que falta
+hasta poder mandarlo. Sustituye a la "revisión tipo PRD" del mismo día (sus puntos están incorporados aquí). Orden: por
+dependencias. Estado de partida: todo en MC; selección (BDT) cerrada; B cerrada en pseudo-datos (cuartos de la mitad
+impar de v1_00-v1_05); A con estadística conocida pero sin método para la producción secundaria; C con el método
+montado y sin números.
+
+## 1. Cerrar las tres medidas en MC con pseudo-datos independientes (pasada d01c en marcha)
+
+- B: cierre, pulls y sistemáticos del ajuste con v1_06-v1_09 de pseudo-datos y la mitad impar de v1_00-v1_05 de MC;
+  fracción de pi con `beam_reach`; escala del p de rango libre en el ajuste (autocalibración con el pico).
+- C: parejas con la forced mother (opciones 1 y 2 de `measC_fm.C`) y unión con las de la tesis; rendimiento del codo
+  (resolución, eficiencia y codos falsos frente al ángulo y a T_K); medida simulada (`measC_mock.C`).
+- A: primera medida simulada integrada y dependencia del modelo de la resta de la producción secundaria (37 % del pico).
+
+## 2. Decisiones de definición (del usuario; condicionan todo lo demás)
+
+- B: observable físico. Ahora numerador y denominador dependen de la reconstrucción (beam slice + calidad del haz; el
+  rendimiento por partícula pasa de 0,25 % a 0,48 % con la calidad). Llevarlo a "por pi+ que entra en el TPC" con la
+  corrección de esos cortes, o definir una aceptancia en truth.
+- A: estricta o visible (opción a, irreducible 8,8-11,8 %); publicar como multiplicidad de K+ por interacción inelástica
+  de pi+ en el FV (lo que muestra la figura de modelos de la intro).
+- C: elástica sola o elástica + quasi-elástica con K+; umbral de ángulo (>= 20 grados por la dispersión múltiple).
+
+## 3. Siguiente versión del módulo y del análisis (d02), antes de los datos
+
+- Extremo lejano de la K (forced mother) y su distancia a la traza del haz: separar primera interacción de secundaria en A.
+- BI con varias partículas (pileup en datos) y truth de las primarias del pileup (MC): ya en `modulo_minitrees.md`.
+- Truth de C: el proceso de Geant4 por punto de trayectoria no está en Prod4a (no se puede recuperar sin resimular).
+  Alternativa: corregir a la definición "codo visible" con el MC y comparar con la elástica de cada modelo calculada a
+  nivel generador (G4 independiente, como `tools/g4models`).
+
+## 4. Datos de 6 GeV
+
+- Producir los minitrees de datos (prestage, workflows, validación; la prueba de noviembre fue el run 5770, 100 ficheros).
+- Definir la muestra: runs, calidad, trigger de haz, número de disparos (ahora se supone 438.420).
+- PID del BI a 6 GeV (Cherenkov): eficiencia y pureza de e/mu/pi, K, p. Cortes de calidad del haz con los parámetros
+  de datos.
+- Calibración de las entradas del BDT: `as_mean5` y `ar_charge10` son carga cruda (ADC x tick); asegurar la misma escala
+  en datos y MC (ganancia, vida media) o sustituirlas por variables calibradas.
+
+## 5. Validación datos/MC con muestras de control
+
+- Mu cósmicos que paran: Michel (`cnn_michel`, `michel_own`, `nmich10`), escala y resolución del rango, chi2 de mu.
+- Protones que paran: dE/dx y carga en el inicio y la parada (`k_dedx`, `dedx_stop`, `as_mean5`, `ar_charge10`); codos
+  y dispersión (control de C).
+- Score del BDT en las bandas laterales del p de rango (250-400 MeV/c).
+- Reconstrucción de Pandora: fracción de eventos con beam slice, troceado en los huecos de las APA, traza frente a
+  cascada (21-49 % de los signal muons son cascadas).
+- Fracción de pi: contraste con la composición de la línea del haz.
+
+## 6. Sistemáticos (método y presupuesto por medida)
+
+- Detector: SCE, recombinación y calibración de dE/dx, vida media, reconstrucción de Pandora.
+- Haz: momento, material aguas arriba, PID del BI, pileup (tasa en datos frente a MC).
+- Modelos: producción y transporte de K+ (otras physics lists o reweighting; para K+ no existe), sección eficaz pi-Ar.
+  Lo más costoso. Para B, la eficiencia total es ~14 % (el 86 % de la señal no se ve): su dependencia del modelo
+  decide la precisión real.
+- Ajuste (con los pseudo-datos independientes) y estadística del MC (el MC es ~0,8-1,6 veces los datos).
+
+## 7. Predicciones de modelos para la comparación
+
+- B, A y C en truth con varias physics lists (Bertini, FTFP_BERT, INCL, QGSP) y versiones de Geant4. Solo necesitan la
+  etapa de G4, sin reconstrucción: mucho más baratas que una producción completa.
+- Comprobar la versión de Geant4 de dunesw v09_56 y su transición Bertini-FTF (TODO de la intro).
+
+## 8. Opcional, pero refuerza mucho
+
+- 3 y 7 GeV (MC y datos): la región de transición Bertini-FTF es la motivación; el BDT puede necesitar reentrenarse.
+
+## 9. Cierre
+
+- Congelar el análisis con los pseudo-datos; abrir los datos (B primero); comparar con el resultado publicado de la tesis.
+- Completar la nota (datos, sistemáticos, resultados) y pasar la revisión interna de DUNE.
+
+## Camino crítico y alcance
+
+- 1-3 son lo inmediato y dependen de nosotros; 4-6 (datos, validación, sistemáticos) son el grueso y marcan cuándo se
+  puede mandar.
+- Primer artículo propuesto: B a 6 GeV (por pi+ y por K+) con comparación de modelos, y C si el codo funciona y la
+  estadística llega (~50 dispersiones por encima de 20 grados, estimación grosera). A después, cuando esté resuelta la
+  separación de la producción secundaria.

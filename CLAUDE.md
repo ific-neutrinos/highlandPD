@@ -14,7 +14,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/limpieza.md`: Fase 1 y Fase 2 de la limpieza, auditoría del 16-nov, cómo recuperar lo eliminado, **test de regresión** (comandos, muestras, referencias en `~/Public/highland/backup/regression_ref/`, actual `cleanup/`).
 - `notes/servicios.md`: `pd::services()` (SCE, calorimetría, PID), SCE en los toys (global y por vóxel), `pd::DataFile`, masas.
 - `notes/fase4.md`: reestructuración pendiente de highlandPD tras la de highland.
-- `notes/revision_prd.md`: lo que pediría un revisor de PRD para publicar A, B, C y el conjunto (27-nov), por prioridad.
+- `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
 ## Estado actual (27-nov-2026, mañana; detalle en las notas)
 
