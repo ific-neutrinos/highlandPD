@@ -14,6 +14,14 @@ elástica e inelástica de K+), común a todas las predicciones. Motivo: B es pr
 y lo acotan; B con haz de pi y A, a la producción. Primero: comprobar en la versión de Geant4 de la simulación de la
 producción (Prod4a) qué modelo transporta K+ de baja energía en cada physics list.
 
+## Versión de la simulación (28-nov, comprobado en FNAL)
+
+Prod4a (los minitrees de todos los bloques): etapa de Geant4 con dunetpc v09_17_01, larg4 v09_03_01, **Geant4
+10.6.p01** (`geant4 v4_10_6_p01c`), physics list **QGSP_BERT** (`protoDUNE_refactored_g4_stage1.fcl`). En QGSP_BERT
+Bertini cubre las interacciones de hadrones hasta ~12 GeV (por confirmar en el código de 10.6): **el nominal es Bertini
+puro** en todo nuestro rango; FTF es un modelo alternativo (FTFP_BERT). Las tablas del nominal para los pesos deben
+salir de Geant4 10.6.p01 con QGSP_BERT (`tools/g4models` usa 11.2.2: rehacer).
+
 ## Qué se repesa
 
 1. **Producción de K+** (lo que cambia A y B). Por cada K+ producida en una interacción hadrónica (el primer K+ de

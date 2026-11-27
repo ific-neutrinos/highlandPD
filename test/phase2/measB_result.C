@@ -36,7 +36,7 @@ int measB_result(const char* resFile, const char* out){
     gm->SetMarkerStyle(20); gm->Draw("P"); gt->SetMarkerStyle(24); gt->SetMarkerColor(kRed); gt->Draw("P");
     gmc->SetMarkerStyle(21); gmc->SetMarkerColor(kBlue); gmc->Draw("P");
     TLegend* lg = new TLegend(0.18, 0.72, 0.75, 0.89); lg->SetBorderSize(0); lg->SetFillStyle(0);
-    lg->AddEntry(gm, "measurement (pseudo-data, stat.)", "lep"); lg->AddEntry(gt, "truth of the pseudo-data", "p"); lg->AddEntry(gmc, "simulation (FTFP_BERT, nominal)", "p");
+    lg->AddEntry(gm, "measurement (pseudo-data, stat.)", "lep"); lg->AddEntry(gt, "truth of the pseudo-data", "p"); lg->AddEntry(gmc, "simulation (QGSP_BERT, nominal)", "p");
     lg->Draw();
   }
   cv.SaveAs(Form("%s.pdf", out)); cv.SaveAs(Form("%s.png", out));
