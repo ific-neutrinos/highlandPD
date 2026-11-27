@@ -52,24 +52,61 @@ transiciones de la 10.6). Comprobación: K+ por interacción con la distribució
 3. (Opcional) **Sección eficaz inelástica del proyectil** (pi+ -Ar): Geant4Reweight ya existe para pi y p en DUNE.
    Importa para el denominador de A más que para B.
 
-## Cómo entra en highland
+## Cómo entra en highland (diseño del 28-nov)
 
-- `KaonProductionWeight` y `KaonTransportWeight` en `pdSystematics`, como `BeamCompositionWeight`: `EventWeightBase`
-  que calcula el peso desde la truth del evento (ancestros completos: `SaveTrueAncestors`; trayectorias de K+:
-  `TrueTrajPDGs`). Tablas en `pdSystematics/data` (`BinnedParams` o un fichero ROOT propio, una por modelo).
-- Dos modos: **discreto** (un "toy" por modelo: da la predicción de cada modelo y el cambio de las correcciones) y
-  **continuo** (parámetros con error: escala de multiplicidad por proyectil y región de energía, inclinación del
-  espectro; toys -> covarianza). Propuesta: discreto primero (predicciones y envolvente), continuo después si hace falta
-  una covarianza.
-- Predicción de cada modelo: R_M = suma de w x (señal true) / suma de w x (partículas del haz), a nivel truth, sin
-  reconstruir nada. Sistemático: rehacer r, c y las formas del ajuste con los pesos y mirar cómo cambia el resultado
-  medido de los pseudo-datos.
+**Peso por K, no por evento con unitaridad.** Lo que medimos son recuentos de K (B: K+ que paran por pi+; A: K+ por
+interacción; los fondos de K, como el pi de K -> pi pi0, también). El valor esperado del recuento bajo M es la suma
+sobre las K+ del nominal de w = n_M/n_N en su bin: basta con pesar las K+. Peso del evento = producto sobre sus K+
+producidas (casi siempre 0 o 1). No hace falta el factor (1 - n_M)/(1 - n_N) de las interacciones sin K: el número de
+partículas del haz (el denominador) no cambia con el modelo de producción, y ese factor (~1,3 %) lo movería sin motivo.
+Las K+ que no dejan nada reconstruido no se guardan en el minitree, pero no cambian ningún observable reco; para las
+predicciones truth se usa el árbol `truth` (las K de la señal sí están, como ancestros del mu).
+
+**Qué K se pesan (producción).** El primer K+ de cada cadena: ParentPDG != 321, o madre K+ con ProcessEnd distinto de
+inelástica (los pasos K+ -> K+ son transporte, peso 1 aquí; los cubre la variación de transporte y la medida C).
+Variables del bin, todas en el minitree: proyectil = madre (PDG; momento = `MomentumEnd` de la madre, justo antes de
+interaccionar; dirección = `DirectionEnd`), T_K de la K+ (`Momentum` al nacer) y cos theta_K respecto a la dirección
+del proyectil. Blanco: argón siempre.
+
+**Tablas.** De `kaonprod106.txt` (`run_fnal.sh grid`): por modelo, proyectil (pi+, pi-, p, n, K0L) y T del proyectil
+(0,5 ... 7 GeV), histograma de K+ por colisión en (T_K, cos theta_K): T_K 0-100-200-300-500-800-1500-inf MeV, cos 4
+bins (-1, 0, 0,5, 0,8, 1). Entre puntos de la rejilla, interpolación lineal en T del proyectil de n_M y n_N por
+separado (no del cociente). w = n_M/n_N; si n_N tiene menos de ~20 K en el bin, se fusiona con el vecino (pesos
+ruidosos si no). Fichero ROOT en `pdSystematics/data/kaonProductionModels.root` (un TH3 por modelo y proyectil), leído
+una vez. El nominal de las tablas es QGSP_BERT de 10.6 (cierre comprobado: 0,0777/0,0758 frente a 0,0783 del MC).
+Modelos: BERT, FTFP (puro), INCL, QGSP_BERT 10.6 (= 1) y, como curva informativa, los de 11.2 (`kaonprod.txt`).
+
+**Código (una función, dos usos).**
+1. `pdAnaUtils::KaonProductionWeights(event o true particle) -> vector<float>` (un peso por modelo), en `pdUtils`,
+   con las tablas cargadas en un singleton (como `pd::services()`).
+2. **Variables del microtree** en `secondaryKaonProductionXS` (y `secondaryKaonPairXS`): `kmodel_w[NMODELS]` en `ana`
+   (por evento) y en `truth` (por signal muon, el peso de su K). Las macros (`measB_mock`, `measB_result`, ...) leen
+   los microtrees directamente: con esto R_M truth y la medida "como si el MC fuera M" salen sin toys.
+3. **`KaonProductionWeight : EventWeightBase`** en `pdSystematics`, para el modo highland propiamente dicho
+   (DrawingTools, `weight_syst`): un parámetro = índice de modelo; configuración propia `kaonmodel_syst` con
+   NToys = NMODELS y un `ModelToyMaker` (como `ZeroToyMaker`, pero Variations[0] = itoy: toy i = modelo i, peso 1).
+   `eweight().AddEventWeight(kKaonProduction, ...)` en `DefineSystematics`, con `ApplyKaonProductionSystematic` en
+   el `.parameters.dat`. Modo continuo después (escala por proyectil y región de T, gaussiana, con baseToyMaker).
+
+**Propagación a la medida (sistemático de modelo).** Para cada modelo M: rehacer con los pesos las correcciones que
+salen del MC (eficiencia r, c de la calidad del haz, formas del mu de K y del Kpi2 en el ajuste, fracción de pi del
+grupo e/mu/pi) y medir los pseudo-datos nominales con ellas; la dispersión del resultado entre modelos (envolvente) es
+el sistemático de modelo. Prueba de cierre de verdad: pseudo-datos repesados con M medidos con correcciones nominales
+-> deben dar R_M truth (comprueba que la medida no depende del modelo que suponemos).
+
+**Transporte (aparte).** `KaonTransportWeight`: escalas de sigma_el y sigma_inel de K+ (p. ej. +-20 %), peso de
+supervivencia exp(-n_Ar (s-1) sigma(T) dl) a lo largo de la trayectoria true de cada K+ (las de 321 se guardan,
+`TrueTrajPDGs`) por el factor s en el punto donde interacciona; sigma(T) de Geant4 10.6. Común a todos los modelos.
+
+**Orden de trabajo.** (1) tablas desde `kaonprod106.txt` (macro que hace el ROOT); (2) función + variable del
+microtree; comprobar que BERT/QGSP_BERT da en truth de v1_00 la multiplicidad del generador (~0,09/0,078); (3) entra en
+la pasada d01d junto con TrueKChain; (4) `measB_result` con las curvas repesadas; (5) EventWeight y toys si hacen falta
+DrawingTools; (6) transporte.
 
 ## Cuidados
 
-- **Versión de Geant4**: las tablas del nominal tienen que salir de la misma versión y physics list que la producción
-  (dunesw v09_56; `tools/g4models` usa 11.2.2). Si no, el peso del nominal no es 1. Comprobación: tabla del nominal
-  -> peso 1 en todos los eventos.
+- **Versión de Geant4**: tablas con 10.6.p01 (la de Prod4a, no la de dunesw v09_56, que solo reconstruye); hecho con
+  `run_fnal.sh`, cierre del nominal comprobado (28-nov).
 - El repesado solo mueve lo que el nominal produce: sirve si el nominal cubre el espacio de fases de los demás modelos
   (FTFP_BERT produce K+ en todo el rango). Pesos grandes (protones, x2,7-4,6) -> menos estadística efectiva: vigilarla.
 - No cambia el resto del evento (conservación de la energía, otras partículas): aceptable para el rendimiento de K.
