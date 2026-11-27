@@ -54,7 +54,10 @@ namespace muCandCuts {
   const double kChi2MuMax     = 6.;      // chi2/ndf de mu con la parada en el extremo de mayor dE/dx
   const double kdEdxStopMin   = 3.;      // MeV/cm, media en los 5 cm de la parada (pico de Bragg)
   const double kChi2pMin      = 80.;     // chi2/ndf de protón, misma orientación (fuera)
-  const double kdEdxStartMin  = 1.8;     // MeV/cm, media en los 5 cm del inicio (fuera)
+  // MeV/cm, media en los 5 cm del inicio (fuera). Quitado el 27-nov-2026 (decisión del usuario: en N-1 quitaba el 17 % de
+  // A y el 14 % de B no A, S/sqrt(S+B) de B 8,40 sin él y 8,02 con él): el paso se queda en la cadena para no mover los
+  // niveles (cand_level), pero deja pasar todo. Antes: 1.8.
+  const double kdEdxStartMin  = -1e9;
   const double kGapZ[2]       = {230., 462.};   // cm, huecos entre APAs (electron diverters)
   const double kGapHalfWidth  = 5.;      // cm
   const double kWindowMin     = 205.;    // MeV/c, p de rango (hipótesis mu): pico del mu de K en reposo

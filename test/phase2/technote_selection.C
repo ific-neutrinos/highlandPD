@@ -96,7 +96,7 @@ int technote_selection(const char* in, const char* outdir, const char* categ = "
     {4, "chi2mu",   "cand_chi2mu", "#chi^{2}_{#mu}/ndf", 40, 0, 40, -999, 6, false},
     {5, "dedxstop", "cand_dedx_stop", "dE/dx in the last 5 cm (MeV/cm)", 40, 0, 10, 3, -999, false},
     {6, "chi2p",    "cand_chi2p", "#chi^{2}_{p}/ndf", 40, 0, 400, 80, -999, false},
-    {7, "dedxstart","cand_dedx_start", "dE/dx in the first 5 cm (MeV/cm)", 40, 0, 6, 1.8, -999, false},
+    {7, "dedxstart","cand_dedx_start", "dE/dx in the first 5 cm (MeV/cm)", 40, 0, 6, -999, -999, false},   // corte quitado el 27-nov
     {8, "gaps",     gap, "Distance of the ends to the APA gaps in z (cm)", 40, 0, 100, 5, -999, false},
     {9, "michel",   "cand_ar_nmichel10", "Michel hits within 10 cm of the stop", 20, 0, 20, 2, -999, false},
     {10, "prange",  "cand_prange", "Momentum from range, #mu hypothesis (MeV/c)", 60, 100, 400, 205, 240, false},

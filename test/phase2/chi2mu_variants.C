@@ -50,7 +50,7 @@ int chi2mu_variants(const char* input, int pop = 0){
                      const Float_t* cm, const Float_t (*st)[3], const Float_t (*sp)[3]) -> bool {
     if(!(ds[i] > 3.))return false;
     if(pop == 1 && !(c2p[i] > 80.))return false;
-    if(pop == 1 && !(dst[i] > 1.8))return false;
+    // corte de dE/dx al inicio (fuera) quitado el 27-nov
     if(GapDist(st[i][2]) < 5. || GapDist(sp[i][2]) < 5.)return false;
     if(pr[i] < 205. || pr[i] > 240.)return false;
     if(nm[i] < noHit ? !(cm[i] > 0.02) : !(nm[i] >= 2))return false;

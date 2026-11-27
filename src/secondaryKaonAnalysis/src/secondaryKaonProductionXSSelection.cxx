@@ -52,7 +52,7 @@ void secondaryKaonProductionXSSelection::DefineSteps(){
   add(1, "#chi^{2}_{#mu} < 6",                    new MuCandChi2MuCut(muCandCuts::kChi2MuMax));
   add(1, "dE/dx parada > 3",                      new MuCandStopdEdxCut(muCandCuts::kdEdxStopMin));
   add(1, "#chi^{2}_{p} > 80",                     new MuCandChi2pCut(muCandCuts::kChi2pMin));
-  add(1, "dE/dx inicio > 1.8",                    new MuCandStartdEdxCut(muCandCuts::kdEdxStartMin));
+  add(1, "dE/dx inicio (quitado, pasa todo)",     new MuCandStartdEdxCut(muCandCuts::kdEdxStartMin));
   add(1, "sin extremos en los huecos",            new MuCandGapsCut(muCandCuts::kGapHalfWidth));
   add(1, "hits Michel #geq 2",                    new MuCandMichelHitsCut(muCandCuts::kMichelHitsMin));
   add(1, "p rango en [205, 240]",                 new MuCandRangeMomCut(muCandCuts::kWindowMin, muCandCuts::kWindowMax));

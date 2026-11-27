@@ -77,7 +77,8 @@ int opt_flat(const char* in, const char* out){
         const float nm = val[17], cnnm = val[19];
         const bool michel = nm < 0 ? cnnm > 0.02 : nm >= 2;
         const bool gaps = gap(val[15]) >= 5 && gap(val[16]) >= 5;
-        chain80 = !clear && axis < 80 && chi2mu < 6 && dstop > 3 && chi2p > 80 && dstart > 1.8 && gaps && michel;
+        chain80 = !clear && axis < 80 && chi2mu < 6 && dstop > 3 && chi2p > 80 && gaps && michel;   // sin dE/dx al inicio (quitado el 27-nov)
+        (void)dstart;
       }
       o.Fill();
     }
