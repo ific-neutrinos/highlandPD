@@ -305,7 +305,10 @@ namespace muCandUtils {
   // residual); prev*: el trozo anterior (partícula con un extremo a < kFMMax del otro extremo de la madre: Pandora parte la
   // K en una dispersión grande), su distancia, el ángulo entre los dos trozos, su longitud y si es la misma K true
   struct KMother { Float_t dist = -1, length = -1, chi2K = -1, chi2P = -1, chi2Mu = -1, dEdx = -1; Int_t isTrack = -1, isParent = 0, nHits = -1, tTrueK = -1, tPDG = 0;
-                   Float_t angMax = -1, angMaxRR = -1, prevDist = -1, prevAngle = -1, prevLength = -1; Int_t prevTrueSame = -1; };
+                   Float_t angMax = -1, angMaxRR = -1, prevDist = -1, prevAngle = -1, prevLength = -1; Int_t prevTrueSame = -1;
+                   // extremo lejano (el inicio de la K) y sus distancias a la traza del primario de la beam slice y al vértice
+                   // (27-nov, medida A: una K de la primera interacción empieza donde acaba el haz); -1 sin beam slice
+                   Float_t farX = -999, farY = -999, farZ = -999, farBeam = -1, farVtx = -1; };
 
   // Puntos válidos (posición sin SCE) de la trayectoria de una traza o de su traza forzada; si no hay (trazas forzadas),
   // las posiciones de sus hits de calorimetría ordenadas por rango residual (27-nov: en d01 los hits de las trazas forzadas
@@ -367,6 +370,7 @@ namespace muCandUtils {
       double dA, dB; int nA, nB; EndsdEdx(q, dA, dB, nA, nB); f.dEdx = stopAtB ? dB : dA;
       f.nHits = CaloHits(q).size();
       { const TVector3 stopP = stopAtB ? V(qb) : V(qa), farP = stopAtB ? V(qa) : V(qb);
+        f.farX = farP.X(); f.farY = farP.Y(); f.farZ = farP.Z();
         double am, ar; KinkOnTrack(TrackPoints(q), stopP, am, ar); f.angMax = am; f.angMaxRR = ar;
         // trozo anterior: lo más cercano al otro extremo de la madre
         double best = kFMMax; const AnaParticlePD* rb = nullptr; TVector3 rFar;
@@ -1005,6 +1009,13 @@ namespace muCandUtils {
       c.kTrueK = (!k.best || !kt || !t) ? -1 : (kt->ID == t->ParentID ? 1 : 0);
       c.kTruePur = k.best ? k.best->TruePur : -1; c.kTrueEff = k.best ? k.best->TrueEff : -1;
       ForcedMother(start, p, parts, t, c.fmc, c.fmk, c.fmN, c.fmParentDist);
+      for(KMother* f : {&c.fmc, &c.fmk}){
+        if(f->dist < 0 || !ctx.hasSlice)continue;
+        const TVector3 far(f->farX, f->farY, f->farZ);
+        const AnaParticlePD* prim = ctx.slice[0];
+        if(Valid(prim->PositionStart) && Valid(prim->PositionEnd))f->farBeam = DistToSegment(far, V(prim->PositionStart), V(prim->PositionEnd));
+        if(ctx.hasVtx)f->farVtx = (far - ctx.vtx).Mag();
+      }
       auto im = t ? byID.find(t->ParentID) : byID.end();
       c.tKLength = (im != byID.end() && im->second->PDG == 321) ? (V(im->second->PositionEnd) - V(im->second->Position)).Mag() : -1;
       c.tKScat = (im != byID.end() && im->second->PDG == 321) ? TrueScatter(im->second) : TrueScat();

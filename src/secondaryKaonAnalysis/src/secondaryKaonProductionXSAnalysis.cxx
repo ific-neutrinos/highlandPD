@@ -389,6 +389,12 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVF (output(), cand_fmk_prevangle, "forced mother de menor chi2 de K: trozo anterior: ángulo entre los dos trozos (grados)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_prevlength, "forced mother de menor chi2 de K: trozo anterior: longitud (cm)", ncand, N);
   AddVarMaxSizeVI (output(), cand_fmk_prevtruesame, "forced mother de menor chi2 de K: truth: el trozo anterior es la misma partícula true (1), no (0), sin truth (-1)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_farbeam, "forced mother más cercana: distancia del extremo lejano (inicio de la K) a la traza del primario de la beam slice (cm; -1 sin beam slice)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_farvtx, "forced mother más cercana: distancia del extremo lejano al vértice (final del primario; cm, -1 sin vértice)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_farz, "forced mother más cercana: z del extremo lejano (cm, sin SCE)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmk_farbeam, "forced mother de menor chi2 de K: distancia del extremo lejano (inicio de la K) a la traza del primario de la beam slice (cm; -1 sin beam slice)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmk_farvtx, "forced mother de menor chi2 de K: distancia del extremo lejano al vértice (final del primario; cm, -1 sin vértice)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmk_farz, "forced mother de menor chi2 de K: z del extremo lejano (cm, sin SCE)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truek_angmax, "truth, K madre del mu: mayor ángulo entre pasos consecutivos de la trayectoria true (grados; -1 sin trayectoria)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truek_keatmax, "truth, K madre del mu: energía cinética de la K antes de ese paso (MeV)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truek_ke0, "truth, K madre del mu: energía cinética inicial de la K (MeV)", ncand, N);
@@ -695,6 +701,12 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_fmk_prevangle, c.fmk.prevAngle);
     output().FillVectorVar(cand_fmk_prevlength, c.fmk.prevLength);
     output().FillVectorVar(cand_fmk_prevtruesame, c.fmk.prevTrueSame);
+    output().FillVectorVar(cand_fmc_farbeam, c.fmc.farBeam);
+    output().FillVectorVar(cand_fmc_farvtx, c.fmc.farVtx);
+    output().FillVectorVar(cand_fmc_farz, c.fmc.farZ);
+    output().FillVectorVar(cand_fmk_farbeam, c.fmk.farBeam);
+    output().FillVectorVar(cand_fmk_farvtx, c.fmk.farVtx);
+    output().FillVectorVar(cand_fmk_farz, c.fmk.farZ);
     output().FillVectorVar(cand_truek_angmax, c.tKScat.angMax);
     output().FillVectorVar(cand_truek_keatmax, c.tKScat.keAtMax);
     output().FillVectorVar(cand_truek_ke0, c.tKScat.ke0);
