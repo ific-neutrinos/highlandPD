@@ -14,6 +14,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/limpieza.md`: Fase 1 y Fase 2 de la limpieza, auditoría del 16-nov, cómo recuperar lo eliminado, **test de regresión** (comandos, muestras, referencias en `~/Public/highland/backup/regression_ref/`, actual `cleanup/`).
 - `notes/servicios.md`: `pd::services()` (SCE, calorimetría, PID), SCE en los toys (global y por vóxel), `pd::DataFile`, masas.
 - `notes/fase4.md`: reestructuración pendiente de highlandPD tras la de highland.
+- `notes/revision_prd.md`: lo que pediría un revisor de PRD para publicar A, B, C y el conjunto (27-nov), por prioridad.
 
 ## Estado actual (27-nov-2026, mañana; detalle en las notas)
 
@@ -31,7 +32,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - **Siguiente:** (1) hecho: calidad SCE en B; (2) medida simulada de B con `v1_06`-`v1_09` como pseudo-datos (cierre, pulls); (3) medida C (¿etiqueta del mu + K al inicio o parejas?, con la truth nueva); (4) explorar recuperar pileup y eventos sin beam slice (actividad en la región de entrada del haz).
 - **Decisiones del usuario (26-nov):** B solo en la beam slice por ahora; el p se queda; selección = BDT; señal de A con el haz en el FV; opción a sí (marcada); `cosmiccrit` aparcado.
 - **Señal:** signal muon = mu+ de K+ -> mu+ nu de una K+ en reposo. Capas: C cualquiera, B KOrigin 0-3, A 0-1. Pileup del haz (KOrigin 6) fuera de tiempo; con el BI con varias trazas (d02) podría usarse (A x1,7).
-- **Nota técnica:** `~/Documents/Work/DUNE/analysis/PDSP/claude/technote` (git propio, en inglés). `4_selection` con `v1_00`-`v1_05` (cortes); `5_measB` empezado (muestra, origen, definición, calidad del haz, composición, modelo de ajuste, pico Kpipi, versión BDT). Números siempre de los logs. Figuras apiladas con la señal abajo.
+- **Nota técnica:** `~/Documents/Work/DUNE/analysis/PDSP/claude/technote` (git propio, en inglés). Revisada para coherencia el 27-nov (`2fe28ad`): capítulos intro, truth (A, B, C), muestras (nuevo), selección (cortes + BDT; eje a 80 cm regenerado), B (medida simulada, fracción de pi, sistemáticos del ajuste), viabilidad de A (nuevo), C (nuevo). Datos de 6 GeV = 438.420 disparos (1,196 x seis bloques). Números siempre de los logs. Figuras apiladas con la señal abajo.
 - **Recetas:** `notes/recetas.md`. Listas de minitrees en FNAL con URLs xrootd y sin glob. Copia a persistent: receta 5 (token y vault propios, sin proxy). Comandos para FNAL en una sola línea.
 
 ## Forma de trabajar (acordada)
