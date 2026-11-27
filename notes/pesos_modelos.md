@@ -98,6 +98,15 @@ el sistemático de modelo. Prueba de cierre de verdad: pseudo-datos repesados co
 supervivencia exp(-n_Ar (s-1) sigma(T) dl) a lo largo de la trayectoria true de cada K+ (las de 321 se guardan,
 `TrueTrajPDGs`) por el factor s en el punto donde interacciona; sigma(T) de Geant4 10.6. Común a todos los modelos.
 
+**Hecho (28-nov, `ed63ee6`):** `pdSystematics/src/KaonProductionModels` (tablas, peso por K+, interpolación,
+agrupación con < 20 K en el nominal), `kmodel_w[10]` en `ana` y `truemu_kmodel_w[10]` en `truth` de
+`secondaryKaonProductionXS` (el orden de los modelos va en la documentación de la variable y en el log), macro
+`test/phase2/kaon_model_tables.C`. Sin `pdSystematics/data/kaonProductionModels.root` todo vale 1. Prueba con la tabla
+de 11.2 (nominal FTFP_BERT provisional, 10.000 eventos del minitree de regresión): K+ de la 1a interacción que para,
+<w> BERT 1,92, FTFP 0,90, INCL 1,72 (cuadra con los cocientes del generador, mayores a T_K baja); K del haz, 1.
+Cuando llegue `kaonprod106.txt`: `root -l -b -q 'test/phase2/kaon_model_tables.C+("<g4models>/kaonprod106.txt,<g4models>/kaonprod.txt:_g4112", "QGSP_BERT", "src/pdSystematics/data/kaonProductionModels.root")'`
+(el fichero ocupa ~15 kB: va al repositorio), comprobar el log y lanzar la d01d.
+
 **Orden de trabajo.** (1) tablas desde `kaonprod106.txt` (macro que hace el ROOT); (2) función + variable del
 microtree; comprobar que BERT/QGSP_BERT da en truth de v1_00 la multiplicidad del generador (~0,09/0,078); (3) entra en
 la pasada d01d junto con TrueKChain; (4) `measB_result` con las curvas repesadas; (5) EventWeight y toys si hacen falta
