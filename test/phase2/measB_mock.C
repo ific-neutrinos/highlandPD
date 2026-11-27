@@ -58,7 +58,10 @@ namespace mbm {
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = ""){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6){
+  // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
+  // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
+  FILE* res = resFile[0] ? fopen(resFile, "a") : nullptr;
   gStyle->SetOptStat(0);
   TCanvas* cfig = new TCanvas("cfig", "", 1300, 1000); cfig->Divide(2, 2);
   using namespace mbm;
@@ -211,6 +214,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       const double P = R*cMC/kBR, eP = eR*cMC/kBR, Pt = nBactReach[1][s]/nReach[1][s]/kBR;
       printf("   CANTIDAD PUBLICADA: K+ parados en el volumen activo por %s que entra en el TPC = %.5f +- %.5f (%.1f %%); verdad %.5f; cierre %+.1f %% = %+.2f sigma (c del MC = %.4f)\n",
              s == 0 ? "pi+" : "K+", P, eP, 100*eP/P, Pt, 100*(P/Pt - 1), (P - Pt)/eP, cMC);
+      if(res)fprintf(res, "%.1f %s %.6f %.6f %.6f %.6f\n", pBeam, s == 0 ? "pi+" : "K+", P, eP, Pt, nBactReach[0][s]/nReach[0][s]/kBR);
       std::vector<double> pull;
       for(int k = 0; k < kNSub; k++){
         double nk, ek; if(!Fit(*hSub[k][s], tK, tP, nk, ek) || ek <= 0)continue;
@@ -222,5 +226,6 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       printf("     pulls en %zu trozos: media %+.2f, anchura %.2f\n", pull.size(), m, v); }
   }
   if(fig[0]){ cfig->SaveAs(Form("%s.pdf", fig)); cfig->SaveAs(Form("%s.png", fig)); }
+  if(res)fclose(res);
   return 0;
 }
