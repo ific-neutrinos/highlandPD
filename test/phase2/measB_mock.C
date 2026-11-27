@@ -19,6 +19,10 @@
 // con calidad], del MC (corrige el sesgo de la calidad del haz y la extrapolación), y BR(K+ -> mu+ nu) = 0,6356.
 //
 //   root -l -b -q 'test/phase2/measB_mock.C+("xs_v100to105d01b.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml")'
+//
+// pdFile (28-nov): pseudo-datos de otro fichero (v1_06-v1_09, todas sus entradas; trozos de los pulls: entrada % 10) y
+// MC = todas las entradas impares de xs. Si el microtree tiene beam_reach (d01c), el mu se reconoce por su z (zMu 550).
+//   root -l -b -q 'test/phase2/measB_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 0.19, 0.8, 550, "", "", 6, "xs_v106to109d01c.root")'
 #include "TFile.h"
 #include "TTree.h"
 #include "TH1D.h"
@@ -58,7 +62,7 @@ namespace mbm {
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = ""){
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
   FILE* res = resFile[0] ? fopen(resFile, "a") : nullptr;
@@ -66,10 +70,12 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   TCanvas* cfig = new TCanvas("cfig", "", 1300, 1000); cfig->Divide(2, 2);
   using namespace mbm;
   TFile fx(xs); TTree* t = (TTree*)fx.Get("ana"); TTree* tru = (TTree*)fx.Get("truth");
+  const bool ext = pdFile[0]; TFile* fpd = ext ? new TFile(pdFile) : nullptr;
+  TTree* tpd = ext ? (TTree*)fpd->Get("ana") : nullptr; TTree* trupd = ext ? (TTree*)fpd->Get("truth") : nullptr;
   // ---- truth: mu de B por evento
   using Key = std::tuple<int, int, int>;
   std::map<Key, int> nBtrue, nBact;   // mu de B; y con la K parada (inicio del mu) en el volumen activo
-  { Int_t run, sub, evt, kor; Float_t st[3];
+  for(TTree* tru : {tru, trupd}){ if(!tru)continue; Int_t run, sub, evt, kor; Float_t st[3];
     const double act[6] = {-360., 360., 0., 607.5, 0., 695.};
     tru->SetBranchStatus("*", 0); for(const char* b : {"run", "subrun", "evt", "truemu_korigin", "truemu_start"})tru->SetBranchStatus(b, 1);
     tru->SetBranchAddress("run", &run); tru->SetBranchAddress("subrun", &sub); tru->SetBranchAddress("evt", &evt); tru->SetBranchAddress("truemu_korigin", &kor);
@@ -79,12 +85,15 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   const double kBR = 0.6356;
   // ---- microtree
   const int N = 1000, ND = 200;
-  if(t->GetMaximum("ncand") > N || t->GetMaximum("seltrk_ndau") > ND){ printf("ERROR: tamaño de los arrays\n"); return 1; }
+  for(TTree* x : {t, tpd})if(x && (x->GetMaximum("ncand") > N || x->GetMaximum("seltrk_ndau") > ND)){ printf("ERROR: tamaño de los arrays\n"); return 1; }
   Int_t run, sub, evt, sp, hs, q, tpdg, nd, nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
-  Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3], tend[4];
+  Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3], tend[4], reach[3] = {-999, -999, -999};
   Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
+  bool hasReach = t->GetBranch("beam_reach") && (!tpd || tpd->GetBranch("beam_reach"));
+  auto bind = [&](TTree* t){
   t->SetBranchStatus("*", 0);
   auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
+  if(hasReach)I("beam_reach", reach);
   I("run", &run); I("subrun", &sub); I("evt", &evt); I("beam_truespecies", &sp); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_truepdg", &tpdg); I("beam_trueendpos", tend);
   I("seltrk_ndau", &nd); I("seltrk_endpos", end); I("seltrk_enddir", edir); I("seltrk_CNNscore", cnn);
   I("seltrk_dau_pos", dpos); I("seltrk_dau_endpos", dend); I("seltrk_dau_dir", ddir);
@@ -92,6 +101,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
   I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
   I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr);
+  };
   TMVA::Reader rd("!Color:Silent"); float buf[10];
   const char* vs[10] = {"as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10", "intpeak"};
   for(int i = 0; i < 10; i++)rd.AddVariable(vs[i], &buf[i]);
@@ -108,9 +118,11 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   double nReach[2][2] = {{0}}, nBactReach[2][2] = {{0}}, nReachSub[kNSub][2] = {{0}}, nBactReachSub[kNSub][2] = {{0}}, nSpBQ[2][2] = {{0}}, nBSpBQ[2][2] = {{0}};
   // clases pi/mu/e: matriz del MC [true][reco] y reco en PD (total y por trozo)
   double mat[3][3] = {{0}}, recoPD[3] = {0}, recoSub[kNSub][3] = {{0}};
-  for(Long64_t e = 1; e < t->GetEntries(); e += 2){
-    const int role = (e % 4 == 1) ? 0 : 1, k = (e/4) % kNSub;
-    t->GetEntry(e);
+  for(int src = 0; src < (ext ? 2 : 1); src++){
+  TTree* tt = src ? tpd : t; bind(tt);
+  for(Long64_t e = src ? 0 : 1; e < tt->GetEntries(); e += src ? 1 : 2){
+    const int role = ext ? src : ((e % 4 == 1) ? 0 : 1), k = ext ? e % kNSub : (e/4) % kNSub;
+    tt->GetEntry(e);
     { const int ts = tpdg == 211 ? 0 : tpdg == 321 ? 1 : -1;
       if(ts >= 0 && tend[2] > 0){ const int na = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0;
         nReach[role][ts]++; nBactReach[role][ts] += na; if(role){ nReachSub[k][ts]++; nBactReachSub[k][ts] += na; } }
@@ -124,7 +136,8 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       if(tr == 0){ nPiTrue[role]++; if(role)nPiSub[k]++; }
       // clase reconstruida (como measB_beampid.C, empalme con las hijas)
       float z1 = end[2];
-      for(int i = 0; i < nd; i++){
+      if(hasReach)z1 = reach[2] > -900 ? reach[2] : end[2];
+      else for(int i = 0; i < nd; i++){
         double d0 = 0, d1 = 0; for(int c = 0; c < 3; c++){ d0 += std::pow(dpos[i][c] - end[c], 2); d1 += std::pow(dend[i][c] - end[c], 2); }
         d0 = std::sqrt(d0); d1 = std::sqrt(d1);
         if(std::min(d0, d1) > 30 || dpos[i][2] < -900 || dend[i][2] < -900)continue;
@@ -145,13 +158,15 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[role][sp]->Fill(pr[j]);
     }
   }
+  }
   // fracción de pi: matriz del MC (P(reco|true)) e inversión con las clases reconstruidas
   TMatrixD M(3, 3); double nTr[3] = {0}; for(int a = 0; a < 3; a++)for(int b = 0; b < 3; b++)nTr[a] += mat[a][b];
   for(int a = 0; a < 3; a++)for(int b = 0; b < 3; b++)M(b, a) = mat[a][b]/nTr[a];
   TMatrixD Minv(TMatrixD::kInverted, M);
   auto fPi = [&](const double* reco){ TVectorD R(3); double tot = 0; for(int b = 0; b < 3; b++){ R(b) = reco[b]; tot += reco[b]; } const TVectorD T = Minv*R; return tot > 0 ? T(0)/tot : 0.; };
   printf("Medida B simulada: BDT > %.2f dentro de la beam slice, calidad del haz con SCE, ajuste mu de K + pi de K->pipi + exp(pol2)\n", cut);
-  printf("MC = entrada%%4 == 1, pseudo-datos (PD) = entrada%%4 == 3 (v1_00-v1_05; el BDT se entrenó con la mitad par)\n");
+  if(ext)printf("MC = entradas impares de %s, pseudo-datos (PD) = todo %s; mu por %s\n", xs, pdFile, hasReach ? "beam_reach" : "hijas del primario");
+  else printf("MC = entrada%%4 == 1, pseudo-datos (PD) = entrada%%4 == 3 (v1_00-v1_05; el BDT se entrenó con la mitad par); mu por %s\n", hasReach ? "beam_reach" : "hijas del primario");
   printf("Fracción de pi del grupo (e: CNN EM > %.2f; mu: final empalmado > %.0f cm): MC true %.4f; PD true %.4f, reconstruida sin corregir %.4f, corregida %.4f\n",
          emCut, zMu, nPiTrue[0]/nBeam[0][0], nPiTrue[1]/nBeam[1][0], recoPD[0]/(recoPD[0] + recoPD[1] + recoPD[2]), fPi(recoPD));
   const char* sn[2] = {"e/mu/pi", "K"};

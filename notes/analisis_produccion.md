@@ -132,3 +132,17 @@ Resultados con `mu_cand_big19.root` (73.070 eventos de MC a 6 GeV):
         Ideas propuestas: ajustar el espectro de rango (pico monoenergético a ~54 cm) en vez de cortar; fondo cósmico desde bandas laterales en datos (distancia al eje, dirección vertical); trazas K+mu fundidas por un pico de Bragg interior; mu+ de K+ del haz parada como muestra de control en datos (calibrar pico, resolución y Michel); segundo canal K+ -> pi+ pi0.
       - Para el módulo: guardar completos los candidatos a mu y todo lo que esté alrededor de su inicio (la K), también en eventos sin beam slice en datos, con un ancla de "viene del haz" que no sea la beam slice (volumen del haz como `CosmicsMode 3`, tiempo, o el slice si tiene más trozos del haz). Medir su coste. Esto decide el criterio de cósmicos.
 
+
+## 28-nov: medida B simulada con v1_06-v1_09 de pseudo-datos (d01c, beam_reach)
+
+- `measB_beampid` con `beam_reach` (v1_00-v1_05 d01c): mu reconocidos como mu del 32 % al 72 % (zCut 550); fracción de pi
+  sin corregir 0,832 frente a 0,831 true (la matriz casi no corrige); sensibilidad a la supervivencia de los pi +-0,3 %.
+- `measB_mock` con `pdFile` (MC = impares de v1_00-v1_05, PD = v1_06-v1_09 enteros, 339.000 disparos; zMu 550):
+  pi+: 0,0689 +- 0,0051 (7,3 %) frente a 0,0721 true, cierre -4,5 % (-0,64 sigma solo con el error del ajuste); pulls
+  media -0,20, anchura 1,20. K+: 0,335 +- 0,037 (11,1 %) frente a 0,290, +15,6 % (+1,2 sigma); pulls +0,18 / 0,81.
+- **Falta en el error la estadística del MC en r** (r = mu de B true / mu de K del espectro): ~5,5 % para pi (331 mu de K
+  en el espectro del MC) y ~13 % para K (62). Con ella los cierres son -0,5 sigma (pi) y +0,9 sigma (K), y las anchuras
+  de los pulls (1,2) se explican. En K se ve directamente: r del MC 8,10 frente a 6,81 en los PD (913/134).
+  En la medida real el MC son los 10 bloques (sin pseudo-datos), pero solo la mitad impar (la par entrenó el BDT):
+  reentrenar el BDT con k-fold (2 mitades cruzadas) dobla el MC útil. Propuesta: (1) añadir el error de r a measB_mock;
+  (2) BDT k-fold.
