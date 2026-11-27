@@ -147,3 +147,21 @@ Resultados con `mu_cand_big19.root` (73.070 eventos de MC a 6 GeV):
   En la medida real el MC son los 10 bloques (sin pseudo-datos), pero solo la mitad impar (la par entrenó el BDT):
   reentrenar el BDT con k-fold (2 mitades cruzadas) dobla el MC útil. Propuesta: (1) añadir el error de r a measB_mock;
   (2) BDT k-fold.
+
+### 28-nov: BDT en dos mitades cruzadas (k-fold)
+
+- Gemelo del BDT final entrenado con la mitad impar (`opt_flat3`, mismas 10 variables y opciones; `opt_bdt2.C` con
+  `trainHalf = 1`): `opt_bdt_final_h1/`. En su mitad de prueba: error de B 4,5 % (umbral propio 0,21-0,24). Con el
+  mismo umbral los dos BDT deciden igual en el 98,3 % de los candidatos de la ventana; el gemelo deja más fondo a 0,19
+  (1,9 frente a 1,2 %): umbral del gemelo **0,20** (misma eficiencia de señal: 43,0 frente a 43,8 %).
+- `measB_mock` con `weights2`: entrada par -> gemelo, impar -> final; MC = todo v1_00-v1_05 (x2). PD = v1_06-v1_09.
+  r: pi 6,64 +- 3,5 % (677 mu de K seleccionados; antes 5,1 %), K 7,05 +- 7,9 % (137; antes 11,9 %).
+  Resultado: **K+: 0,287 +- 14,1 % frente a 0,290 (-1,0 %, -0,07 sigma)**; pi+: 0,0647 +- 8,8 % frente a 0,0721
+  (-10,3 %, -1,31 sigma; pulls media -0,46 +- 0,4, anchura 1,28).
+- El déficit en pi+ es del ajuste sobre esta realización de PD, no del k-fold ni del umbral (0,19/0,20/0,22 dan
+  -12,7/-13,9/-11,9 % en N_K): en el propio MC el ajuste da +3,9 %; con solo el BDT final, -6,1 % sobre los mismos PD. Los
+  recuentos de PD y MC escalado coinciden (total +1,4 %, mu de K +3,6 %, resto +0,3 %); el resto del fondo de los PD tiene
+  un hueco en 200-225 MeV/c (-1,0 sigma) y excesos a los lados (175-200 y 225-250: +1,9 sigma), y exp(pol2) se los come
+  (chi2 de los 10 bins de 25 MeV/c ~19: p ~ 0,04). Junto con el chi2 malo del ajuste con el BDT (TODO de la nota), apunta
+  a que el fondo libre es demasiado flexible: probar a fijar la forma del fondo del MC (con una normalización o
+  inclinación libres) y comparar sesgo y error.

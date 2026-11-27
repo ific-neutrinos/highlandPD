@@ -8,6 +8,9 @@
 // relativo de un recuento de B (y de A) en la ventana, con la estadística de los datos. El umbral del BDT se elige en
 // la mitad 0 (sesgo de sobreentrenamiento) y en la mitad 1 (sesgo de elegir un parámetro: pequeño), y se dan las dos.
 // Salida: <dir>/tmva_<pop>.root (TMVA) y pesos en <dir>/dataset/weights.
+// trainHalf (28-nov): mitad con la que se entrena (0 par, 1 impar; la otra es la de prueba). Para el BDT en dos mitades
+// cruzadas (k-fold): el final (opt_bdt_final, mitad 0) y su gemelo (opt_bdt_final_h1, mitad 1); cada evento se evalúa con
+// el BDT que no lo vio. En la salida, "mitad 0" es siempre la de entrenamiento y "mitad 1" la de prueba.
 #include "TFile.h"
 #include "TTree.h"
 #include "TCut.h"
@@ -34,7 +37,7 @@ namespace optb2 {
   const std::vector<std::string> kOut = {"axis", "clear", "cosmiccrit", "slice_min"};
 }
 
-int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, const char* exclude = "", const char* bdtOpt = "!H:!V:NTrees=400:MinNodeSize=1%:MaxDepth=4:BoostType=AdaBoost:AdaBoostBeta=0.3:nCuts=40"){
+int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, const char* exclude = "", const char* bdtOpt = "!H:!V:NTrees=400:MinNodeSize=1%:MaxDepth=4:BoostType=AdaBoost:AdaBoostBeta=0.3:nCuts=40", int trainHalf = 0){
   using namespace optb2;
   gSystem->mkdir(dir, true);
   TFile* f = TFile::Open(in);
@@ -65,10 +68,11 @@ int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, cons
     TMVA::Factory fac(Form("bdt%d", p), fo, "!V:!Silent:AnalysisType=Classification");
     TMVA::DataLoader dl("dataset");
     for(auto& x : vars)dl.AddVariable(x.c_str(), 'F');
-    dl.AddTree(t, "Signal", 1., pre && sig && "half==0", TMVA::Types::kTraining);
-    dl.AddTree(t, "Background", (p == 0 ? 1. : 3.), pre && bkg && bkgSub && "half==0", TMVA::Types::kTraining);
-    dl.AddTree(t, "Signal", 1., pre && sig && "half==1", TMVA::Types::kTesting);
-    dl.AddTree(t, "Background", (p == 0 ? 1. : 3.), pre && bkg && bkgSub && "half==1", TMVA::Types::kTesting);
+    const TCut hTr = Form("half==%d", trainHalf), hTe = Form("half==%d", 1 - trainHalf);
+    dl.AddTree(t, "Signal", 1., pre && sig && hTr, TMVA::Types::kTraining);
+    dl.AddTree(t, "Background", (p == 0 ? 1. : 3.), pre && bkg && bkgSub && hTr, TMVA::Types::kTraining);
+    dl.AddTree(t, "Signal", 1., pre && sig && hTe, TMVA::Types::kTesting);
+    dl.AddTree(t, "Background", (p == 0 ? 1. : 3.), pre && bkg && bkgSub && hTe, TMVA::Types::kTesting);
     dl.PrepareTrainingAndTestTree("", "NormMode=None:!V");
     fac.BookMethod(&dl, TMVA::Types::kBDT, "BDT", bdtOpt);
     fac.TrainAllMethods(); fac.TestAllMethods(); fac.EvaluateAllMethods();
@@ -89,7 +93,7 @@ int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, cons
       t->LoadTree(e);
       if(fpre.EvalInstance() == 0)continue;
       for(size_t i = 0; i < vars.size(); i++)buf[i] = fv[i]->EvalInstance();
-      sc.push_back({(float)rd.EvaluateMVA("BDT"), (int)fcat.EvalInstance(), (int)fhalf.EvalInstance(), (float)fpr.EvalInstance(), (int)fch.EvalInstance()});
+      sc.push_back({(float)rd.EvaluateMVA("BDT"), (int)fcat.EvalInstance(), (int)fhalf.EvalInstance() ^ trainHalf, (float)fpr.EvalInstance(), (int)fch.EvalInstance()});
     }
     auto count = [&](int h, double cut, bool useChain, double& sA, double& sB, double& n){
       sA = sB = n = 0;

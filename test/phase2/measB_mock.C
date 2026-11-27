@@ -23,6 +23,11 @@
 // pdFile (28-nov): pseudo-datos de otro fichero (v1_06-v1_09, todas sus entradas; trozos de los pulls: entrada % 10) y
 // MC = todas las entradas impares de xs. Si el microtree tiene beam_reach (d01c), el mu se reconoce por su z (zMu 550).
 //   root -l -b -q 'test/phase2/measB_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 0.19, 0.8, 550, "", "", 6, "xs_v106to109d01c.root")'
+//
+// weights2/cut2 (28-nov, BDT en dos mitades cruzadas): BDT gemelo entrenado con la mitad impar (opt_bdt_final_h1, umbral
+// 0,20: misma eficiencia de señal que el final a 0,19). Cada evento se evalúa con el BDT que no lo vio (entrada par: el
+// gemelo; impar: el final) y el MC son todas las entradas de xs. Los pseudo-datos siguen la misma regla. Requiere pdFile.
+//   root -l -b -q 'test/phase2/measB_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 0.19, 0.8, 550, "", "", 6, "xs_v106to109d01c.root", "opt_bdt_final_h1/dataset/weights/bdt0_BDT.weights.xml", 0.20)'
 #include "TFile.h"
 #include "TTree.h"
 #include "TH1D.h"
@@ -62,7 +67,7 @@ namespace mbm {
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = ""){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20){
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
   FILE* res = resFile[0] ? fopen(resFile, "a") : nullptr;
@@ -106,6 +111,10 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   const char* vs[10] = {"as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10", "intpeak"};
   for(int i = 0; i < 10; i++)rd.AddVariable(vs[i], &buf[i]);
   rd.BookMVA("BDT", weights);
+  const bool kfold = weights2[0];
+  if(kfold && !pdFile[0]){ printf("ERROR: el BDT en dos mitades necesita pdFile\n"); return 1; }
+  TMVA::Reader rd2("!Color:Silent");
+  if(kfold){ for(int i = 0; i < 10; i++)rd2.AddVariable(vs[i], &buf[i]); rd2.BookMVA("BDT", weights2); }
   // histogramas: [papel 0 MC, 1 PD][especie 0 e/mu/pi, 1 K]; PD también por trozo
   TH1D *hAll[2][2], *hK[2][2], *hP[2][2], *hSub[kNSub][2];
   for(int r = 0; r < 2; r++)for(int s = 0; s < 2; s++){
@@ -120,7 +129,8 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   double mat[3][3] = {{0}}, recoPD[3] = {0}, recoSub[kNSub][3] = {{0}};
   for(int src = 0; src < (ext ? 2 : 1); src++){
   TTree* tt = src ? tpd : t; bind(tt);
-  for(Long64_t e = src ? 0 : 1; e < tt->GetEntries(); e += src ? 1 : 2){
+  for(Long64_t e = (src || kfold) ? 0 : 1; e < tt->GetEntries(); e += (src || kfold) ? 1 : 2){
+    const bool useTwin = kfold && e % 2 == 0;
     const int role = ext ? src : ((e % 4 == 1) ? 0 : 1), k = ext ? e % kNSub : (e/4) % kNSub;
     tt->GetEntry(e);
     { const int ts = tpdg == 211 ? 0 : tpdg == 321 ? 1 : -1;
@@ -152,7 +162,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
       buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
       buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
-      if(rd.EvaluateMVA("BDT") <= cut)continue;
+      if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
       hAll[role][sp]->Fill(pr[j]); if(role)hSub[k][sp]->Fill(pr[j]);
       if(sig[j] == 1)hK[role][sp]->Fill(pr[j]);
       else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[role][sp]->Fill(pr[j]);
@@ -165,6 +175,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   TMatrixD Minv(TMatrixD::kInverted, M);
   auto fPi = [&](const double* reco){ TVectorD R(3); double tot = 0; for(int b = 0; b < 3; b++){ R(b) = reco[b]; tot += reco[b]; } const TVectorD T = Minv*R; return tot > 0 ? T(0)/tot : 0.; };
   printf("Medida B simulada: BDT > %.2f dentro de la beam slice, calidad del haz con SCE, ajuste mu de K + pi de K->pipi + exp(pol2)\n", cut);
+  if(kfold)printf("BDT en dos mitades cruzadas: entradas impares con %s (> %.2f), pares con %s (> %.2f); MC = todo %s\n", weights, cut, weights2, cut2, xs);
   if(ext)printf("MC = entradas impares de %s, pseudo-datos (PD) = todo %s; mu por %s\n", xs, pdFile, hasReach ? "beam_reach" : "hijas del primario");
   else printf("MC = entrada%%4 == 1, pseudo-datos (PD) = entrada%%4 == 3 (v1_00-v1_05; el BDT se entrenó con la mitad par); mu por %s\n", hasReach ? "beam_reach" : "hijas del primario");
   printf("Fracción de pi del grupo (e: CNN EM > %.2f; mu: final empalmado > %.0f cm): MC true %.4f; PD true %.4f, reconstruida sin corregir %.4f, corregida %.4f\n",
@@ -206,6 +217,22 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       lf->AddEntry(d, "pseudo-data", "lep"); lf->AddEntry(fK, Form("fit: kaon muons (%.0f #pm %.0f)", nK, eK), "f"); lf->AddEntry(fP, "fit: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f");
       lf->AddEntry(fB, "fit: exp(pol2)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
     printf("   ajuste PD: N_K = %.1f +- %.1f (true %.0f: %+.1f %%)%s\n", nK, eK, hK[1][s]->Integral(), 100*(nK/hK[1][s]->Integral() - 1), ok ? "" : " (ajuste no convergió)");
+    { const double sc = nBeam[1][s]/nBeam[0][s];
+      auto oth = [&](int r){ return hAll[r][s]->Integral() - hK[r][s]->Integral() - hP[r][s]->Integral(); };
+      printf("   espectro seleccionado, PD frente a MC escalado (x%.4f): total %.0f / %.0f (%+.1f %%), mu de K %.0f / %.0f (%+.1f %%), pi de K->pipi %.0f / %.0f (%+.1f %%), resto %.0f / %.0f (%+.1f %%)\n", sc,
+             hAll[1][s]->Integral(), sc*hAll[0][s]->Integral(), 100*(hAll[1][s]->Integral()/(sc*hAll[0][s]->Integral()) - 1),
+             hK[1][s]->Integral(), sc*hK[0][s]->Integral(), 100*(hK[1][s]->Integral()/(sc*hK[0][s]->Integral()) - 1),
+             hP[1][s]->Integral(), sc*hP[0][s]->Integral(), 100*(hP[1][s]->Integral()/(sc*hP[0][s]->Integral()) - 1),
+             oth(1), sc*oth(0), 100*(oth(1)/(sc*oth(0)) - 1));
+      // por bins de 25 MeV/c: PD - MC escalado del "resto" (fondo que no es K ni Kpi2), en sigmas
+      printf("   resto, PD - MC escalado por bins de 25 MeV/c (sigmas):");
+      const int g = std::max(1, (int)std::round(25./hAll[0][s]->GetBinWidth(1)));
+      for(int b = 1; b <= hAll[0][s]->GetNbinsX(); b += g){
+        double d = 0, m = 0; for(int i = b; i < b + g && i <= hAll[0][s]->GetNbinsX(); i++){
+          d += hAll[1][s]->GetBinContent(i) - hK[1][s]->GetBinContent(i) - hP[1][s]->GetBinContent(i);
+          m += sc*(hAll[0][s]->GetBinContent(i) - hK[0][s]->GetBinContent(i) - hP[0][s]->GetBinContent(i)); }
+        printf(" %+.1f", m > 0 ? (d - m)/std::sqrt(m) : 0.); }
+      printf("\n"); }
     printf("   r = %.3f +- %.3f (%.1f %%, estadística del MC: %.0f mu de K seleccionados de %.0f mu de B)\n", r, r*erRel, 100*erRel, nKspecMC, nB[0][s]);
     // por partícula del grupo y por pi+ (solo e/mu/pi)
     for(int per = 0; per < (s == 0 ? 2 : 1); per++){
