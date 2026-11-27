@@ -138,6 +138,8 @@ P=/pnfs/dune/persistent/users/miagarc/pdsp/dunesw_v09_56_00d01_claude/minitrees/
 ./to_persistent.sh /pnfs/dune/scratch/users/miagarc/pdsp/mc/<fecha> $P/stats 'stats_*.txt'
 ```
 
+**Copia colgada (28-nov):** `ifdh cp`, si ve el token a punto de caducar, lanza su propio `htgettoken -a htvaultprod.fnal.gov -i dune` sin rol ni vault y se queda esperando el navegador sin verse. Desde highlandAnalysis (commit de `to_persistent.sh` del 28-nov) el script exporta `HTGETTOKENOPTS="-r interactive --vaulttokenfile=..."` (htgettoken lo lee siempre), pone tiempo límite a `htgettoken` (120 s; si necesita navegador, dice qué ejecutar a mano) y a cada `ifdh cp` (`IFDH_TIMEOUT`, 900 s). Diagnóstico: `ps -u miagarc -o pid,etime,args --forest | grep -E 'to_persistent|htgettoken|ifdh'`.
+
 **HTTP 401 al leer el origen (26-nov):** no es dCache ni el token: Davix (gfal) presenta el proxy X.509 de `/tmp/x509up_u<uid>` aunque `IFDH_PROXY_ENABLE=0`, y el que deja `justin get-token` (`CN=justin-jobs-no-roles`) da 401. Desde highlandAnalysis `ed27a81` `to_persistent.sh` usa un fichero de token propio (`/tmp/bt_interactive_u<uid>`) y `X509_USER_PROXY` a un fichero que no existe (aviso `impossible to open` de Davix, inofensivo). Con una versión anterior del script: `export BEARER_TOKEN_FILE=/tmp/bt_interactive_u$(id -u) X509_USER_PROXY=/tmp/no_existe` y `htgettoken ... -r interactive` antes del bucle.
 
 Se puede relanzar tal cual si se corta (salta lo ya copiado). Los fallos van a `to_persistent_failed.txt`.
