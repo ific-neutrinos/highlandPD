@@ -26,6 +26,11 @@
 #include "TMatrixD.h"
 #include "TVectorD.h"
 #include "TMVA/Reader.h"
+#include "TCanvas.h"
+#include "THStack.h"
+#include "TLegend.h"
+#include "TLatex.h"
+#include "TStyle.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -38,7 +43,7 @@ namespace mbm {
   const double x0 = 150, x1 = 400; const int nb = 50;
   const int kNSub = 10;
   // ajuste: N_K y su error; tK, tP formas normalizadas (MC)
-  bool Fit(const TH1D& hD, const TH1D& tK, const TH1D& tP, double& nK, double& eK){
+  bool Fit(const TH1D& hD, const TH1D& tK, const TH1D& tP, double& nK, double& eK, double* par = nullptr){
     std::function<double(double*, double*)> fn = [&tK, &tP](double* x, double* p) -> double {
       const int b = std::min(nb, std::max(1, int((x[0] - x0)/5) + 1)); const double u = (x[0] - x0)/100;
       return p[0]*tK.GetBinContent(b) + p[1]*tP.GetBinContent(b) + std::exp(p[2] + p[3]*u + p[4]*u*u); };
@@ -48,11 +53,14 @@ namespace mbm {
     f.SetParLimits(0, 0, 2*tot); f.SetParLimits(1, 0, 2*tot);
     TH1D h(hD); const int st = h.Fit(&f, "LQNR0");
     nK = f.GetParameter(0); eK = f.GetParError(0);
+    if(par)for(int i = 0; i < 5; i++)par[i] = f.GetParameter(i);
     return st == 0;
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = ""){
+  gStyle->SetOptStat(0);
+  TCanvas* cfig = new TCanvas("cfig", "", 1300, 1000); cfig->Divide(2, 2);
   using namespace mbm;
   TFile fx(xs); TTree* t = (TTree*)fx.Get("ana"); TTree* tru = (TTree*)fx.Get("truth");
   // ---- truth: mu de B por evento
@@ -150,7 +158,32 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     tK.Scale(1./nKspecMC); if(tP.Integral() > 0)tP.Scale(1./tP.Integral());
     printf("\n== haz %s: partículas con calidad MC %.0f / PD %.0f; mu de B true MC %.0f / PD %.0f; mu de K en el espectro MC %.0f / PD %.0f; r = %.3f\n",
            sn[s], nBeam[0][s], nBeam[1][s], nB[0][s], nB[1][s], nKspecMC, hK[1][s]->Integral(), r);
-    double nK, eK; const bool ok = Fit(*hAll[1][s], tK, tP, nK, eK);
+    double nK, eK, par[5]; const bool ok = Fit(*hAll[1][s], tK, tP, nK, eK, par);
+    // figura: (izquierda) pseudo-datos frente al MC escalado al mismo número de partículas del haz, por componente;
+    // (derecha) ajuste sobre los pseudo-datos, con sus componentes y los mu de K true de los pseudo-datos
+    { const double sc = nBeam[1][s]/nBeam[0][s];
+      TH1D* mK = (TH1D*)hK[0][s]->Clone(Form("mK%d", s)); TH1D* mP = (TH1D*)hP[0][s]->Clone(Form("mP%d", s)); TH1D* mB = (TH1D*)hAll[0][s]->Clone(Form("mB%d", s));
+      mB->Add(mK, -1); mB->Add(mP, -1); for(TH1D* x : {mK, mP, mB})x->Scale(sc);
+      mK->SetFillColor(kRed - 7); mK->SetLineColor(kRed - 7); mP->SetFillColor(kOrange + 1); mP->SetLineColor(kOrange + 1); mB->SetFillColor(kAzure - 9); mB->SetLineColor(kAzure - 9);
+      THStack* st = new THStack(Form("st%d", s), Form("%s beam: pseudo-data and simulation;Momentum from range, #mu hypothesis (MeV/c);Candidates / 5 MeV/c", s == 0 ? "e/#mu/#pi" : "K"));
+      st->Add(mK); st->Add(mP); st->Add(mB);
+      TH1D* d = (TH1D*)hAll[1][s]->Clone(Form("pd%d", s)); d->SetMarkerStyle(20); d->SetMarkerSize(0.7); d->SetLineColor(kBlack);
+      cfig->cd(2*s + 1); gPad->SetLeftMargin(0.13);
+      st->SetMaximum(1.3*std::max(st->GetMaximum(), d->GetMaximum())); st->Draw("hist"); d->Draw("E same");
+      TLegend* lg = new TLegend(0.55, 0.62, 0.89, 0.88); lg->SetBorderSize(0); lg->SetFillStyle(0);
+      lg->AddEntry(d, "pseudo-data", "lep"); lg->AddEntry(mK, "sim.: kaon muons", "f"); lg->AddEntry(mP, "sim.: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f"); lg->AddEntry(mB, "sim.: other background", "f"); lg->Draw();
+      cfig->cd(2*s + 2); gPad->SetLeftMargin(0.13);
+      TH1D* fK = (TH1D*)tK.Clone(Form("fK%d", s)); fK->Scale(par[0]); TH1D* fP = (TH1D*)tP.Clone(Form("fP%d", s)); fP->Scale(par[1]);
+      TH1D* fB = (TH1D*)tK.Clone(Form("fB%d", s)); fB->Reset();
+      for(int b = 1; b <= nb; b++){ const double u = (fB->GetBinCenter(b) - x0)/100; fB->SetBinContent(b, std::exp(par[2] + par[3]*u + par[4]*u*u)); }
+      fK->SetFillColor(kRed - 7); fK->SetLineColor(kRed - 7); fP->SetFillColor(kOrange + 1); fP->SetLineColor(kOrange + 1); fB->SetFillColor(kAzure - 9); fB->SetLineColor(kAzure - 9);
+      THStack* sf = new THStack(Form("sf%d", s), Form("%s beam: fit of the pseudo-data;Momentum from range, #mu hypothesis (MeV/c);Candidates / 5 MeV/c", s == 0 ? "e/#mu/#pi" : "K"));
+      sf->Add(fK); sf->Add(fP); sf->Add(fB);
+      TH1D* tr = (TH1D*)hK[1][s]->Clone(Form("tr%d", s)); tr->SetFillStyle(0); tr->SetLineColor(kBlack); tr->SetLineStyle(2); tr->SetLineWidth(2);
+      sf->SetMaximum(1.3*std::max(sf->GetMaximum(), d->GetMaximum())); sf->Draw("hist"); tr->Draw("hist same"); d->Draw("E same");
+      TLegend* lf = new TLegend(0.50, 0.58, 0.89, 0.88); lf->SetBorderSize(0); lf->SetFillStyle(0);
+      lf->AddEntry(d, "pseudo-data", "lep"); lf->AddEntry(fK, Form("fit: kaon muons (%.0f #pm %.0f)", nK, eK), "f"); lf->AddEntry(fP, "fit: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f");
+      lf->AddEntry(fB, "fit: exp(pol2)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
     printf("   ajuste PD: N_K = %.1f +- %.1f (true %.0f: %+.1f %%)%s\n", nK, eK, hK[1][s]->Integral(), 100*(nK/hK[1][s]->Integral() - 1), ok ? "" : " (ajuste no convergió)");
     // por partícula del grupo y por pi+ (solo e/mu/pi)
     for(int per = 0; per < (s == 0 ? 2 : 1); per++){
@@ -188,5 +221,6 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       double m = 0, v = 0; for(double x : pull)m += x; m /= std::max<size_t>(1, pull.size()); for(double x : pull)v += (x - m)*(x - m); v = std::sqrt(v/std::max<size_t>(1, pull.size() - 1));
       printf("     pulls en %zu trozos: media %+.2f, anchura %.2f\n", pull.size(), m, v); }
   }
+  if(fig[0]){ cfig->SaveAs(Form("%s.pdf", fig)); cfig->SaveAs(Form("%s.png", fig)); }
   return 0;
 }
