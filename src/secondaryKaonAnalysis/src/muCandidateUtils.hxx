@@ -419,6 +419,50 @@ namespace muCandUtils {
     return r;
   }
 
+  // ---- Cadena true de la K (27-nov-2026, medida C: dispersión con un K+ en el estado final, decisión del usuario) ----
+  // Desde la K que para hacia atrás por los pasos K+ -> K+ (la madre es K+: kaon+Inelastic con un K+ en el estado final,
+  // quasi-elástico). Por cada trozo: su longitud (inicio-final) y sus dispersiones elásticas (TrueScatter, trayectoria); por
+  // cada paso: el ángulo entre la dirección final de la madre y la inicial de la hija, y la energía cinética de la madre al
+  // final. Cuenta las dispersiones > 20 y > 30 grados (elásticas y quasi-elásticas, todas y con la K por debajo de 400 MeV),
+  // la mayor y su energía, la longitud total y la energía cinética inicial del primer trozo. -1 sin K.
+  struct TrueKChainInfo { Int_t nPieces = -1, nEl20 = -1, nEl30 = -1, nQE20 = -1, nQE30 = -1, nEl20Low = -1, nQE20Low = -1, maxIsQE = -1;
+                          Float_t length = -1, angMax = -1, keAtMax = -1, ke0 = -1; };
+  inline TrueKChainInfo TrueKChain(const AnaTrueParticleB* k, const std::map<int, AnaTrueParticleB*>& byID){
+    TrueKChainInfo c;
+    if(!k || k->PDG != 321)return c;
+    const double m = pdAnaUtils::kKaonMass;   // MeV
+    auto ke = [m](double pGeV){ const double p = 1000.*pGeV; return std::sqrt(p*p + m*m) - m; };
+    c.nPieces = 0; c.nEl20 = c.nEl30 = c.nQE20 = c.nQE30 = c.nEl20Low = c.nQE20Low = 0; c.length = 0; c.maxIsQE = 0;
+    const AnaTrueParticleB* piece = k;
+    for(int depth = 0; depth < 50 && piece; depth++){
+      c.nPieces++;
+      c.length += (V(piece->PositionEnd) - V(piece->Position)).Mag();
+      c.ke0 = ke(piece->Momentum);
+      // elásticas del trozo: pasos de la trayectoria
+      const AnaTrueParticlePD* tp = static_cast<const AnaTrueParticlePD*>(piece);
+      for(size_t i = 0; i + 1 < tp->TrjPoints.size(); i++){
+        const TVector3 a(tp->TrjPoints[i].Momentum[0], tp->TrjPoints[i].Momentum[1], tp->TrjPoints[i].Momentum[2]);
+        const TVector3 b(tp->TrjPoints[i + 1].Momentum[0], tp->TrjPoints[i + 1].Momentum[1], tp->TrjPoints[i + 1].Momentum[2]);
+        if(a.Mag() <= 0 || b.Mag() <= 0)continue;
+        const double ang = a.Angle(b)*180./M_PI, t = ke(a.Mag());
+        if(ang > 20){ c.nEl20++; if(t < 400)c.nEl20Low++; } if(ang > 30)c.nEl30++;
+        if(ang > c.angMax){ c.angMax = ang; c.keAtMax = t; c.maxIsQE = 0; }
+      }
+      // paso quasi-elástico al inicio del trozo
+      auto im = byID.find(piece->ParentID);
+      const AnaTrueParticleB* mo = (im != byID.end() && im->second->PDG == 321) ? im->second : nullptr;
+      if(!mo)break;
+      const TVector3 de(mo->DirectionEnd[0], mo->DirectionEnd[1], mo->DirectionEnd[2]), ds(piece->Direction[0], piece->Direction[1], piece->Direction[2]);
+      if(de.Mag() > 0 && ds.Mag() > 0){
+        const double ang = de.Angle(ds)*180./M_PI, t = ke(mo->MomentumEnd);
+        if(ang > 20){ c.nQE20++; if(t < 400)c.nQE20Low++; } if(ang > 30)c.nQE30++;
+        if(ang > c.angMax){ c.angMax = ang; c.keAtMax = t; c.maxIsQE = 1; }
+      }
+      piece = mo;
+    }
+    return c;
+  }
+
   // ---- Interacción del haz a lo largo de su traza (27-nov-2026, medida A) ----
   // Como skim_survivor_reco.C (25-nov): hits de calorimetría del primario (plano 2, GooddEdx, posición sin SCE), s = RRMax -
   // RR (distancia desde el inicio). En cada hit, codo = ángulo entre las direcciones principales de los hits en [s - kBIL, s]
@@ -719,6 +763,8 @@ namespace muCandUtils {
     KMother fmc, fmk; Int_t fmN = 0; Float_t fmParentDist = -1;
     // añadida el 27-nov (medida C): dispersiones true de la K madre (TrueScatter)
     TrueScat tKScat;
+    // añadida el 27-nov (medida C): cadena true de la K madre (TrueKChain)
+    TrueKChainInfo tKChain;
     Int_t nDauTrk, nDauShw, dauHits, dauNearStop; Float_t dauMaxMichel;
     Int_t tKOrigin; Float_t tStartZ, tEndZ, tMom;
     // añadidas el 23-nov: conexión con el vértice primario (vc*, -1 sin vértice) y error del vértice (truth)
@@ -961,7 +1007,8 @@ namespace muCandUtils {
       ForcedMother(start, p, parts, t, c.fmc, c.fmk, c.fmN, c.fmParentDist);
       auto im = t ? byID.find(t->ParentID) : byID.end();
       c.tKLength = (im != byID.end() && im->second->PDG == 321) ? (V(im->second->PositionEnd) - V(im->second->Position)).Mag() : -1;
-      c.tKScat = (im != byID.end() && im->second->PDG == 321) ? TrueScatter(im->second) : TrueScat(); }
+      c.tKScat = (im != byID.end() && im->second->PDG == 321) ? TrueScatter(im->second) : TrueScat();
+      c.tKChain = (im != byID.end() && im->second->PDG == 321) ? TrueKChain(im->second, byID) : TrueKChainInfo(); }
     { const Dau d = Daughters(p, stop, byUID); c.nDauTrk = d.nTrk; c.nDauShw = d.nShw; c.dauHits = d.hits; c.dauNearStop = d.nearStop; c.dauMaxMichel = d.maxMichel; }
     c.tKOrigin = KOrigin(t, beamTrue, byID);
     c.tStartZ = t ? t->Position[2] : -999; c.tEndZ = t ? t->PositionEnd[2] : -999; c.tMom = t ? 1000.*t->Momentum : -1;

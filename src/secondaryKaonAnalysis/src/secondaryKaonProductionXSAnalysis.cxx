@@ -396,6 +396,18 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_truek_n20, "truth, K madre del mu: pasos con ángulo > 20 grados", ncand, N);
   AddVarMaxSizeVI (output(), cand_truek_n30, "truth, K madre del mu: pasos con ángulo > 30 grados", ncand, N);
   AddVarMaxSizeVI (output(), cand_truek_ntrj, "truth, K madre del mu: puntos de la trayectoria true", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_npieces, "truth, cadena de la K madre (TrueKChain): trozos de la cadena K+ -> K+", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nel20, "truth, cadena de la K madre (TrueKChain): dispersiones elásticas > 20 grados (todos los trozos)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nel30, "truth, cadena de la K madre (TrueKChain): dispersiones elásticas > 30 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nqe20, "truth, cadena de la K madre (TrueKChain): pasos quasi-elásticos K+ -> K+ > 20 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nqe30, "truth, cadena de la K madre (TrueKChain): pasos quasi-elásticos > 30 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nel20low, "truth, cadena de la K madre (TrueKChain): elásticas > 20 grados con la K por debajo de 400 MeV", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nqe20low, "truth, cadena de la K madre (TrueKChain): quasi-elásticos > 20 grados con la K por debajo de 400 MeV", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_maxisqe, "truth, cadena de la K madre (TrueKChain): la mayor dispersión es quasi-elástica (1) o elástica (0)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_length, "truth, cadena de la K madre (TrueKChain): longitud total de la cadena (suma de inicio-final de cada trozo, cm)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_angmax, "truth, cadena de la K madre (TrueKChain): mayor dispersión de la cadena (grados)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_keatmax, "truth, cadena de la K madre (TrueKChain): energía cinética de la K antes de ella (MeV)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_ke0, "truth, cadena de la K madre (TrueKChain): energía cinética inicial del primer trozo (MeV)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_dist, "forced mother más cercana: distancia de su extremo cercano al inicio del mu (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_length, "forced mother más cercana: longitud (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_chi2k, "forced mother más cercana: chi2/ndf de K con la parada en el extremo cercano", ncand, N);
@@ -452,6 +464,19 @@ void secondaryKaonProductionXSAnalysis::DefineTruthTree(){
   AddVarI  (output(), truek_n20,         "pasos con ángulo > 20 grados");
   AddVarI  (output(), truek_n30,         "pasos con ángulo > 30 grados");
   AddVarI  (output(), truek_ntrj,        "puntos de la trayectoria true de la K");
+  // medida C (27-nov): cadena K+ -> K+ completa (muCandUtils::TrueKChain): elásticas y quasi-elásticas
+  AddVarI  (output(), truekc_npieces, "cadena de la K madre: trozos de la cadena K+ -> K+");
+  AddVarI  (output(), truekc_nel20, "cadena de la K madre: dispersiones elásticas > 20 grados (todos los trozos)");
+  AddVarI  (output(), truekc_nel30, "cadena de la K madre: dispersiones elásticas > 30 grados");
+  AddVarI  (output(), truekc_nqe20, "cadena de la K madre: pasos quasi-elásticos K+ -> K+ > 20 grados");
+  AddVarI  (output(), truekc_nqe30, "cadena de la K madre: pasos quasi-elásticos > 30 grados");
+  AddVarI  (output(), truekc_nel20low, "cadena de la K madre: elásticas > 20 grados con la K por debajo de 400 MeV");
+  AddVarI  (output(), truekc_nqe20low, "cadena de la K madre: quasi-elásticos > 20 grados con la K por debajo de 400 MeV");
+  AddVarI  (output(), truekc_maxisqe, "cadena de la K madre: la mayor dispersión es quasi-elástica (1) o elástica (0)");
+  AddVarF  (output(), truekc_length, "cadena de la K madre: longitud total de la cadena (suma de inicio-final de cada trozo, cm)");
+  AddVarF  (output(), truekc_angmax, "cadena de la K madre: mayor dispersión de la cadena (grados)");
+  AddVarF  (output(), truekc_keatmax, "cadena de la K madre: energía cinética de la K antes de ella (MeV)");
+  AddVarF  (output(), truekc_ke0, "cadena de la K madre: energía cinética inicial del primer trozo (MeV)");
   // variables del haz del evento (27-nov), copiadas del árbol ana para las eficiencias sin cruzar árboles
   AddVarI  (output(), hasslice,          "hay beam slice (como en ana)");
   AddVarI  (output(), beam_quality_sce,  "calidad del haz con SCE (como en ana)");
@@ -677,6 +702,18 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_truek_n20, c.tKScat.n20);
     output().FillVectorVar(cand_truek_n30, c.tKScat.n30);
     output().FillVectorVar(cand_truek_ntrj, c.tKScat.nPts);
+    output().FillVectorVar(cand_truekc_npieces, c.tKChain.nPieces);
+    output().FillVectorVar(cand_truekc_nel20, c.tKChain.nEl20);
+    output().FillVectorVar(cand_truekc_nel30, c.tKChain.nEl30);
+    output().FillVectorVar(cand_truekc_nqe20, c.tKChain.nQE20);
+    output().FillVectorVar(cand_truekc_nqe30, c.tKChain.nQE30);
+    output().FillVectorVar(cand_truekc_nel20low, c.tKChain.nEl20Low);
+    output().FillVectorVar(cand_truekc_nqe20low, c.tKChain.nQE20Low);
+    output().FillVectorVar(cand_truekc_maxisqe, c.tKChain.maxIsQE);
+    output().FillVectorVar(cand_truekc_length, c.tKChain.length);
+    output().FillVectorVar(cand_truekc_angmax, c.tKChain.angMax);
+    output().FillVectorVar(cand_truekc_keatmax, c.tKChain.keAtMax);
+    output().FillVectorVar(cand_truekc_ke0, c.tKChain.ke0);
     output().FillVectorVar(cand_fmc_dist, c.fmc.dist);
     output().FillVectorVar(cand_fmc_length, c.fmc.length);
     output().FillVectorVar(cand_fmc_chi2k, c.fmc.chi2K);
@@ -864,6 +901,20 @@ void secondaryKaonProductionXSAnalysis::FillTruthTree(const AnaTrueParticlePD& p
   { const muCandUtils::TrueScat ts = km ? muCandUtils::TrueScatter(km) : muCandUtils::TrueScat();
     output().FillVar(truek_angmax, ts.angMax); output().FillVar(truek_keatmax, ts.keAtMax); output().FillVar(truek_ke0, ts.ke0);
     output().FillVar(truek_n10, ts.n10); output().FillVar(truek_n20, ts.n20); output().FillVar(truek_n30, ts.n30); output().FillVar(truek_ntrj, ts.nPts); }
+  { const muCandUtils::TrueKChainInfo kc = km ? muCandUtils::TrueKChain(km, byID) : muCandUtils::TrueKChainInfo();
+    output().FillVar(truekc_npieces, kc.nPieces);
+    output().FillVar(truekc_nel20, kc.nEl20);
+    output().FillVar(truekc_nel30, kc.nEl30);
+    output().FillVar(truekc_nqe20, kc.nQE20);
+    output().FillVar(truekc_nqe30, kc.nQE30);
+    output().FillVar(truekc_nel20low, kc.nEl20Low);
+    output().FillVar(truekc_nqe20low, kc.nQE20Low);
+    output().FillVar(truekc_maxisqe, kc.maxIsQE);
+    output().FillVar(truekc_length, kc.length);
+    output().FillVar(truekc_angmax, kc.angMax);
+    output().FillVar(truekc_keatmax, kc.keAtMax);
+    output().FillVar(truekc_ke0, kc.ke0);
+  }
   output().FillVar(hasslice, _beamEv.hasslice); output().FillVar(beam_quality_sce, _beamEv.quality);
   output().FillVectorVarFromArray(beam_reach, _beamEv.reach, 3);
 }
