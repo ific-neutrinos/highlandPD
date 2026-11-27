@@ -27,7 +27,7 @@
 #include <vector>
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
-               double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 306000){
+               double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   TFile fx(xs); TTree* t = (TTree*)fx.Get("ana"); TTree* tru = (TTree*)fx.Get("truth");

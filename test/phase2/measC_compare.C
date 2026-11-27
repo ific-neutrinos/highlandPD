@@ -7,7 +7,9 @@
 // Pareja correcta: (1) el mu es signal muon y el candidato a K es su madre true (cand_k_truek); (2) la hija es signal
 // muon y el candidato a K es una K+ true. Solo eventos impares del microtree (la mitad par entrenó el BDT), x2.
 // Eficiencia: signal muons true (árbol truth, eventos impares) con una pareja correcta, por capa. Solape por signal
-// muon (run, subrun, evt, p true del mu a < 0,5 MeV/c). Proyección a los datos de 6 GeV: x 1/1,196.
+// muon (run, subrun, evt, p true del mu a < 0,5 MeV/c). Proyección a los datos de 6 GeV (~438.420 disparos, 1,196 veces
+// los seis bloques): 438.420 / eventos impares usados (sin los bloques excluidos; hasta el 27-nov se dividía por 1,196
+// por error).
 //
 //   root -l -b -q 'test/phase2/measC_compare.C+("xs_v100to105d01b.root", "opt_flat3_v100to105d01.root",
 //       "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", "pair_v100d01.root,pair_v101d01.root,...", "xs_v104d01b.root")'
@@ -35,7 +37,7 @@ namespace mcc {
 int measC_compare(const char* xs, const char* flat, const char* weights, const char* pairList, const char* excludeXs = "", double cut = 0.19,
                   const char* pairCut = "candidates_dau_mom_muon>0.16 && candidates_dau_mom_muon<0.265 && candidates_distance_dau<5 && (candidates_truncated_dedx+candidates_dau_truncated_dedx)/2<4"){
   using namespace mcc;
-  const double kData = 2/1.196;   // mitad impar x2, y a datos
+  double kData = 0;   // datos de 6 GeV (438.420 disparos) / eventos impares usados; se calcula abajo
   TFile fx(xs); TTree* tru = (TTree*)fx.Get("truth"); TTree* ana = (TTree*)fx.Get("ana");
   // paridad de cada evento (por la entrada en el microtree)
   std::map<Key, int> odd;
@@ -52,6 +54,8 @@ int measC_compare(const char* xs, const char* flat, const char* weights, const c
       for(Long64_t e = 0; e < te->GetEntries(); e++){ te->GetEntry(e); auto it = odd.find(Key{run, sub, evt}); if(it != odd.end()){ it->second = -1; n++; } }
       printf("Excluidos %ld eventos de %s\n", n, s.substr(a, b - a).c_str());
     } }
+  { long nOdd = 0; for(auto& kv : odd)if(kv.second == 1)nOdd++; kData = 438420./nOdd;
+    printf("Eventos impares usados: %ld; proyección a los datos de 6 GeV (438.420 disparos): x %.3f\n", nOdd, kData); }
   // signal muons true de los eventos impares
   std::map<Key, std::vector<Mu>> truth;
   { Int_t run, sub, evt, kor; Float_t p;

@@ -5,7 +5,8 @@
 //   Opción 1: madre preseleccionada como K (chi2) y mu con un umbral del BDT más suelto.
 // El BDT (10 variables, dentro de la beam slice) se evalúa leyendo el microtree con SetBranchAddress (con TTreeFormula
 // salía mal); con oddOnly = 1 solo los eventos impares (la mitad par lo entrenó), x2. Pareja correcta: el mu es signal
-// muon y la madre es su madre true. Proyección a los datos de 6 GeV: x 1/1,196.
+// muon y la madre es su madre true. Proyección a los datos de 6 GeV: x 1,196 (datos ~438.420 disparos; hasta el 27-nov
+// se dividía por error).
 //
 //   root -l -b -q 'test/phase2/measC_fm.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 1)'
 #include "TFile.h"
@@ -57,7 +58,7 @@ int measC_fm(const char* xs, const char* weights, int oddOnly = 1, double cut = 
       cs.push_back(c);
     }
   }
-  const double w = (oddOnly ? 2. : 1.)/1.196;
+  const double w = (oddOnly ? 2. : 1.)*438420./366460.;
   auto report = [&](const char* name, std::function<int(const C&)> pass){   // pass: 0 no, 1 sí (mu); para parejas devuelve el índice de la madre + 1
     double n = 0, ok = 0, nsig = 0;
     for(auto& c : cs){ const int p = pass(c); if(!p)continue; n++; if(c.sig == 1)nsig++;
