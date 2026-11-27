@@ -168,6 +168,8 @@ Al acabar escribe `Hecho: xs_<nombre>.root`. Comprobar que tiene las ramas esper
 root -l -b -q -e 'TFile f("xs_<nombre>.root"); ((TTree*)f.Get("ana"))->Print("candmu*")'
 ```
 
+**Token caducado en pasadas largas (28-nov):** si un bloque empieza horas después (otro bloque delante en el mismo bucle), xrootd falla con `TNetXNGFile::Open: [FATAL] Auth failed` y los trozos se caen sin procesar nada ("trozo NN sin salida"; así salió vacío `pair_v104d01.root`). Antes de lanzar, `htgettoken -a htvaultprod.fnal.gov -i dune`, y en otra tmux de la máquina `while true; do htgettoken -a htvaultprod.fnal.gov -i dune > /dev/null 2>&1; sleep 3000; done`. Comprobar al acabar: `grep -H "Hecho\|sin salida" run_*.log`.
+
 ## 7. Traer ficheros al portátil
 
 Desde el portátil:
