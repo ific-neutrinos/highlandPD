@@ -5,6 +5,14 @@ highland): cada modelo da un peso distinto según los kaones del evento, y eso s
 dos cosas a la vez: (i) las predicciones de cada modelo para la figura del resultado (B, A y C frente al momento) y
 (ii) el sistemático de modelo de las correcciones (eficiencia r, factor c de la calidad del haz, formas del ajuste).
 
+## Comprobación del nominal (28-nov, `run_fnal.sh check` en FNAL)
+
+K+ por colisión inelástica de pi+ en argón, Geant4 10.6.p01: QGSP_BERT 0,0777 (T = 5,6 GeV) y 0,0758 (5,9); FTFP_BERT
+idéntico; BERT 0,0886 y 0,0921. MC Prod4a (truth de v1_00): 0,0783 +- 0,0013. **El nominal cierra al 1-3 %**: tablas
+de 10.6 válidas. FTF de 10.6 ~0,075 frente a FTFP_BERT de 11.2 ~0,050 a 6 GeV: **factor ~1,5 entre versiones del mismo
+modelo** (la versión de Geant4 es una variación grande). Bertini/FTF ~1,2 en 10.6 (1,6-1,8 en 11.2, la figura de la intro).
+Siguiente: `run_fnal.sh grid` (5 modelos x 5 proyectiles x 8 energías) -> `kaonprod106.txt`.
+
 ## Decisión del usuario (28-nov)
 
 Para comparar modelos se varía **solo la producción** (pesos de producción, un "toy" por modelo); el **transporte** de
