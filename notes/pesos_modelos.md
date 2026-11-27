@@ -5,6 +5,15 @@ highland): cada modelo da un peso distinto según los kaones del evento, y eso s
 dos cosas a la vez: (i) las predicciones de cada modelo para la figura del resultado (B, A y C frente al momento) y
 (ii) el sistemático de modelo de las correcciones (eficiencia r, factor c de la calidad del haz, formas del ajuste).
 
+## Decisión del usuario (28-nov)
+
+Para comparar modelos se varía **solo la producción** (pesos de producción, un "toy" por modelo); el **transporte** de
+K+ queda fijo en el nominal y entra como una **variación aparte de sistemático** (escalas de las secciones eficaces
+elástica e inelástica de K+), común a todas las predicciones. Motivo: B es producción x transporte; mezclarlas en un
+"modelo" impide saber qué se ve. Las medidas se complementan: C y B con haz de K son sensibles sobre todo al transporte
+y lo acotan; B con haz de pi y A, a la producción. Primero: comprobar en la versión de Geant4 de la simulación de la
+producción (Prod4a) qué modelo transporta K+ de baja energía en cada physics list.
+
 ## Qué se repesa
 
 1. **Producción de K+** (lo que cambia A y B). Por cada K+ producida en una interacción hadrónica (el primer K+ de
