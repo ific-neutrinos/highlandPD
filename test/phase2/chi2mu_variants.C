@@ -24,7 +24,7 @@ namespace c2v {
   double GapDist(double z){ return z < -900 ? 1e9 : std::min(std::abs(z - kGap[0]), std::abs(z - kGap[1])); }
 }
 
-int chi2mu_variants(const char* input, int pop = 0){
+int chi2mu_variants(const char* input, int pop = 0, int onlyShowers = 0){
   using namespace c2v;
   TChain t("ana"); t.Add(input);
   if(t.GetEntries() <= 0){ printf("No hay entradas en %s\n", input); return -1; }
@@ -33,13 +33,15 @@ int chi2mu_variants(const char* input, int pop = 0){
   for(const std::string& v : vars)if(t.GetBranch(v.c_str()))have.push_back(v);
 
   Int_t ncand, cpop[NMAX], level[NMAX], mu[NMAX];
-  Int_t nmichel[NMAX]; Float_t prange[NMAX], dedxStop[NMAX], dedxStart[NMAX], chi2p[NMAX], cnnMichel[NMAX], start[NMAX][3], stop[NMAX][3];
+  Int_t nmichel[NMAX], shw[NMAX]; Float_t prange[NMAX], dedxStop[NMAX], dedxStart[NMAX], chi2p[NMAX], cnnMichel[NMAX], start[NMAX][3], stop[NMAX][3];
   std::vector<std::vector<Float_t>> var(have.size(), std::vector<Float_t>(NMAX));
   t.SetBranchStatus("*", 0);
   auto B = [&t](const char* n, void* a){ t.SetBranchStatus(n, 1); t.SetBranchAddress(n, a); };
   B("ncand", &ncand); B("cand_pop", cpop); B("cand_level", level); B("candmu", mu); B("cand_prange", prange);
   B("cand_dedx_stop", dedxStop); B("cand_dedx_start", dedxStart); B("cand_chi2p", chi2p); B("cand_ar_nmichel10", nmichel);
-  B("cand_cnn_michel", cnnMichel); B("cand_start", start); B("cand_stop", stop);
+  B("cand_cnn_michel", cnnMichel); B("cand_start", start); B("cand_stop", stop); B("cand_isshower", shw);
+  // onlyShowers (27-nov): la variante se aplica solo a las cascadas (traza forzada); las trazas siguen con chi2_mu < 6
+  // el chi2 nominal es var[0] (cand_chi2mu, siempre el primero de have)
   for(size_t k = 0; k < have.size(); k++)B(have[k].c_str(), var[k].data());
 
   // Corte de Michel sin hit en la parada (arNMichel -1): desde el 24-nov se usa la CNN media de la partícula (microtrees
@@ -73,10 +75,12 @@ int chi2mu_variants(const char* input, int pop = 0){
       if(!after(i, dedxStop, dedxStart, chi2p, prange, nmichel, cnnMichel, start, stop))continue;
       for(size_t k = 0; k < have.size(); k++)
         for(size_t j = 0; j < thr.size(); j++)
-          if(var[k][i] >= 0 && var[k][i] < thr[j])n[k][j][c]++;
+          if(onlyShowers && shw[i] != 1){ if(var[0][i] >= 0 && var[0][i] < 6)n[k][j][c]++; }
+          else if(var[k][i] >= 0 && var[k][i] < thr[j])n[k][j][c]++;
     }
   }
 
+  if(onlyShowers)printf("Variantes solo para las cascadas; las trazas con chi2_mu < 6\n");
   printf("%s, %s la beam slice. Llegan al corte de chi2 de mu: A %.0f, B no A %.0f, C no B %.0f, fondo %.0f\n", input, pop == 0 ? "dentro de" : "fuera de",
          reach[0], reach[1], reach[2], reach[3]);
   printf("Final de la cadena según cand_level (referencia): A %.0f, B no A %.0f, C no B %.0f, fondo %.0f\n", ref[0], ref[1], ref[2], ref[3]);
