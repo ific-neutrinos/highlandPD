@@ -168,6 +168,11 @@ Al acabar escribe `Hecho: xs_<nombre>.root`. Comprobar que tiene las ramas esper
 root -l -b -q -e 'TFile f("xs_<nombre>.root"); ((TTree*)f.Get("ana"))->Print("candmu*")'
 ```
 
+**Otra causa de `Auth failed` (28-nov): entorno mal montado.** Si el log o un `TFile::Open` a mano dicen `Plugin version
+SecClnt v5.1.0 is incompatible with secztn v5.7.3`, ROOT (xrootd 5.1 de ups) está cargando el plugin de tokens del
+sistema del contenedor (5.7.3): falta `source setup_larsoft.sh` en esa ventana o va en otro orden. Ventana nueva con la
+receta 0 completa (setup_larsoft, luego highland y highlandPD) y probar a abrir un minitree con `TFile::Open` antes de lanzar.
+
 **Token caducado en pasadas largas (28-nov):** si un bloque empieza horas después (otro bloque delante en el mismo bucle), xrootd falla con `TNetXNGFile::Open: [FATAL] Auth failed` y los trozos se caen sin procesar nada ("trozo NN sin salida"; así salió vacío `pair_v104d01.root`). Antes de lanzar, `htgettoken -a htvaultprod.fnal.gov -i dune`, y en otra tmux de la máquina `while true; do htgettoken -a htvaultprod.fnal.gov -i dune > /dev/null 2>&1; sleep 3000; done`. Comprobar al acabar: `grep -H "Hecho\|sin salida" run_*.log`.
 
 ## 7. Traer ficheros al portátil
