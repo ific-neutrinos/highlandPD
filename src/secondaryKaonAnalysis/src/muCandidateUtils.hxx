@@ -311,6 +311,7 @@ namespace muCandUtils {
                    // extremo de la unión, y actividad en el extremo lejano: partículas (trazas o con traza forzada, ni la K
                    // ni el mu) con un extremo a < 5 y < 10 cm, y sus hits de calorimetría (plano 2) a < 10 cm
                    Int_t prevTruePDG = 0, prevTrueIsMother = -1, farN5 = -1, farN10 = -1, farHits10 = -1; Float_t prevChi2K = -1, prevdEdx = -1;
+                   const AnaParticlePD* part = nullptr, *prevPart = nullptr;   // la partícula y su trozo anterior (no se guardan)
                    // extremo lejano (el inicio de la K) y sus distancias a la traza del primario de la beam slice y al vértice
                    // (27-nov, medida A: una K de la primera interacción empieza donde acaba el haz); -1 sin beam slice
                    Float_t farX = -999, farY = -999, farZ = -999, farBeam = -1, farVtx = -1; };
@@ -389,27 +390,10 @@ namespace muCandUtils {
           const double d0 = (V(ra) - farP).Mag(), d1 = (V(rbp) - farP).Mag();
           if(std::min(d0, d1) < best){ best = std::min(d0, d1); rb = r; rFar = d0 < d1 ? V(rbp) : V(ra); }
         }
-        // actividad en el extremo lejano
-        f.farN5 = f.farN10 = f.farHits10 = 0;
-        for(const AnaParticlePD* r : parts){
-          if(r == q || r == self)continue;
-          const bool rTrk = r->Type == AnaParticlePD::kTrack;
-          const AnaForcedTrackPD* rf = (!rTrk && !r->ForcedTrack.empty()) ? &r->ForcedTrack[0] : nullptr;
-          const Float_t* ra = rTrk ? r->PositionStart : (rf ? rf->PositionStart : r->PositionStart);
-          const Float_t* rbp = rTrk ? r->PositionEnd : (rf ? rf->PositionEnd : r->PositionEnd);
-          if(!Valid(ra) || !Valid(rbp))continue;
-          const double dd = std::min((V(ra) - farP).Mag(), (V(rbp) - farP).Mag());
-          if(dd < 5)f.farN5++;
-          if(dd < 10){ f.farN10++; f.farHits10 += CaloHits(r).size(); }
-        }
+        f.part = q;
         if(rb){
           f.prevDist = best; f.prevLength = rb->Type == AnaParticlePD::kTrack ? rb->Length : rb->ForcedTrack[0].Length;
-          { const bool rTrk = rb->Type == AnaParticlePD::kTrack;
-            const Float_t* ra = rTrk ? rb->PositionStart : rb->ForcedTrack[0].PositionStart;
-            const Float_t* rbp = rTrk ? rb->PositionEnd : rb->ForcedTrack[0].PositionEnd;
-            const bool joinAtB = (V(rbp) - farP).Mag() <= (V(ra) - farP).Mag();   // extremo del trozo anterior en la unión
-            f.prevChi2K = Chi2Trimmed(rb, 321, joinAtB, 0);
-            double dA, dB; int nA, nB; EndsdEdx(rb, dA, dB, nA, nB); f.prevdEdx = joinAtB ? dB : dA; }
+          f.prevPart = rb;   // chi2 y dE/dx del trozo anterior: después, solo para las dos que se guardan
           const TVector3 din = farP - rFar, dout = stopP - farP;
           if(din.Mag() > 0 && dout.Mag() > 0)f.prevAngle = din.Angle(dout)*180./M_PI;
           const AnaTrueParticleB* rt = static_cast<const AnaTrueParticleB*>(rb->TrueObject);
@@ -423,6 +407,81 @@ namespace muCandUtils {
       if(d < dBest){ dBest = d; closest = f; }
       if(f.chi2K >= 0 && f.chi2K < kBest){ kBest = f.chi2K; bestK = f; }
     }
+  }
+
+  // Extras de la forced mother (30-nov, medida C): chi2 de K y dE/dx del trozo anterior en la unión y actividad en el
+  // extremo lejano. Aparte de ForcedMother para calcularlos solo en los candidatos del rango del ajuste (cuestan).
+  inline void ForcedMotherExtras(const AnaParticlePD* self, const std::vector<AnaParticlePD*>& parts, KMother& closest, KMother& bestK){
+    for(KMother* m : {&closest, &bestK}){
+      if(!m->part || m->farX < -900)continue;
+      const TVector3 farP(m->farX, m->farY, m->farZ);
+      if(const AnaParticlePD* rb = m->prevPart){
+        const bool rTrk = rb->Type == AnaParticlePD::kTrack;
+        const Float_t* ra = rTrk ? rb->PositionStart : rb->ForcedTrack[0].PositionStart;
+        const Float_t* rbp = rTrk ? rb->PositionEnd : rb->ForcedTrack[0].PositionEnd;
+        const bool joinAtB = (V(rbp) - farP).Mag() <= (V(ra) - farP).Mag();   // extremo del trozo anterior en la unión
+        m->prevChi2K = Chi2Trimmed(rb, 321, joinAtB, 0);
+        double dA, dB; int nA, nB; EndsdEdx(rb, dA, dB, nA, nB); m->prevdEdx = joinAtB ? dB : dA;
+      }
+      m->farN5 = m->farN10 = m->farHits10 = 0;
+      for(const AnaParticlePD* r : parts){
+        if(r == m->part || r == self)continue;
+        const bool rTrk = r->Type == AnaParticlePD::kTrack;
+        const AnaForcedTrackPD* rf = (!rTrk && !r->ForcedTrack.empty()) ? &r->ForcedTrack[0] : nullptr;
+        const Float_t* ra = rTrk ? r->PositionStart : (rf ? rf->PositionStart : r->PositionStart);
+        const Float_t* rbp = rTrk ? r->PositionEnd : (rf ? rf->PositionEnd : r->PositionEnd);
+        if(!Valid(ra) || !Valid(rbp))continue;
+        const double dd = std::min((V(ra) - farP).Mag(), (V(rbp) - farP).Mag());
+        if(dd < 5)m->farN5++;
+        if(dd < 10){ m->farN10++; m->farHits10 += CaloHits(r).size(); }
+      }
+    }
+  }
+
+  // ---- Ángulos locales con los hits crudos (30-nov-2026, medida C: ajuste de las desviaciones con la dispersión múltiple
+  // modelada) ----
+  // Hits de calorimetría del plano de colección (CaloHits: también los de las trazas forzadas), posición 2D cruda: u = hilo x
+  // kSegPitch, v = PeakTime x kSegTick (el signo de la deriva no importa para los ángulos). Segmentos de kSegLen cm en rango
+  // residual dentro de un mismo TPC, recta por componentes principales (>= 3 hits), ángulo entre segmentos consecutivos.
+  // Se guarda el número de pares, cuántos pasan de 5 y 10 grados, el mayor y su rango residual, y la mediana de |ángulo|.
+  // Como segment_angles_minitrees.C (resolución 0,7 grados de mediana en 1.000 ficheros de v1_00). kSegTick supone
+  // 1,6 mm/us de deriva: en datos habrá que poner la velocidad medida.
+  const double kSegLen = 3., kSegPitch = 0.4794, kSegTick = 0.0800;
+  struct HitSeg { Int_t n = -1, n5 = -1, n10 = -1; Float_t max = -1, maxRR = -1, med = -1; };
+  inline HitSeg HitSegments(const AnaParticlePD* p){
+    HitSeg r;
+    if(!p)return r;
+    struct H { double u, v, rr; int tpc; };
+    std::vector<H> h;
+    for(const AnaHitPD& x : CaloHits(p))if(x.ResidualRange >= 0)h.push_back({x.WireID.Wire*kSegPitch, x.PeakTime*kSegTick, x.ResidualRange, x.WireID.TPC});
+    if(h.size() < 6)return r;
+    std::sort(h.begin(), h.end(), [](const H& a, const H& b){ return a.rr > b.rr; });
+    const int ns = int(h.front().rr/kSegLen);
+    if(ns < 2)return r;
+    std::vector<std::vector<const H*>> seg(ns);
+    for(const H& x : h){ const int k = int(x.rr/kSegLen); if(k < ns)seg[k].push_back(&x); }
+    auto fit = [](const std::vector<const H*>& v, double& dx, double& dy, int& tpc){
+      if(v.size() < 3)return false;
+      tpc = v.front()->tpc; for(const H* x : v)if(x->tpc != tpc)return false;
+      double mu = 0, mv = 0; for(const H* x : v){ mu += x->u; mv += x->v; } mu /= v.size(); mv /= v.size();
+      double suu = 0, svv = 0, suv = 0;
+      for(const H* x : v){ suu += (x->u - mu)*(x->u - mu); svv += (x->v - mv)*(x->v - mv); suv += (x->u - mu)*(x->v - mv); }
+      const double th = 0.5*std::atan2(2*suv, suu - svv);
+      dx = std::cos(th); dy = std::sin(th);
+      if((v.back()->u - v.front()->u)*dx + (v.back()->v - v.front()->v)*dy < 0){ dx = -dx; dy = -dy; }   // del inicio a la parada
+      return true;
+    };
+    std::vector<float> a;
+    r.n = r.n5 = r.n10 = 0;
+    for(int k = ns - 1; k >= 1; k--){
+      double ax, ay, bx, by; int ta, tb;
+      if(!fit(seg[k], ax, ay, ta) || !fit(seg[k - 1], bx, by, tb) || ta != tb)continue;
+      const double ang = std::fabs(std::atan2(ax*by - ay*bx, ax*bx + ay*by))*180./M_PI;
+      a.push_back(ang); r.n++; if(ang > 5)r.n5++; if(ang > 10)r.n10++;
+      if(ang > r.max){ r.max = ang; r.maxRR = k*kSegLen; }
+    }
+    if(!a.empty()){ std::sort(a.begin(), a.end()); r.med = a[a.size()/2]; }
+    return r;
   }
 
   // ---- Dispersiones true de una K (27-nov-2026, medida C) ----
@@ -464,7 +523,13 @@ namespace muCandUtils {
   // (0,5-9 en la muestra local): el ángulo entre puntos (nEl20) casi no las ve.
   struct TrueKChainInfo { Int_t nPieces = -1, nEl20 = -1, nEl30 = -1, nQE20 = -1, nQE30 = -1, nEl20Low = -1, nQE20Low = -1, maxIsQE = -1;
                           Float_t length = -1, angMax = -1, keAtMax = -1, ke0 = -1;
-                          Int_t nHE = -1, nHE5 = -1, nHE10 = -1, nQE5 = -1, nQE10 = -1, nCS5 = -1; Float_t heAngMax = -1, heKEAtMax = -1; };
+                          Int_t nHE = -1, nHE5 = -1, nHE10 = -1, nQE5 = -1, nQE10 = -1, nCS5 = -1; Float_t heAngMax = -1, heKEAtMax = -1;
+                          // cada elástica (hadElastic) y cada paso quasi-elástico de la cadena, desde la parada hacia atrás
+                          // (hasta kNScat; -1 si no hay): ángulo (grados) y energía cinética de la K antes (MeV), para el
+                          // thin slice de C
+                          static const int kNScat = 5;
+                          Float_t heAng[kNScat] = {-1, -1, -1, -1, -1}, heKE[kNScat] = {-1, -1, -1, -1, -1};
+                          Float_t qeAng[kNScat] = {-1, -1, -1, -1, -1}, qeKE[kNScat] = {-1, -1, -1, -1, -1}; };
   inline TrueKChainInfo TrueKChain(const AnaTrueParticleB* k, const std::map<int, AnaTrueParticleB*>& byID){
     TrueKChainInfo c;
     if(!k || k->PDG != 321)return c;
@@ -489,6 +554,7 @@ namespace muCandUtils {
         // por proceso: el codo del punto i + 1 (cerrado por ese proceso) está entre los momentos i e i + 1
         const int pr = tp->TrjPoints[i + 1].Process;
         if(pr == AnaTrueParticleB::hadElastic){
+          if(c.nHE < TrueKChainInfo::kNScat){ c.heAng[c.nHE] = ang; c.heKE[c.nHE] = t; }
           c.nHE++; if(ang > 5)c.nHE5++; if(ang > 10)c.nHE10++;
           if(ang > c.heAngMax){ c.heAngMax = ang; c.heKEAtMax = t; }
         }
@@ -502,6 +568,8 @@ namespace muCandUtils {
       if(de.Mag() > 0 && ds.Mag() > 0){
         const double ang = de.Angle(ds)*180./M_PI, t = ke(mo->MomentumEnd);
         if(ang > 20){ c.nQE20++; if(t < 400)c.nQE20Low++; } if(ang > 30)c.nQE30++;
+        { const int iq = c.nPieces - 1;   // paso al inicio del trozo nPieces (0: el de la K que para)
+          if(iq < TrueKChainInfo::kNScat){ c.qeAng[iq] = ang; c.qeKE[iq] = t; } }
         if(ang > 5)c.nQE5++; if(ang > 10)c.nQE10++;
         if(ang > c.angMax){ c.angMax = ang; c.keAtMax = t; c.maxIsQE = 1; }
       }
@@ -812,6 +880,9 @@ namespace muCandUtils {
     TrueScat tKScat;
     // añadida el 27-nov (medida C): cadena true de la K madre (TrueKChain)
     TrueKChainInfo tKChain;
+    // añadidas el 30-nov (medida C): ángulos locales con los hits del candidato (control: dispersión múltiple y resolución
+    // con los mu) y de la forced mother más cercana (la K); solo en el rango del ajuste de B (p de rango 150-400 MeV/c)
+    HitSeg hSeg, fmcSeg;
     Int_t nDauTrk, nDauShw, dauHits, dauNearStop; Float_t dauMaxMichel;
     Int_t tKOrigin; Float_t tStartZ, tEndZ, tMom;
     // añadidas el 23-nov: conexión con el vértice primario (vc*, -1 sin vértice) y error del vértice (truth)
@@ -1052,6 +1123,9 @@ namespace muCandUtils {
       c.kTrueK = (!k.best || !kt || !t) ? -1 : (kt->ID == t->ParentID ? 1 : 0);
       c.kTruePur = k.best ? k.best->TruePur : -1; c.kTrueEff = k.best ? k.best->TrueEff : -1;
       ForcedMother(start, p, parts, t, c.fmc, c.fmk, c.fmN, c.fmParentDist);
+      if(c.pRange >= 150 && c.pRange <= 400){
+        ForcedMotherExtras(p, parts, c.fmc, c.fmk);
+        c.hSeg = HitSegments(p); if(c.fmc.dist >= 0)c.fmcSeg = HitSegments(c.fmc.part); }
       for(KMother* f : {&c.fmc, &c.fmk}){
         if(f->dist < 0 || !ctx.hasSlice)continue;
         const TVector3 far(f->farX, f->farY, f->farZ);

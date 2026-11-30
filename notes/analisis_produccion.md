@@ -313,3 +313,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   haz: `farbeam`, `farvtx`) o un quasi-elástico de verdad (trozo anterior tipo K que acaba en la unión, poca actividad), y
   solo en el segundo caso la unión cuenta como quasi-elástico. La K no se descarta en ningún caso. Probado en local:
   selección idéntica; tiempo 308 s frente a 211 s en 61 ficheros (a vigilar en FNAL).
+- **Preparación de la d01e (30-nov, tarde; probado en los 61 minitrees locales, selección idéntica a la d01d):**
+  (1) `KaonProductionModels`: FTF puro solo por encima de 3 GeV del proyectil, transición lineal hasta 6 GeV, nominal
+  por debajo; bin fino y fila de T_K solo con >= 20 K también en la tabla del modelo (media de kmodel_w de FTF 10.6 en la
+  muestra local: 0,973 -> 0,999). (2) `TrueKChain`: verdad por proceso (`truekc_nhe*`, `nqe5/10`, `ncs5`, `heangmax`) y,
+  en el árbol truth, ángulo y energía de cada elástica y cada quasi-elástico de la cadena (`truekc_heang/heke/qeang/qeke`
+  [5]). (3) Forced mother: truth del trozo anterior y actividad en el extremo lejano (`ForcedMotherExtras`). (4) Ángulos
+  locales con los hits (segmentos de 3 cm) del candidato (`cand_hseg_*`, control con los mu) y de la forced mother más
+  cercana (`cand_fmc_hseg_*`). (3) y (4) solo con p de rango 150-400 MeV/c. Tiempo de CPU en las mismas condiciones
+  (máquina cargada): d01d 288 s, d01e 332 s (+15 %).

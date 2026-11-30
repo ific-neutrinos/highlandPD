@@ -64,6 +64,8 @@ KaonProductionModels::KaonProductionModels(){
   }
   if(!_tab.count(_nominal)){ std::cout << "KaonProductionModels: sin tablas del nominal " << _nominal << ": pesos = 1" << std::endl; return; }
   for(const std::string& mod : all)if(mod != _nominal && (int)_models.size() < kMaxModels)_models.push_back(mod);
+  // modelos FTF puros (FTFP de cualquier versión, sin BERT): se usan solo por encima de kFTFLow (decisión del 30-nov)
+  for(const std::string& mod : _models)_pureFTF.push_back(mod.find("FTFP") == 0 && mod.find("BERT") == std::string::npos);
   _loaded = true;
   std::cout << "KaonProductionModels: " << path << ", nominal " << _nominal << ", modelos " << ModelList() << std::endl;
 }
@@ -113,16 +115,26 @@ float KaonProductionModels::Weight(int model, int projPDG, double tProj, double 
   };
   int na, nb, ma, mb; double fn, fm;
   bracket(tn->T, na, nb, fn); bracket(tm->T, ma, mb, fm);
-  for(int lev = 0; lev < 3; lev++){
+  // 30-nov (decisión del usuario, notes/pesos_modelos.md): (c) el bin fino y la fila de T_K solo se usan si el nominal
+  // y el modelo tienen los dos al menos kMinCount K en los dos puntos de la rejilla; el total, si el nominal los tiene
+  double w = 1; bool found = false;
+  for(int lev = 0; lev < 3 && !found; lev++){
     if(Count(*tn, na, lev, iy, iz) < kMinCount || Count(*tn, nb, lev, iy, iz) < kMinCount)continue;
+    if(lev < 2 && (Count(*tm, ma, lev, iy, iz) < kMinCount || Count(*tm, mb, lev, iy, iz) < kMinCount))continue;
     auto dens = [lev, iy, iz](const Table& t, int a, int b, double f){
       return (1 - f)*Count(t, a, lev, iy, iz)/t.N[a] + f*Count(t, b, lev, iy, iz)/t.N[b];
     };
     const double dn = dens(*tn, na, nb, fn);
     if(dn <= 0)return 1;
-    return dens(*tm, ma, mb, fm)/dn;
+    w = dens(*tm, ma, mb, fm)/dn; found = true;
   }
-  return 1;
+  // (b) FTF puro como lo usaría una physics list: no por debajo de kFTFLow (el nominal, Bertini, ahí) y transición lineal
+  // hasta kFTFHigh, la de la 10.6 (BERT -> FTF entre 3 y 6 GeV)
+  if(_pureFTF[model]){
+    if(tProj < kFTFLow)return 1;
+    if(tProj < kFTFHigh){ const double f = (tProj - kFTFLow)/(kFTFHigh - kFTFLow); return (1 - f) + f*w; }
+  }
+  return w;
 }
 
 //********************************************************************

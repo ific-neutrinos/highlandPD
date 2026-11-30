@@ -402,6 +402,18 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_fmc_farn5, "forced mother más cercana: partículas (ni la K ni el mu) con un extremo a < 5 cm del extremo lejano de la K", ncand, N);
   AddVarMaxSizeVI (output(), cand_fmc_farn10, "forced mother más cercana: partículas con un extremo a < 10 cm del extremo lejano de la K", ncand, N);
   AddVarMaxSizeVI (output(), cand_fmc_farhits10, "forced mother más cercana: hits de calorimetría (plano 2) de esas partículas a < 10 cm", ncand, N);
+  AddVarMaxSizeVI (output(), cand_hseg_n, "ángulos locales con los hits del plano 2 (segmentos de 3 cm): pares de segmentos (-1 sin calcular: fuera de p 150-400)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_hseg_n5, "ángulos locales del candidato: pares con |ángulo| > 5 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_hseg_n10, "ángulos locales del candidato: pares con |ángulo| > 10 grados", ncand, N);
+  AddVarMaxSizeVF (output(), cand_hseg_max, "ángulos locales del candidato: mayor |ángulo| (grados)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_hseg_maxrr, "ángulos locales del candidato: rango residual de ese par (cm)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_hseg_med, "ángulos locales del candidato: mediana de |ángulo| (grados)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_hseg_n, "forced mother más cercana: ángulos locales con los hits (segmentos de 3 cm): pares", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_hseg_n5, "forced mother más cercana: pares con |ángulo| > 5 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_hseg_n10, "forced mother más cercana: pares con |ángulo| > 10 grados", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_hseg_max, "forced mother más cercana: mayor |ángulo| local (grados)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_hseg_maxrr, "forced mother más cercana: rango residual de ese par (cm)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_hseg_med, "forced mother más cercana: mediana de |ángulo| local (grados)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_farz, "forced mother más cercana: z del extremo lejano (cm, sin SCE)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_farbeam, "forced mother de menor chi2 de K: distancia del extremo lejano (inicio de la K) a la traza del primario de la beam slice (cm; -1 sin beam slice)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_farvtx, "forced mother de menor chi2 de K: distancia del extremo lejano al vértice (final del primario; cm, -1 sin vértice)", ncand, N);
@@ -512,6 +524,10 @@ void secondaryKaonProductionXSAnalysis::DefineTruthTree(){
   AddVarI  (output(), truekc_ncs5, "cadena de la K madre: dispersiones de Coulomb simples (CoulombScat) > 5 grados");
   AddVarF  (output(), truekc_heangmax, "cadena de la K madre: mayor elástica hadrónica (grados; -1 sin ninguna)");
   AddVarF  (output(), truekc_hekeatmax, "cadena de la K madre: energía cinética de la K antes de esa elástica (MeV)");
+  AddVarFixVF(output(), truekc_heang, "cadena de la K madre: ángulo de cada elástica hadrónica (hadElastic), desde la parada hacia atrás (grados; -1 sin ella)", muCandUtils::TrueKChainInfo::kNScat);
+  AddVarFixVF(output(), truekc_heke, "cadena de la K madre: energía cinética de la K antes de cada elástica (MeV)", muCandUtils::TrueKChainInfo::kNScat);
+  AddVarFixVF(output(), truekc_qeang, "cadena de la K madre: ángulo de cada paso quasi-elástico K+ -> K+, desde la parada hacia atrás (grados; -1 sin él)", muCandUtils::TrueKChainInfo::kNScat);
+  AddVarFixVF(output(), truekc_qeke, "cadena de la K madre: energía cinética de la K madre al final, en cada paso quasi-elástico (MeV)", muCandUtils::TrueKChainInfo::kNScat);
   // variables del haz del evento (27-nov), copiadas del árbol ana para las eficiencias sin cruzar árboles
   AddVarI  (output(), hasslice,          "hay beam slice (como en ana)");
   AddVarI  (output(), beam_quality_sce,  "calidad del haz con SCE (como en ana)");
@@ -742,6 +758,10 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_fmc_farn5, c.fmc.farN5);
     output().FillVectorVar(cand_fmc_farn10, c.fmc.farN10);
     output().FillVectorVar(cand_fmc_farhits10, c.fmc.farHits10);
+    output().FillVectorVar(cand_hseg_n, c.hSeg.n); output().FillVectorVar(cand_hseg_n5, c.hSeg.n5); output().FillVectorVar(cand_hseg_n10, c.hSeg.n10);
+    output().FillVectorVar(cand_hseg_max, c.hSeg.max); output().FillVectorVar(cand_hseg_maxrr, c.hSeg.maxRR); output().FillVectorVar(cand_hseg_med, c.hSeg.med);
+    output().FillVectorVar(cand_fmc_hseg_n, c.fmcSeg.n); output().FillVectorVar(cand_fmc_hseg_n5, c.fmcSeg.n5); output().FillVectorVar(cand_fmc_hseg_n10, c.fmcSeg.n10);
+    output().FillVectorVar(cand_fmc_hseg_max, c.fmcSeg.max); output().FillVectorVar(cand_fmc_hseg_maxrr, c.fmcSeg.maxRR); output().FillVectorVar(cand_fmc_hseg_med, c.fmcSeg.med);
     output().FillVectorVar(cand_fmc_farz, c.fmc.farZ);
     output().FillVectorVar(cand_fmk_farbeam, c.fmk.farBeam);
     output().FillVectorVar(cand_fmk_farvtx, c.fmk.farVtx);
@@ -984,6 +1004,10 @@ void secondaryKaonProductionXSAnalysis::FillTruthTree(const AnaTrueParticlePD& p
     output().FillVar(truekc_ncs5, kc.nCS5);
     output().FillVar(truekc_heangmax, kc.heAngMax);
     output().FillVar(truekc_hekeatmax, kc.heKEAtMax);
+    output().FillVectorVarFromArray(truekc_heang, kc.heAng, muCandUtils::TrueKChainInfo::kNScat);
+    output().FillVectorVarFromArray(truekc_heke, kc.heKE, muCandUtils::TrueKChainInfo::kNScat);
+    output().FillVectorVarFromArray(truekc_qeang, kc.qeAng, muCandUtils::TrueKChainInfo::kNScat);
+    output().FillVectorVarFromArray(truekc_qeke, kc.qeKE, muCandUtils::TrueKChainInfo::kNScat);
   }
   output().FillVar(hasslice, _beamEv.hasslice); output().FillVar(beam_quality_sce, _beamEv.quality);
   output().FillVectorVarFromArray(beam_reach, _beamEv.reach, 3);

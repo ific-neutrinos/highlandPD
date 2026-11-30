@@ -190,13 +190,14 @@ public:
     cand_k_truek, cand_k_truepur, cand_k_trueeff, cand_truek_length,
     cand_fm_n, cand_fm_parentdist,
     cand_fmc_angmax, cand_fmc_angmax_rr, cand_fmc_prevdist, cand_fmc_prevangle, cand_fmc_prevlength, cand_fmc_prevtruesame, cand_fmk_angmax, cand_fmk_angmax_rr, cand_fmk_prevdist, cand_fmk_prevangle, cand_fmk_prevlength, cand_fmk_prevtruesame, cand_fmc_farbeam, cand_fmc_farvtx, cand_fmc_farz, cand_fmk_farbeam, cand_fmk_farvtx, cand_fmk_farz, cand_truek_angmax, cand_truek_keatmax, cand_truek_ke0, cand_truek_n10, cand_truek_n20, cand_truek_n30, cand_truek_ntrj, cand_truekc_npieces, cand_truekc_nel20, cand_truekc_nel30, cand_truekc_nqe20, cand_truekc_nqe30, cand_truekc_nel20low, cand_truekc_nqe20low, cand_truekc_maxisqe, cand_truekc_length, cand_truekc_angmax, cand_truekc_keatmax, cand_truekc_ke0,
+    cand_hseg_n, cand_hseg_n5, cand_hseg_n10, cand_hseg_max, cand_hseg_maxrr, cand_hseg_med, cand_fmc_hseg_n, cand_fmc_hseg_n5, cand_fmc_hseg_n10, cand_fmc_hseg_max, cand_fmc_hseg_maxrr, cand_fmc_hseg_med,
     cand_fmc_prevtruepdg, cand_fmc_prevtrueismother, cand_fmc_prevchi2k, cand_fmc_prevdedx, cand_fmc_farn5, cand_fmc_farn10, cand_fmc_farhits10,
     cand_truekc_nhe, cand_truekc_nhe5, cand_truekc_nhe10, cand_truekc_nqe5, cand_truekc_nqe10, cand_truekc_ncs5, cand_truekc_heangmax, cand_truekc_hekeatmax,
     cand_fmc_dist, cand_fmc_length, cand_fmc_chi2k, cand_fmc_chi2p, cand_fmc_chi2mu, cand_fmc_dedx, cand_fmc_istrack, cand_fmc_isparent, cand_fmc_nhits, cand_fmc_truek, cand_fmc_truepdg, cand_fmk_dist, cand_fmk_length, cand_fmk_chi2k, cand_fmk_chi2p, cand_fmk_chi2mu, cand_fmk_dedx, cand_fmk_istrack, cand_fmk_isparent, cand_fmk_nhits, cand_fmk_truek, cand_fmk_truepdg,
     // árbol truth
     truek_angmax, truek_keatmax, truek_ke0, truek_n10, truek_n20, truek_n30, truek_ntrj,
     truekc_npieces, truekc_nel20, truekc_nel30, truekc_nqe20, truekc_nqe30, truekc_nel20low, truekc_nqe20low, truekc_maxisqe, truekc_length, truekc_angmax, truekc_keatmax, truekc_ke0,
-    truekc_nhe, truekc_nhe5, truekc_nhe10, truekc_nqe5, truekc_nqe10, truekc_ncs5, truekc_heangmax, truekc_hekeatmax,
+    truekc_heang, truekc_heke, truekc_qeang, truekc_qeke, truekc_nhe, truekc_nhe5, truekc_nhe10, truekc_nqe5, truekc_nqe10, truekc_ncs5, truekc_heangmax, truekc_hekeatmax,
     truemu_korigin, truemu_kmodel_w, truemu_level_full, truemu_mom, truemu_kmomend, truemu_start, truemu_end, truemu_contained,
     truek_length, truek_nreco, truek_besteff, truek_bestpur, truek_bestlength, truek_bestistrack,
     // árbol config

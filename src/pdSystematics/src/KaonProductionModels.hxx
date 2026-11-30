@@ -8,7 +8,9 @@
 // 10.6.p01, el de Prod4a), en el bin de la K+ (energía cinética T_K y cos theta_K respecto al proyectil), para el
 // proyectil (pi+, pi-, p, n, K0L) a su energía cinética al interaccionar (MomentumEnd de la madre). Entre los puntos de la
 // rejilla, n_M y n_N se interpolan por separado, linealmente en la energía del proyectil. Si el nominal tiene menos de
-// kMinCount K en el bin (en los dos puntos de la rejilla), se usa la fila de T_K (todos los ángulos) y luego el total.
+// kMinCount K en el bin (en los dos puntos de la rejilla), se usa la fila de T_K (todos los ángulos) y luego el total;
+// desde el 30-nov el bin y la fila exigen kMinCount también en la tabla del modelo, y los modelos FTF puros se usan solo
+// por encima de 3 GeV del proyectil, con transición lineal hasta 6 GeV y el nominal por debajo (como en una physics list).
 // Peso del evento: producto sobre sus K+ producidas. Los pasos K+ -> K+ (quasi-elásticos), las K del haz, las de
 // cadenas cortadas y los proyectiles sin tabla llevan peso 1.
 //
@@ -26,6 +28,8 @@ class KaonProductionModels{
 public:
   static const int kMaxModels = 10;
   static const int kMinCount = 20;
+  /// FTF puro solo por encima de kFTFLow, con transición lineal hasta kFTFHigh (MeV; la de QGSP_BERT de la 10.6)
+  static constexpr double kFTFLow = 3000., kFTFHigh = 6000.;
 
   static KaonProductionModels& Instance();
 
@@ -61,6 +65,7 @@ private:
   static double Count(const Table& t, int i, int lev, int iy, int iz);
   bool _loaded = false;
   std::vector<std::string> _models;
+  std::vector<bool> _pureFTF;   // por modelo: FTF puro (FTFP sin BERT)
   std::string _nominal;
   std::map<std::string, std::map<int, Table>> _tab;   // modelo -> PDG del proyectil -> tabla
 };
