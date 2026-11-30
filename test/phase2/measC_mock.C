@@ -66,15 +66,20 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
       t->SetBranchAddress("run", &run); t->SetBranchAddress("subrun", &sub); t->SetBranchAddress("evt", &evt);
       for(Long64_t e = 0; e < t->GetEntries(); e++){ t->GetEntry(e); role[Key{run, sub, evt}] = roleE(e); }
       t->ResetBranchAddresses(); }
-    { Int_t run, sub, evt, kor, n10, n20, n30, ntrj; Float_t len;
+    // truth: con la cadena completa (TrueKChain, d01d: elásticas + quasi-elásticas a lo largo de toda la K, la
+    // definición de C; solo 20 y 30 grados) si está; si no, la trayectoria de la K madre (sin quasi-elásticos)
+    const bool chain = tru->GetBranch("truekc_length");
+    if(chain && &s == &srcs[0])printf("Truth de C: cadena completa de la K (TrueKChain: elásticas + quasi-elásticas; 10 grados sin definir)\n");
+    { Int_t run, sub, evt, kor, n10, n20, n30, ntrj, e20, e30, q20, q30, np; Float_t len;
       tru->SetBranchStatus("*", 0);
-      for(const char* b : {"run", "subrun", "evt", "truemu_korigin", "truek_length", "truek_n10", "truek_n20", "truek_n30", "truek_ntrj"})tru->SetBranchStatus(b, 1);
-      tru->SetBranchAddress("run", &run); tru->SetBranchAddress("subrun", &sub); tru->SetBranchAddress("evt", &evt); tru->SetBranchAddress("truemu_korigin", &kor);
-      tru->SetBranchAddress("truek_length", &len); tru->SetBranchAddress("truek_n10", &n10); tru->SetBranchAddress("truek_n20", &n20); tru->SetBranchAddress("truek_n30", &n30);
-      tru->SetBranchAddress("truek_ntrj", &ntrj);
+      auto B = [&](const char* b, void* a){ tru->SetBranchStatus(b, 1); tru->SetBranchAddress(b, a); };
+      B("run", &run); B("subrun", &sub); B("evt", &evt); B("truemu_korigin", &kor);
+      if(chain){ B("truekc_length", &len); B("truekc_nel20", &e20); B("truekc_nel30", &e30); B("truekc_nqe20", &q20); B("truekc_nqe30", &q30); B("truekc_npieces", &np); }
+      else { B("truek_length", &len); B("truek_n10", &n10); B("truek_n20", &n20); B("truek_n30", &n30); B("truek_ntrj", &ntrj); }
       for(Long64_t e = 0; e < tru->GetEntries(); e++){
         tru->GetEntry(e); auto it = role.find(Key{run, sub, evt}); if(it == role.end() || it->second < 0)continue;
-        if(kor < 0 || len <= 0 || ntrj < 2)continue;
+        if(chain){ if(kor < 0 || len <= 0 || np < 1)continue; n10 = -1; n20 = e20 + q20; n30 = e30 + q30; }
+        else if(kor < 0 || len <= 0 || ntrj < 2)continue;
         const int r = it->second; tK[r]++; tL[r] += len; const int n[3] = {n10, n20, n30};
         for(int i = 0; i < 3; i++)if(n[i] > 0)tN[r][i]++;
       }

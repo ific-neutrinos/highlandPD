@@ -32,14 +32,18 @@ int measC_angle(const char* files, double pMin = 205, double pMax = 240, double 
   I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
   I("cand_fmc_prevlength", fPL); I("cand_fmc_prevtruesame", fPS);
   I("cand_truek_angmax", tAng); I("cand_truek_n20", tn20); I("cand_truek_ntrj", tntrj); I("cand_truek_length", tLen);
-  struct P { float ang, rr, len, pd, pa, pl, tang, tlen; int ps, tn20; };
+  // cadena true (d01d): quasi-elásticos > 20 grados y trozos de la cadena; -1 si el fichero no la tiene
+  const bool chain = t.GetBranch("cand_truekc_nqe20");
+  Int_t kq20[N], knp[N], ke20[N];
+  if(chain){ I("cand_truekc_nqe20", kq20); I("cand_truekc_npieces", knp); I("cand_truekc_nel20", ke20); }
+  struct P { float ang, rr, len, pd, pa, pl, tang, tlen; int ps, tn20, q20, np, e20; };
   std::vector<P> v;
   for(Long64_t e = 0; e < t.GetEntries(); e++){
     t.GetEntry(e);
     for(int j = 0; j < nc; j++){
       if(sig[j] != 1 || fTK[j] != 1 || fTrk[j] != 1 || fD[j] < 0 || fD[j] > dMax || fL[j] < lMin)continue;
       if(lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || pr[j] < pMin || pr[j] > pMax || tntrj[j] < 2)continue;
-      v.push_back({fAng[j], fRR[j], fL[j], fPD[j], fPA[j], fPL[j], tAng[j], tLen[j], fPS[j], tn20[j]});
+      v.push_back({fAng[j], fRR[j], fL[j], fPD[j], fPA[j], fPL[j], tAng[j], tLen[j], fPS[j], tn20[j], chain ? kq20[j] : -1, chain ? knp[j] : -1, chain ? ke20[j] : -1});
     }
   }
   const double th = 20;
@@ -101,6 +105,16 @@ int measC_angle(const char* files, double pMin = 205, double pMax = 240, double 
     int n = 0, o = 0, oS = 0, nS2 = 0;
     for(auto& p : v){ if(p.pd < 0 || p.pd >= 3 || p.ps != same)continue; n++; if(p.pa > th)o++; if(p.tn20 > 0){ nS2++; if(p.pa > th)oS++; } }
     printf("   %s: %d K, prevangle > 20 el %.1f %% (con dispersión true: %d, de ellas > 20 el %.1f %%)\n", same ? "misma K true" : "otra partícula", n, 100.*o/std::max(1, n), nS2, 100.*oS/std::max(1, nS2));
+  }
+  // con la cadena: ¿cuántas uniones con un trozo anterior de otra partícula son quasi-elásticos (señal de C)?
+  if(chain){
+    int n = 0, nq = 0, nqo = 0, nb = 0, nbo = 0;
+    for(auto& p : v){ if(p.pd < 0 || p.pd >= 3 || p.ps != 0)continue; n++; const bool qe = p.q20 > 0 || p.np > 1;
+      if(qe){ nq++; if(p.pa > th)nqo++; } else { nb++; if(p.pa > th)nbo++; } }
+    printf("   Uniones con otra partícula (cadena true): %d; K con quasi-elástico o > 1 trozo: %d (prevangle > 20 el %.1f %%); resto (vértice de producción): %d (> 20 el %.1f %%)\n",
+           n, nq, 100.*nqo/std::max(1, nq), nb, 100.*nbo/std::max(1, nb));
+    int tq = 0, te = 0; for(auto& p : v){ if(p.q20 > 0)tq++; if(p.e20 > 0)te++; }
+    printf("   K de las parejas con quasi-elástico > 20 grados: %d (%.1f %%), con elástica > 20 (cadena): %d (%.1f %%)\n", tq, 100.*tq/std::max<size_t>(1, v.size()), te, 100.*te/std::max<size_t>(1, v.size()));
   }
   // longitud reco / true: ¿cubre la traza toda la K (el trozo anterior está en su inicio: vértice de producción o
   // quasi-elástico) o la K está fusionada con otra cosa (codos falsos en trazas largas)?
