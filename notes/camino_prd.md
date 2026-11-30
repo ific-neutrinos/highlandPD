@@ -16,7 +16,7 @@ montado y sin números.
 
 ## 2. Decisiones de definición (del usuario; condicionan todo lo demás)
 
-**Decididas el 27-nov (las tres recomendaciones):** B por pi+/K+ que entra en el TPC (K+ parados en el volumen activo); A multiplicidad estricta; C elástica + quasi-elástica, theta >= 20 grados. Detalle en CLAUDE.md y en la nota.
+**Decididas el 27-nov (las tres recomendaciones):** B por pi+/K+ que entra en el TPC (K+ parados en el volumen activo); A multiplicidad estricta; C elástica + quasi-elástica, theta >= 20 grados (**revisado el 30-nov**: umbral 5-10 grados fijado por la resolución, 20 y 30 variantes; verdad por proceso de Geant4; la dispersión múltiple como fondo modelado en el ajuste). Detalle en CLAUDE.md y en la nota.
 
 - B: observable físico. Ahora numerador y denominador dependen de la reconstrucción (beam slice + calidad del haz; el
   rendimiento por partícula pasa de 0,25 % a 0,48 % con la calidad). Llevarlo a "por pi+ que entra en el TPC" con la

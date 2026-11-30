@@ -418,6 +418,14 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVF (output(), cand_truekc_angmax, "truth, cadena de la K madre (TrueKChain): mayor dispersión de la cadena (grados)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truekc_keatmax, "truth, cadena de la K madre (TrueKChain): energía cinética de la K antes de ella (MeV)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truekc_ke0, "truth, cadena de la K madre (TrueKChain): energía cinética inicial del primer trozo (MeV)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nhe, "truth, cadena de la K madre: elásticas hadrónicas (proceso hadElastic de Geant4), todas", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nhe5, "truth, cadena de la K madre: elásticas hadrónicas (hadElastic) > 5 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nhe10, "truth, cadena de la K madre: elásticas hadrónicas (hadElastic) > 10 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nqe5, "truth, cadena de la K madre: pasos quasi-elásticos K+ -> K+ > 5 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_nqe10, "truth, cadena de la K madre: pasos quasi-elásticos K+ -> K+ > 10 grados", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_ncs5, "truth, cadena de la K madre: dispersiones de Coulomb simples (CoulombScat) > 5 grados", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_heangmax, "truth, cadena de la K madre: mayor elástica hadrónica (grados; -1 sin ninguna)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_hekeatmax, "truth, cadena de la K madre: energía cinética de la K antes de esa elástica (MeV)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_dist, "forced mother más cercana: distancia de su extremo cercano al inicio del mu (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_length, "forced mother más cercana: longitud (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_chi2k, "forced mother más cercana: chi2/ndf de K con la parada en el extremo cercano", ncand, N);
@@ -489,6 +497,14 @@ void secondaryKaonProductionXSAnalysis::DefineTruthTree(){
   AddVarF  (output(), truekc_angmax, "cadena de la K madre: mayor dispersión de la cadena (grados)");
   AddVarF  (output(), truekc_keatmax, "cadena de la K madre: energía cinética de la K antes de ella (MeV)");
   AddVarF  (output(), truekc_ke0, "cadena de la K madre: energía cinética inicial del primer trozo (MeV)");
+  AddVarI  (output(), truekc_nhe, "cadena de la K madre: elásticas hadrónicas (proceso hadElastic de Geant4), todas");
+  AddVarI  (output(), truekc_nhe5, "cadena de la K madre: elásticas hadrónicas (hadElastic) > 5 grados");
+  AddVarI  (output(), truekc_nhe10, "cadena de la K madre: elásticas hadrónicas (hadElastic) > 10 grados");
+  AddVarI  (output(), truekc_nqe5, "cadena de la K madre: pasos quasi-elásticos K+ -> K+ > 5 grados");
+  AddVarI  (output(), truekc_nqe10, "cadena de la K madre: pasos quasi-elásticos K+ -> K+ > 10 grados");
+  AddVarI  (output(), truekc_ncs5, "cadena de la K madre: dispersiones de Coulomb simples (CoulombScat) > 5 grados");
+  AddVarF  (output(), truekc_heangmax, "cadena de la K madre: mayor elástica hadrónica (grados; -1 sin ninguna)");
+  AddVarF  (output(), truekc_hekeatmax, "cadena de la K madre: energía cinética de la K antes de esa elástica (MeV)");
   // variables del haz del evento (27-nov), copiadas del árbol ana para las eficiencias sin cruzar árboles
   AddVarI  (output(), hasslice,          "hay beam slice (como en ana)");
   AddVarI  (output(), beam_quality_sce,  "calidad del haz con SCE (como en ana)");
@@ -735,6 +751,14 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_truekc_angmax, c.tKChain.angMax);
     output().FillVectorVar(cand_truekc_keatmax, c.tKChain.keAtMax);
     output().FillVectorVar(cand_truekc_ke0, c.tKChain.ke0);
+    output().FillVectorVar(cand_truekc_nhe, c.tKChain.nHE);
+    output().FillVectorVar(cand_truekc_nhe5, c.tKChain.nHE5);
+    output().FillVectorVar(cand_truekc_nhe10, c.tKChain.nHE10);
+    output().FillVectorVar(cand_truekc_nqe5, c.tKChain.nQE5);
+    output().FillVectorVar(cand_truekc_nqe10, c.tKChain.nQE10);
+    output().FillVectorVar(cand_truekc_ncs5, c.tKChain.nCS5);
+    output().FillVectorVar(cand_truekc_heangmax, c.tKChain.heAngMax);
+    output().FillVectorVar(cand_truekc_hekeatmax, c.tKChain.heKEAtMax);
     output().FillVectorVar(cand_fmc_dist, c.fmc.dist);
     output().FillVectorVar(cand_fmc_length, c.fmc.length);
     output().FillVectorVar(cand_fmc_chi2k, c.fmc.chi2K);
@@ -938,6 +962,14 @@ void secondaryKaonProductionXSAnalysis::FillTruthTree(const AnaTrueParticlePD& p
     output().FillVar(truekc_angmax, kc.angMax);
     output().FillVar(truekc_keatmax, kc.keAtMax);
     output().FillVar(truekc_ke0, kc.ke0);
+    output().FillVar(truekc_nhe, kc.nHE);
+    output().FillVar(truekc_nhe5, kc.nHE5);
+    output().FillVar(truekc_nhe10, kc.nHE10);
+    output().FillVar(truekc_nqe5, kc.nQE5);
+    output().FillVar(truekc_nqe10, kc.nQE10);
+    output().FillVar(truekc_ncs5, kc.nCS5);
+    output().FillVar(truekc_heangmax, kc.heAngMax);
+    output().FillVar(truekc_hekeatmax, kc.heKEAtMax);
   }
   output().FillVar(hasslice, _beamEv.hasslice); output().FillVar(beam_quality_sce, _beamEv.quality);
   output().FillVectorVarFromArray(beam_reach, _beamEv.reach, 3);

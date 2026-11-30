@@ -429,14 +429,23 @@ namespace muCandUtils {
   // cada paso: el ángulo entre la dirección final de la madre y la inicial de la hija, y la energía cinética de la madre al
   // final. Cuenta las dispersiones > 20 y > 30 grados (elásticas y quasi-elásticas, todas y con la K por debajo de 400 MeV),
   // la mayor y su energía, la longitud total y la energía cinética inicial del primer trozo. -1 sin K.
+  // Verdad por proceso (30-nov, definición nueva de C, decisión del usuario: dispersión hadrónica con un K+ en el estado
+  // final por encima de un umbral bajo, no 20 grados): los puntos de la trayectoria llevan el proceso de Geant4 que cerró
+  // el paso (el codo de una hadElastic en el punto i está entre los momentos i-1 e i; comprobado en los minitrees). Por
+  // la cadena: elásticas hadrónicas (hadElastic) en total y por encima de 5 y 10 grados, la mayor y la energía cinética de
+  // la K antes de ella; quasi-elásticos por encima de 5 y 10 grados; dispersiones de Coulomb simples (CoulombScat,
+  // electromagnéticas: fondo conocido) por encima de 5 grados. Las elásticas de K+ en argón de Geant4 son de pocos grados
+  // (0,5-9 en la muestra local): el ángulo entre puntos (nEl20) casi no las ve.
   struct TrueKChainInfo { Int_t nPieces = -1, nEl20 = -1, nEl30 = -1, nQE20 = -1, nQE30 = -1, nEl20Low = -1, nQE20Low = -1, maxIsQE = -1;
-                          Float_t length = -1, angMax = -1, keAtMax = -1, ke0 = -1; };
+                          Float_t length = -1, angMax = -1, keAtMax = -1, ke0 = -1;
+                          Int_t nHE = -1, nHE5 = -1, nHE10 = -1, nQE5 = -1, nQE10 = -1, nCS5 = -1; Float_t heAngMax = -1, heKEAtMax = -1; };
   inline TrueKChainInfo TrueKChain(const AnaTrueParticleB* k, const std::map<int, AnaTrueParticleB*>& byID){
     TrueKChainInfo c;
     if(!k || k->PDG != 321)return c;
     const double m = pdAnaUtils::kKaonMass;   // MeV
     auto ke = [m](double pGeV){ const double p = 1000.*pGeV; return std::sqrt(p*p + m*m) - m; };
     c.nPieces = 0; c.nEl20 = c.nEl30 = c.nQE20 = c.nQE30 = c.nEl20Low = c.nQE20Low = 0; c.length = 0; c.maxIsQE = 0;
+    c.nHE = c.nHE5 = c.nHE10 = c.nQE5 = c.nQE10 = c.nCS5 = 0;
     const AnaTrueParticleB* piece = k;
     for(int depth = 0; depth < 50 && piece; depth++){
       c.nPieces++;
@@ -451,6 +460,13 @@ namespace muCandUtils {
         const double ang = a.Angle(b)*180./M_PI, t = ke(a.Mag());
         if(ang > 20){ c.nEl20++; if(t < 400)c.nEl20Low++; } if(ang > 30)c.nEl30++;
         if(ang > c.angMax){ c.angMax = ang; c.keAtMax = t; c.maxIsQE = 0; }
+        // por proceso: el codo del punto i + 1 (cerrado por ese proceso) está entre los momentos i e i + 1
+        const int pr = tp->TrjPoints[i + 1].Process;
+        if(pr == AnaTrueParticleB::hadElastic){
+          c.nHE++; if(ang > 5)c.nHE5++; if(ang > 10)c.nHE10++;
+          if(ang > c.heAngMax){ c.heAngMax = ang; c.heKEAtMax = t; }
+        }
+        else if(pr == AnaTrueParticleB::CoulombScat && ang > 5)c.nCS5++;
       }
       // paso quasi-elástico al inicio del trozo
       auto im = byID.find(piece->ParentID);
@@ -460,6 +476,7 @@ namespace muCandUtils {
       if(de.Mag() > 0 && ds.Mag() > 0){
         const double ang = de.Angle(ds)*180./M_PI, t = ke(mo->MomentumEnd);
         if(ang > 20){ c.nQE20++; if(t < 400)c.nQE20Low++; } if(ang > 30)c.nQE30++;
+        if(ang > 5)c.nQE5++; if(ang > 10)c.nQE10++;
         if(ang > c.angMax){ c.angMax = ang; c.keAtMax = t; c.maxIsQE = 1; }
       }
       piece = mo;

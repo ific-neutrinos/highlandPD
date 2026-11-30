@@ -266,3 +266,15 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   no vale. Bajar el umbral sería una propuesta y necesitaría una verdad por proceso de Geant4. Por encima de 20 grados las
   dispersiones parten la traza: el método de los hits tiene que trabajar también a través de la unión de dos trozos.
   Nota técnica corregida (`e973f5c`).
+- **Definición de C revisada (30-nov, decisión del usuario):** dispersión hadrónica con un K+ en el estado final (elástica +
+  quasi-elástica) por encima de un umbral de 5-10 grados fijado por la resolución (20 y 30 variantes). Motivo: los puntos
+  de la trayectoria llevan el proceso de Geant4 que cerró el paso (`AnaTrueTrajPointPD::Process`; el codo de una
+  hadElastic en el punto i está entre los momentos i-1 e i, comprobado), y las elásticas de K+ en Ar de Geant4 son de
+  pocos grados (16 en los 61 minitrees locales, 0,5-9 grados, mediana ~2): con 20 grados no había casi elástica. La
+  dispersión múltiple entre puntos no pasa de 6,7 grados en el 99 %. Dispersión múltiple y Coulomb simple: fondo
+  electromagnético modelado en el ajuste y calibrado con los mu. Separar elástica y quasi-elástica: después (pérdida de
+  energía, actividad en el vértice, forma angular).
+- **Verdad por proceso en `TrueKChain`** (highlandPD, para la pasada d01e): `truekc_nhe`, `_nhe5`, `_nhe10`,
+  `_heangmax`, `_hekeatmax`, `_nqe5`, `_nqe10`, `_ncs5` (y `cand_truekc_*`). Probado en los 61 minitrees locales
+  (`xs_local61d01e.root`): selección idéntica a la d01d (11.301 candidatos con nivel >= 1, 24 de señal); de las 35 K de
+  la verdad, 1 con hadElastic (0,7 grados, 5,7 GeV), 18 con quasi-elástico > 5 grados. Estadística real: con la d01e.
