@@ -227,3 +227,15 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   deslizante): no valen para ver codos dentro de la traza. Los minitrees guardan los hits crudos (canal, PeakTime, vista;
   `SaveHitsAllPlanes`): hay que ir a los hits. Propuesta discutida con el usuario: ajuste de verosimilitud por segmentos
   (ángulo local frente a la energía cinética del rango residual) con sigma elástica como parámetro, ver la respuesta del 30-nov.
+- **Ángulos por segmentos con hits crudos (30-nov, `segment_angles_minitrees.C` + `_impl.C`, resumen `segment_angles_summary.C`;
+  61 minitrees locales, `segang_local61.root/.log`):** por truth (K+ -> mu+ en reposo, partícula reco con más hits del plano 2
+  emparejada a la K; control: su mu+). Hits del plano de colección (hilo x 0,4794 cm, PeakTime x 0,080 cm), segmentos de
+  2/3/4/6 cm en RR dentro de un TPC, recta PCA, ángulo entre segmentos consecutivos; truth: cuerda de la trayectoria true
+  proyectada a (z, x) y mayor paso 3D (tmax3d). KE del segmento con la tabla de KE frente a rango de la K (`PIDTables`;
+  `ComputeRangeMomentum` no tiene K). Solo 12 K reco (46 true): sin estadística para los golpes (6 segmentos con
+  tmax3d > 5). **Resultado: los hits sí ven los ángulos.** Con 3 cm: resolución |reco - true proyectado| 0,5 grados (mediana),
+  0,8 (68 %), frente a la dispersión múltiple true ~0,3-0,5; núcleo |reco| 0,6 / 1,0 grados (mediana / 68 %). Cola no
+  gaussiana: |reco| > 10 en el 3 % de los segmentos sin golpe true (2 % con KE > 100 MeV; 14 % con KE < 100, cerca de la
+  parada); con los dos segmentos con >= 3 hits propios, 1,2 %, y quitando los hits de otras partículas 0,8 %. mu: 6,7 %
+  (4,0 % limpios). Señal esperada por segmento de 3 cm: n sigma(> 10 grados) dx ~ 0,9 %: comparable a la cola. Falta:
+  estadística (correrlo en FNAL sobre ~1.000 minitrees de v1_00), respuesta a los golpes true, origen de la cola.

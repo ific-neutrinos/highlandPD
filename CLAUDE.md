@@ -40,6 +40,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Forma de trabajar (acordada)
 
+- **FNAL: solo lectura para Claude.** Mirar (ls, logs, git log, ps, tmux capture-pane) y traer ficheros a local sí; modificar, borrar, compilar, correr o lanzar nada allí, nunca: se le da el comando al usuario.
 - Trabajar en una rama creada desde `develop`, por ejemplo `cleanup/highlandPD`. No tocar `develop` ni hacer merge ni push sin que el usuario lo pida. El usuario no quiere subir nada ni abrir PR hasta tener todos los cambios hechos (fases completas), para no dejar cosas a medias en el remoto.
 - Antes de crear la rama: `git status`. Si hay cambios locales sin commitear o sin subir, preguntar al usuario qué hacer con ellos.
 - Commits pequeños y temáticos. Compilar después de cada uno.
