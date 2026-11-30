@@ -199,3 +199,10 @@ curvas de B por pi+ con FTF 10.6 (-19 % del 28-nov) incluyen este efecto.
   la trayectoria true (tenemos trayectoria y proceso por paso); variaciones: escala de sigma_inel, de sigma_el, fracción QE/CEX,
   estado final a alta energía (haz K). Tamaño: datos de sigma(K+ núcleo) frente a Glauber-Gribov, y la propia medida C.
   Tablas sigma(T) de K+ en Ar de 10.6 y 11.2 con `tools/g4models`. Pendiente de decisión del usuario.
+- **Foco del usuario (30-nov): pi+ Ar -> K+.** ¿Entran los modelos que medimos en el transporte de esas K? Prácticamente no:
+  energía cinética al nacer de las K de los mu de B con KOrigin 0-2 (d01d v1_00-v1_05, 11.716): mediana 286 MeV, > 1 GeV 14 %,
+  **> 3 GeV 1,3 %**. Por debajo de 3 GeV el estado final del inelástico de la K+ es Bertini en la 10.6 y en la 11.2, y sección
+  eficaz (Glauber-Gribov) y elástica (Gheisha) no dependen del modelo de producción. La diferencia BERT/FTF y 10.6/11.2 que
+  medimos está en la interacción del pi (y de los secundarios de 1-3 GeV): repesar solo la producción es correcto para el haz pi.
+  El transporte (40 % de estas K con algún K+ -> K+) es un sistemático común a todas las predicciones (mueve el punto, no la
+  separación entre modelos); tamaño pendiente. Haz K+: aparcado.
