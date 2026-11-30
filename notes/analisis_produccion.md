@@ -278,3 +278,22 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   `_heangmax`, `_hekeatmax`, `_nqe5`, `_nqe10`, `_ncs5` (y `cand_truekc_*`). Probado en los 61 minitrees locales
   (`xs_local61d01e.root`): selección idéntica a la d01d (11.301 candidatos con nivel >= 1, 24 de señal); de las 35 K de
   la verdad, 1 con hadElastic (0,7 grados, 5,7 GeV), 18 con quasi-elástico > 5 grados. Estadística real: con la d01e.
+
+## 30-nov, tarde: primeros xs_*d01d (v1_00, v1_01, v1_04, v1_09; en local)
+
+- Eventos frente a la d01c: -2,7 a -2,9 % (pool de dCache caído; truth igual). Pesos: FTFP_BERT = 1 exacto (nominal).
+- **B por modelo** (`measB_models.C`, solo truth, los 4 bloques; `measB_models_4bloques_d01d.log`): haz pi+ (162.427 que
+  entran en el TPC, 7.416 mu de B): nominal 0,0718 +- 1,2 %; BERT 10.6 +13,6 %, INCL 10.6 +11,3 %, FTF 10.6 -22,6 %,
+  BERT 11.2 +12,9 %, FTFP_BERT 11.2 -20,0 %, FTF 11.2 -31,3 %, INCL 11.2 +11,3 %. Haz K+ (8.634, 1.594): todos ~0 salvo
+  FTF 10.6 -19,5 %. Por KOrigin: los pesos 0 de FTF 10.6 están solo en KOrigin 2 (secundarias: 902 de 4.070, 22 %), de
+  ahí también el -19,5 % espurio del haz K. KOrigin 0 (primera interacción del pi): BERT 1,35, FTF 11.2 0,61, FTF 10.6 0,98.
+  Confirma que la definición de las variaciones de FTF a baja energía está pendiente (`pesos_modelos.md`).
+- **C con la cadena true** (`measC_angle` sobre los 4 bloques, `measC_angle_4bloques_d01d.log`): 773 parejas correctas; de
+  las 287 con un trozo de otra partícula en el extremo lejano, **127 (44 %) son K con quasi-elástico o cadena de varios
+  trozos** (prevangle > 20 en el 94 %) y 160 (56 %) vértice de producción (90 %). El 33,5 % de las K de las parejas tiene un
+  quasi-elástico > 20 grados; elástica > 20 (trayectoria) solo el 2,5 %.
+- **`measC_mock` con la verdad de la cadena** (v1_09, par/impar; `measC_mock_v109d01d.log`): sigma true (> 20) 131,5 / 138,9
+  mb (antes 21 con solo la trayectoria), **c = 0,73** (antes 0,12), medida 124,9 +- 19,7 mb, cierre -10 % (0,6 sigma); a 30
+  grados c = 0,74, cierre -0,4 %. Con la definición de cadena, el método de las uniones mide sobre todo quasi-elásticos y
+  funciona razonablemente. Ojo: la longitud de la cadena true (media 161 cm) incluye trozos de alta energía (la K del haz)
+  y la reco solo el último trozo: el denominador hay que hacerlo en intervalos de energía cinética (thin slice).
