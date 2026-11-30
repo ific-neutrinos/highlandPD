@@ -222,3 +222,8 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   Ideas para separar: el trozo anterior acaba en la unión (no la atraviesa), es tipo K (chi2/dE/dx), sin más trazas en
   el vértice; quitar las K fusionadas (codo interno con L reco >> esperada). Las elásticas true > 20 son muy pocas
   (~2 %): C la dominarán los quasi-elásticos.
+- **Respuesta del angmax reco al true (30-nov, `measC_angle` (2b), K no fusionadas):** casi plana: mediana reco 1,6 grados
+  con true 3-5, 2,0 con 5-8, 2,1 con 8-12, 3,0 con 12-20. Los puntos de trayectoria de Pandora están alisados (ajuste lineal
+  deslizante): no valen para ver codos dentro de la traza. Los minitrees guardan los hits crudos (canal, PeakTime, vista;
+  `SaveHitsAllPlanes`): hay que ir a los hits. Propuesta discutida con el usuario: ajuste de verosimilitud por segmentos
+  (ángulo local frente a la energía cinética del rango residual) con sigma elástica como parámetro, ver la respuesta del 30-nov.

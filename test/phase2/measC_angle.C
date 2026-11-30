@@ -84,6 +84,17 @@ int measC_angle(const char* files, double pMin = 205, double pMax = 240, double 
     printf("   true %3.0f-%3.0f: %4zu K, reco mediana %5.1f (16 %% %5.1f, 84 %% %5.1f), reco > 20 el %5.1f %%\n", bin.first, bin.second, r.size(),
            r[r.size()/2], r[r.size()*16/100], r[r.size()*84/100], 100.*over/r.size());
   }
+  // (2b) respuesta del angmax reco al angmax true en todo el rango (dispersiones pequeñas incluidas), solo K sin trozo
+  // anterior de otra partícula y sin fusionar (L reco < 1,1 L true)
+  printf("\n(2b) angmax reco por intervalo de angmax true (K con L reco < 1,1 L true)\n");
+  for(auto bin : std::vector<std::pair<double, double>>{{0, 3}, {3, 5}, {5, 8}, {8, 12}, {12, 20}, {20, 180}}){
+    std::vector<float> r; for(auto& p : v)if(p.tlen > 0 && p.len < 1.1*p.tlen && p.tang >= bin.first && p.tang < bin.second)r.push_back(p.ang);
+    std::sort(r.begin(), r.end());
+    if(r.empty()){ printf("   true %3.0f-%3.0f: 0\n", bin.first, bin.second); continue; }
+    auto fr = [&](double c){ return 100.*std::count_if(r.begin(), r.end(), [&](float x){ return x > c; })/r.size(); };
+    printf("   true %3.0f-%3.0f: %4zu K, reco mediana %5.1f (16 %% %5.1f, 84 %% %5.1f); reco > 5: %5.1f %%, > 8: %5.1f %%, > 12: %5.1f %%\n",
+           bin.first, bin.second, r.size(), r[r.size()/2], r[r.size()*16/100], r[r.size()*84/100], fr(5), fr(8), fr(12));
+  }
   // (3) trozo anterior
   printf("\n(3) Trozo anterior (a < 3 cm del otro extremo de la K)\n");
   for(int same : {1, 0}){
