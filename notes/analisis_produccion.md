@@ -250,3 +250,13 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   entrada (`e % 2`) y `opt_flat3` (entry) dejan de valer: un BDT evaluaría eventos con los que se entrenó. (2) Hay que
   rehacer los ficheros que faltan cuando vuelva el pool (o leer v1_00-v1_05 de persistent). Propuesto: k-fold por clave de
   evento (run, subrun, evt) con la paridad de la d01c como referencia, que no depende del orden ni de que falten ficheros.
+- **Segmentos con 1.000 minitrees de v1_00 (30-nov, `segang_v100_1k.root/.log`, corrido en FNAL por el usuario; ~3 % de
+  ficheros saltados por el pool):** 910 K -> mu en reposo, 194 K reco, 70.732 pares de segmentos. Con 3 cm: resolución
+  |reco - true proyectado| 0,7 grados (mediana), 1,3 (68 %); cola |reco| > 10 en el 4,5 % de los segmentos sin golpe true
+  (tmax3d < 3; 1,7 % con hits limpios). Respuesta a los golpes true: |reco| > 5 en el 9 % (sin golpe), 19 % (tmax3d 3-5),
+  29 % (5-10), 55 % (10-20, solo 20 segmentos). Pero el ángulo true proyectado entre cuerdas solo pasa de 5 grados en el
+  15 % de los golpes de 10-20 (el codo cae dentro de un segmento y no en su borde, y la proyección pierde parte). Solo el
+  0,45 % de los segmentos tiene un golpe true > 10 grados: **la cola de la resolución (1,7-4,5 %) domina sobre la señal
+  (<1 %)**. Para que el método funcione: codo con posición libre (ajuste de dos rectas por K o segmentos deslizantes) en
+  vez de bordes fijos, 3D con dos vistas, limpieza de hits (deltas, otras partículas, multiplicidad) y entender la cola
+  con los mu; después, toys de sensibilidad.
