@@ -107,13 +107,23 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   // ---- truth: mu de B por evento
   using Key = std::tuple<int, int, int>;
   std::map<Key, int> nBtrue, nBact;   // mu de B; y con la K parada (inicio del mu) en el volumen activo
-  for(TTree* tru : {tru, trupd}){ if(!tru)continue; Int_t run, sub, evt, kor; Float_t st[3];
+  // pesos de modelos (30-nov, d01d): mu de B en el volumen activo pesados con truemu_kmodel_w[m] (peso de producción de su
+  // K madre), solo en el MC (fichero xs); predicción de cada modelo = suma pesada / partículas que llegan al TPC / BR
+  const int kNM = 8;
+  const bool hasW = tru->GetBranch("truemu_kmodel_w");
+  std::map<Key, std::vector<double>> wBact;
+  for(TTree* tru : {tru, trupd}){ if(!tru)continue; Int_t run, sub, evt, kor; Float_t st[3], kw[10];
+    const bool useW = hasW && tru != trupd;
     const double act[6] = {-360., 360., 0., 607.5, 0., 695.};
     tru->SetBranchStatus("*", 0); for(const char* b : {"run", "subrun", "evt", "truemu_korigin", "truemu_start"})tru->SetBranchStatus(b, 1);
     tru->SetBranchAddress("run", &run); tru->SetBranchAddress("subrun", &sub); tru->SetBranchAddress("evt", &evt); tru->SetBranchAddress("truemu_korigin", &kor);
     tru->SetBranchAddress("truemu_start", st);
+    if(useW){ tru->SetBranchStatus("truemu_kmodel_w", 1); tru->SetBranchAddress("truemu_kmodel_w", kw); }
     for(Long64_t e = 0; e < tru->GetEntries(); e++){ tru->GetEntry(e); if(kor < 0 || kor > 3)continue; nBtrue[Key{run, sub, evt}]++;
-      if(st[0] > act[0] && st[0] < act[1] && st[1] > act[2] && st[1] < act[3] && st[2] > act[4] && st[2] < act[5])nBact[Key{run, sub, evt}]++; } }
+      if(st[0] > act[0] && st[0] < act[1] && st[1] > act[2] && st[1] < act[3] && st[2] > act[4] && st[2] < act[5]){
+        nBact[Key{run, sub, evt}]++;
+        if(useW){ auto& w = wBact[Key{run, sub, evt}]; if(w.empty())w.assign(kNM, 0.); for(int m = 0; m < kNM; m++)w[m] += kw[m]; } } }
+    tru->ResetBranchAddresses(); }
   const double kBR = 0.6356;
   // ---- microtree
   const int N = 1000, ND = 200;
@@ -151,6 +161,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   double nBeam[2][2] = {{0}}, nPiTrue[2] = {0}, nB[2][2] = {{0}}, nBeamSub[kNSub][2] = {{0}}, nPiSub[kNSub] = {0}, nBSub[kNSub][2] = {{0}};
   // cantidad publicada (truth): partícula de la especie (pi+ o K+ true) que llega al TPC y mu de B con la K en el volumen
   // activo, en todos los eventos (con y sin calidad); y mu de B por partícula true de la especie con calidad (para c)
+  double nBactReachW[2][kNM] = {{0}};   // [especie][modelo], MC
   double nReach[2][2] = {{0}}, nBactReach[2][2] = {{0}}, nReachSub[kNSub][2] = {{0}}, nBactReachSub[kNSub][2] = {{0}}, nSpBQ[2][2] = {{0}}, nBSpBQ[2][2] = {{0}};
   // clases pi/mu/e: matriz del MC [true][reco] y reco en PD (total y por trozo)
   double mat[3][3] = {{0}}, recoPD[3] = {0}, recoSub[kNSub][3] = {{0}};
@@ -162,7 +173,8 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     tt->GetEntry(e);
     { const int ts = tpdg == 211 ? 0 : tpdg == 321 ? 1 : -1;
       if(ts >= 0 && tend[2] > 0){ const int na = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0;
-        nReach[role][ts]++; nBactReach[role][ts] += na; if(role){ nReachSub[k][ts]++; nBactReachSub[k][ts] += na; } }
+        nReach[role][ts]++; nBactReach[role][ts] += na; if(role){ nReachSub[k][ts]++; nBactReachSub[k][ts] += na; }
+        if(role == 0 && hasW){ auto it = wBact.find(Key{run, sub, evt}); if(it != wBact.end())for(int m = 0; m < kNM; m++)nBactReachW[ts][m] += it->second[m]; } }
       if(ts >= 0 && hs && q == 1){ nSpBQ[role][ts]++; nBSpBQ[role][ts] += nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0; } }
     if(sp < 0 || sp > 1 || !hs || q != 1)continue;
     nBeam[role][sp]++; if(role)nBeamSub[k][sp]++;
@@ -308,7 +320,14 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       printf("   CANTIDAD PUBLICADA: K+ parados en el volumen activo por %s que entra en el TPC = %.5f +- %.5f (ajuste) +- %.5f (MC en r) (%.1f %% en total); verdad %.5f; cierre %+.1f %% = %+.2f sigma (total; %+.2f solo ajuste) (c del MC = %.4f)\n",
              s == 0 ? "pi+" : "K+", P, eP, P*erRel, 100*ePT/P, Pt, 100*(P/Pt - 1), (P - Pt)/ePT, (P - Pt)/eP, cMC);
       // resFile: error total (ajuste y estadística del MC en r)
-      if(res)fprintf(res, "%.1f %s %.6f %.6f %.6f %.6f\n", pBeam, s == 0 ? "pi+" : "K+", P, ePT, Pt, nBactReach[0][s]/nReach[0][s]/kBR);
+      // con pesos de modelos: además el número de modelos y la predicción de cada uno (orden de KaonProductionModels)
+      if(res){ fprintf(res, "%.1f %s %.6f %.6f %.6f %.6f", pBeam, s == 0 ? "pi+" : "K+", P, ePT, Pt, nBactReach[0][s]/nReach[0][s]/kBR);
+        if(hasW){ fprintf(res, " %d", kNM); for(int m = 0; m < kNM; m++)fprintf(res, " %.6f", nBactReachW[s][m]/nReach[0][s]/kBR); }
+        fprintf(res, "\n"); }
+      if(hasW){ printf("   Predicción por modelo (pesos de producción, MC):");
+        const char* mn[kNM] = {"BERT", "FTFP_BERT", "FTFP", "INCL", "BERT_g4112", "FTFP_BERT_g4112", "FTFP_g4112", "INCL_g4112"};
+        for(int m = 0; m < kNM; m++)printf(" %s %.5f (%+.1f %%)", mn[m], nBactReachW[s][m]/nReach[0][s]/kBR, 100*(nBactReachW[s][m]/nBactReach[0][s] - 1));
+        printf("\n"); }
       std::vector<double> pull;
       for(int k = 0; k < kNSub; k++){
         double nk, ek; if(!Fit(*hSub[k][s], tK, tP, nk, ek) || ek <= 0)continue;

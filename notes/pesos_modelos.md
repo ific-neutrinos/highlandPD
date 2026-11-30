@@ -132,3 +132,18 @@ DrawingTools; (6) transporte.
   comparado con el MC nominal repesado.
 - Para C, la elástica y la quasi-elástica de K+ a baja energía difieren mucho entre modelos: el peso de transporte es
   justamente la predicción de C de cada modelo.
+
+## Problema de los pesos de FTF a baja energía (30-nov, encontrado al preparar las curvas de B)
+
+Prueba local (`xs_local61d01d.root`, 61 minitrees con el código de la d01d): de 21 mu de B, 6 tienen `truemu_kmodel_w`
+**exactamente 0 con FTFP (FTF 10.6)** y 1 con FTF 11.2. Causa: las tablas de FTF puro casi no tienen K+ a baja energía del
+proyectil: pi+ T = 1 GeV 1 K / 100.000 (nominal 1.447), p y n T = 2 GeV 1-4 (nominal 70-102), T = 3 GeV p 141 (536). Las
+K+ producidas por secundarios de 1-2 GeV de la cascada reciben peso 0. Las tablas están bien: FTF no está pensado para
+esas energías (ninguna physics list lo usa por debajo de ~3 GeV: QGSP_BERT = BERT ahí). Además, `Weight()` solo exige
+`kMinCount` en la tabla nominal: si el modelo tiene 0 en el bin fino, da 0 en vez de pasar al nivel más grueso.
+**Decisión pendiente del usuario:** (a) dejar "FTF puro" tal cual (es lo que predice el modelo fuera de su rango);
+(b) definir las variaciones como físicas usables: FTF solo por encima de ~3 GeV y nominal (BERT) por debajo, con la
+transición de la 10.6; (c) además, exigir estadística también en la tabla del modelo antes de usar el bin fino. (b) y
+(c) cambian `KaonProductionModels` y obligan a otra pasada (los pesos se calculan en la d01d que corre ahora); las
+curvas de B por pi+ con FTF 10.6 (-19 % del 28-nov) incluyen este efecto.
+- `measB_mock` escribe ya las predicciones por modelo en `resFile` (columnas opcionales) y `measB_result` las dibuja (30-nov).
