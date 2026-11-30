@@ -206,3 +206,19 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   (angmax y prevangle por separado, rrMin, longitud mínima a cada lado del codo) antes de seguir. Además, la truth de la
   macro solo cuenta pasos de la trayectoria de la K madre (sin quasi-elásticos ni trozos siguientes): con la d01d
   (`TrueKChain`) pasar a la definición decidida (elástica + quasi-elástica a lo largo de toda la K).
+- **Estudio del ángulo (`measC_angle.C`, `measC_angle_d01c.log`, 30-nov):** parejas correctas (fmc = K madre true, traza, < 5 cm,
+  L > 5 cm; mu preseleccionado en la ventana, sin BDT, todas las poblaciones, los diez bloques): 2.035 K, solo 39 (1,9 %)
+  con un paso true > 20 grados en la trayectoria.
+  (a) **El 40 % de "dispersadas" de `measC_mock` viene casi todo de `prevangle`:** el 39 % de las K (802) tiene un trozo
+  de otra partícula a < 3 cm de su extremo lejano, con ángulo > 20 grados en el 90 %. La traza cubre toda la K (L reco /
+  L true 0,93): ese trozo está en el inicio de la K, o sea el vértice de producción o (si es quasi-elástico) la K madre.
+  Con prevtruesame = 1 (la misma K partida) solo 50 casos.
+  (b) `angmax` dentro de la traza: 4,9 % de codos falsos, casi todos en K largas (7,9 % con L > 80 cm, codo a > 40 cm de la
+  parada) con L reco / L true 1,23: la K fusionada con otra traza. Quitar zonas cerca de la parada o del inicio no
+  cambia nada. **Eficiencia para las dispersiones true > 20: 0 de 39** (angmax reco mediano ~3 grados): Pandora parte la
+  traza en el codo, así que la dispersión nunca queda dentro de una traza.
+  (c) Conclusión: la señal de una dispersión es la unión entre dos trozos, y el fondo dominante es el vértice de producción
+  de la K. Falta saber cuántas de esas 802 uniones son quasi-elásticas (señal de C): con la d01d (`cand_truekc_*`).
+  Ideas para separar: el trozo anterior acaba en la unión (no la atraviesa), es tipo K (chi2/dE/dx), sin más trazas en
+  el vértice; quitar las K fusionadas (codo interno con L reco >> esperada). Las elásticas true > 20 son muy pocas
+  (~2 %): C la dominarán los quasi-elásticos.
