@@ -297,3 +297,9 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   grados c = 0,74, cierre -0,4 %. Con la definición de cadena, el método de las uniones mide sobre todo quasi-elásticos y
   funciona razonablemente. Ojo: la longitud de la cadena true (media 161 cm) incluye trozos de alta energía (la K del haz)
   y la reco solo el último trozo: el denominador hay que hacerlo en intervalos de energía cinética (thin slice).
+- **Con 9 bloques de la d01d (todos salvo v1_07; 618.200 eventos):** B por modelo (`measB_models_9bloques_d01d.log`): haz pi+
+  nominal 0,0721 +- 0,8 %; BERT 10.6 +13,8 %, INCL 10.6 +11,2 %, FTF 10.6 -22,3 %, BERT 11.2 +13,0 %, FTFP_BERT 11.2 -20,0 %,
+  FTF 11.2 -31,3 %, INCL 11.2 +11,3 %; haz K+ 0,288 +- 1,7 %, todos ~0 salvo FTF 10.6 -20,4 % (artefacto de los pesos 0).
+  C (`measC_angle_9bloques_d01d.log`): 1.773 parejas correctas; uniones con otra partícula 697: 293 (42 %) quasi-elásticas o
+  cadena, 404 (58 %) vértice; quasi-elástico > 20 en el 32,1 % de las K, elástica > 20 en el 2,1 %.
+  `measC_mock` en v1_06 (par/impar, `measC_mock_v106d01d.log`): ver el log.
