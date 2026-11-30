@@ -182,3 +182,27 @@ k-fold, PD = v1_06-v1_09. N_K del ajuste frente al true (pi+ / K+), pulls de pi+
   datos/MC). Con el MC de los 10 bloques la estadística de las plantillas baja a ~4 %. Sistemático de forma del fondo:
   comparar las bandas laterales de datos y MC (150-190 y 260-400 MeV/c, casi sin K) cuando se abran los datos; la
   inclinación ajustada en datos dice cuánto se mueve. Por defecto la macro sigue en el modo 0.
+
+## 30-nov: medida C con las diez parejas y con pseudo-datos independientes (d01c)
+
+Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viernes 27-nov (tarde); se dejan como están.
+
+- `pair_v104d01.root` rehecho en FNAL (27-nov, 40,8 MB, sin `Auth failed`) y traído: ya están las diez parejas.
+- `measC_compare` (v1_00-v1_05 d01c, las seis parejas, sin excluir v1_04; log `measC_compare_v100to105d01c.log`; 183.060
+  eventos impares, x 2,395 a datos): BDT solo mu 2.134 en datos (1.142 correctos); BDT + K al inicio 1.427 (659, 46 %);
+  parejas de la tesis 4.076 (616, 15 %). Unión de parejas correctas: C 423 en MC = 1.013 en datos (3,6 % de C). Igual que
+  con cinco bloques (27-nov).
+- `measC_fm` (v1_06-v1_09, `oddOnly = 0`, independientes del BDT; `measC_fm_v106to109d01c.log`): opción 2 con fmc a < 5 cm,
+  chi2 K < chi2 p: 1.123 parejas en datos, 632 correctas (56 %); con dE/dx > 5, 936 y 620 (66 %). fmk a < 3 cm + chi2 +
+  dE/dx: 772, 565 (73 %). Opción 1 (BDT más suelto) no gana: a 0,10, 1.769 con 712 correctas (40 %).
+- `measC_mock` con `pdFile`/`weights2`/`cut2` (como `measB_mock`; MC = v1_00-v1_05 enteros con el BDT en dos mitades,
+  PD = v1_06-v1_09; `measC_mock_kfold_d01c.log`): 940 parejas en el MC (54 % correctas), 895 en PD (58 %).
+  sigma true (> 20 grados) 21,5 mb (MC), 20,9 (PD); reco 178,6 y 196,8 mb; **c = 0,12**; medida 23,7 +- 1,3 mb, cierre
+  +13,6 %. A 10 grados c = 0,68, +7,2 %; a 30 grados c = 0,06, +45 %. Versión antigua (v1_06-v1_09 par/impar,
+  `measC_mock_v106to109d01c.log`): c(20) = 0,11, cierre +9 %.
+- **Problema: el observable reconstruido no mide la dispersión.** El 40 % de las parejas *correctas* tiene un ángulo reco
+  > 20 grados (201 de 508), cuando la fracción true es ~2 % (21,5 mb x n_Ar x ~42 cm). La "medida" es casi toda corrección
+  (c = 0,12) y el cierre empeora con theta. Hay que estudiar el ángulo reco frente al true en las parejas correctas
+  (angmax y prevangle por separado, rrMin, longitud mínima a cada lado del codo) antes de seguir. Además, la truth de la
+  macro solo cuenta pasos de la trayectoria de la K madre (sin quasi-elásticos ni trozos siguientes): con la d01d
+  (`TrueKChain`) pasar a la definición decidida (elástica + quasi-elástica a lo largo de toda la K).

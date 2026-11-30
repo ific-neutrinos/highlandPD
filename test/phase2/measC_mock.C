@@ -15,8 +15,15 @@
 // Papeles: con oddOnly, MC = entrada%4 == 1 y PD = entrada%4 == 3; sin él (bloques independientes del entrenamiento del
 // BDT), MC = entrada par y PD = impar. También se imprime la estadística esperada a la de los datos de 6 GeV.
 //
+// pdFile (30-nov, como measB_mock): pseudo-datos de otro fichero (v1_06-v1_09): MC = todas las entradas de xs, PD = todas
+// las de pdFile (oddOnly no se usa). weights2/cut2: BDT en dos mitades cruzadas (gemelo entrenado con la mitad impar,
+// opt_bdt_final_h1, umbral 0,20): entradas pares con el gemelo, impares con el final; la misma regla en MC y PD.
+//
 //   root -l -b -q 'test/phase2/measC_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 1)'
+//   root -l -b -q 'test/phase2/measC_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 0,
+//       0.19, 205, 240, 5, 5, 2, 438420, "xs_v106to109d01c.root", "opt_bdt_final_h1/dataset/weights/bdt0_BDT.weights.xml", 0.20)'
 #include "TFile.h"
+#include "TString.h"
 #include "TTree.h"
 #include "TMVA/Reader.h"
 #include <algorithm>
@@ -27,67 +34,86 @@
 #include <vector>
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
-               double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420){
+               double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
-  TFile fx(xs); TTree* t = (TTree*)fx.Get("ana"); TTree* tru = (TTree*)fx.Get("truth");
-  if(!t->GetBranch("cand_fmc_angmax") || !tru->GetBranch("truek_n20")){ printf("ERROR: faltan las variables de d6a3539 (forced mother, dispersiones)\n"); return 1; }
+  const bool ext = pdFile[0], kfold = weights2[0];
+  if(kfold && !ext){ printf("ERROR: el BDT en dos mitades necesita pdFile\n"); return 1; }
+  TFile fx(xs); TFile* fpd = ext ? new TFile(pdFile) : nullptr;
+  struct Src { TTree* t; TTree* tru; int fixedRole; };   // fixedRole -1: papel por entrada (roleOf)
+  std::vector<Src> srcs;
+  if(ext){ srcs.push_back({(TTree*)fx.Get("ana"), (TTree*)fx.Get("truth"), 0}); srcs.push_back({(TTree*)fpd->Get("ana"), (TTree*)fpd->Get("truth"), 1}); }
+  else srcs.push_back({(TTree*)fx.Get("ana"), (TTree*)fx.Get("truth"), -1});
+  for(auto& s : srcs)if(!s.t->GetBranch("cand_fmc_angmax") || !s.tru->GetBranch("truek_n20")){ printf("ERROR: faltan las variables de d6a3539 (forced mother, dispersiones)\n"); return 1; }
   auto roleOf = [&](Long64_t e){ return oddOnly ? (e % 4 == 1 ? 0 : e % 4 == 3 ? 1 : -1) : int(e % 2); };
-  // ---- truth: K madre de los signal muons (todas las capas): longitud y dispersiones; papel por evento
-  using Key = std::tuple<int, int, int>;
-  std::map<Key, int> role;
-  { Int_t run, sub, evt; t->SetBranchStatus("*", 0); for(const char* b : {"run", "subrun", "evt"})t->SetBranchStatus(b, 1);
-    t->SetBranchAddress("run", &run); t->SetBranchAddress("subrun", &sub); t->SetBranchAddress("evt", &evt);
-    for(Long64_t e = 0; e < t->GetEntries(); e++){ t->GetEntry(e); role[Key{run, sub, evt}] = roleOf(e); } }
-  double tL[2] = {0}, tN[2][3] = {{0}}, tK[2] = {0};   // [papel]: suma de longitudes, K con paso > theta, K
-  { Int_t run, sub, evt, kor, n10, n20, n30, ntrj; Float_t len;
-    tru->SetBranchStatus("*", 0);
-    for(const char* b : {"run", "subrun", "evt", "truemu_korigin", "truek_length", "truek_n10", "truek_n20", "truek_n30", "truek_ntrj"})tru->SetBranchStatus(b, 1);
-    tru->SetBranchAddress("run", &run); tru->SetBranchAddress("subrun", &sub); tru->SetBranchAddress("evt", &evt); tru->SetBranchAddress("truemu_korigin", &kor);
-    tru->SetBranchAddress("truek_length", &len); tru->SetBranchAddress("truek_n10", &n10); tru->SetBranchAddress("truek_n20", &n20); tru->SetBranchAddress("truek_n30", &n30);
-    tru->SetBranchAddress("truek_ntrj", &ntrj);
-    for(Long64_t e = 0; e < tru->GetEntries(); e++){
-      tru->GetEntry(e); auto it = role.find(Key{run, sub, evt}); if(it == role.end() || it->second < 0)continue;
-      if(kor < 0 || len <= 0 || ntrj < 2)continue;
-      const int r = it->second; tK[r]++; tL[r] += len; const int n[3] = {n10, n20, n30};
-      for(int i = 0; i < 3; i++)if(n[i] > 0)tN[r][i]++;
-    } }
-  // ---- reco: parejas
-  const int N = 1000;
-  Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N];
-  Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
-  Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N];
-  t->SetBranchStatus("*", 0);
-  auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
-  I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
-  I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
-  I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
-  I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
-  I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
-  I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
-  TMVA::Reader rd("!Color:Silent"); float buf[10];
+  TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
   const char* vs[10] = {"as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10", "intpeak"};
   for(int i = 0; i < 10; i++)rd.AddVariable(vs[i], &buf[i]);
   rd.BookMVA("BDT", weights);
+  if(kfold){ for(int i = 0; i < 10; i++)rd2.AddVariable(vs[i], &buf[i]); rd2.BookMVA("BDT", weights2); }
+  double tL[2] = {0}, tN[2][3] = {{0}}, tK[2] = {0};   // [papel]: suma de longitudes, K con paso > theta, K
   double rN[2] = {0}, rOK[2] = {0}, rL[2] = {0}, rS[2][3] = {{0}}, rSok[2][3] = {{0}}, nEv[2] = {0};
-  for(Long64_t e = 0; e < t->GetEntries(); e++){
-    const int r = roleOf(e); if(r < 0)continue;
-    t->GetEntry(e); nEv[r]++;
-    for(int j = 0; j < nc; j++){
-      if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < pMin || pr[j] > pMax)continue;
-      buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
-      buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
-      if(rd.EvaluateMVA("BDT") <= cut)continue;
-      if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
-      const bool ok = sig[j] == 1 && fTK[j] == 1;
-      rN[r]++; if(ok)rOK[r]++; rL[r] += fL[j];
-      const double ang = std::max(fAngRR[j] > rrMin ? fAng[j] : -1.f, (fPD[j] >= 0 && fPD[j] < 3) ? fPA[j] : -1.f);
-      for(int i = 0; i < 3; i++)if(ang > kTh[i]){ rS[r][i]++; if(ok)rSok[r][i]++; }
+  using Key = std::tuple<int, int, int>;
+  const int N = 1000;
+  for(auto& s : srcs){
+    TTree* t = s.t; TTree* tru = s.tru;
+    if(t->GetMaximum("ncand") > N){ printf("ERROR: ncand > %d\n", N); return 1; }
+    auto roleE = [&](Long64_t e){ return s.fixedRole >= 0 ? s.fixedRole : roleOf(e); };
+    // ---- truth: K madre de los signal muons (todas las capas): longitud y dispersiones; papel por evento
+    std::map<Key, int> role;
+    { Int_t run, sub, evt; t->SetBranchStatus("*", 0); for(const char* b : {"run", "subrun", "evt"})t->SetBranchStatus(b, 1);
+      t->SetBranchAddress("run", &run); t->SetBranchAddress("subrun", &sub); t->SetBranchAddress("evt", &evt);
+      for(Long64_t e = 0; e < t->GetEntries(); e++){ t->GetEntry(e); role[Key{run, sub, evt}] = roleE(e); }
+      t->ResetBranchAddresses(); }
+    { Int_t run, sub, evt, kor, n10, n20, n30, ntrj; Float_t len;
+      tru->SetBranchStatus("*", 0);
+      for(const char* b : {"run", "subrun", "evt", "truemu_korigin", "truek_length", "truek_n10", "truek_n20", "truek_n30", "truek_ntrj"})tru->SetBranchStatus(b, 1);
+      tru->SetBranchAddress("run", &run); tru->SetBranchAddress("subrun", &sub); tru->SetBranchAddress("evt", &evt); tru->SetBranchAddress("truemu_korigin", &kor);
+      tru->SetBranchAddress("truek_length", &len); tru->SetBranchAddress("truek_n10", &n10); tru->SetBranchAddress("truek_n20", &n20); tru->SetBranchAddress("truek_n30", &n30);
+      tru->SetBranchAddress("truek_ntrj", &ntrj);
+      for(Long64_t e = 0; e < tru->GetEntries(); e++){
+        tru->GetEntry(e); auto it = role.find(Key{run, sub, evt}); if(it == role.end() || it->second < 0)continue;
+        if(kor < 0 || len <= 0 || ntrj < 2)continue;
+        const int r = it->second; tK[r]++; tL[r] += len; const int n[3] = {n10, n20, n30};
+        for(int i = 0; i < 3; i++)if(n[i] > 0)tN[r][i]++;
+      }
+      tru->ResetBranchAddresses(); }
+    // ---- reco: parejas
+    Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N];
+    Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
+    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N];
+    t->SetBranchStatus("*", 0);
+    auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
+    I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
+    I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
+    I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
+    I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
+    I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
+    I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
+    for(Long64_t e = 0; e < t->GetEntries(); e++){
+      const int r = roleE(e); if(r < 0)continue;
+      t->GetEntry(e); nEv[r]++;
+      const bool useTwin = kfold && e % 2 == 0;
+      for(int j = 0; j < nc; j++){
+        if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < pMin || pr[j] > pMax)continue;
+        buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
+        buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
+        if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
+        if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
+        const bool ok = sig[j] == 1 && fTK[j] == 1;
+        rN[r]++; if(ok)rOK[r]++; rL[r] += fL[j];
+        const double ang = std::max(fAngRR[j] > rrMin ? fAng[j] : -1.f, (fPD[j] >= 0 && fPD[j] < 3) ? fPA[j] : -1.f);
+        for(int i = 0; i < 3; i++)if(ang > kTh[i]){ rS[r][i]++; if(ok)rSok[r][i]++; }
+      }
     }
+    t->ResetBranchAddresses();
   }
   const char* rn[2] = {"MC", "PD"};
-  printf("Medida C simulada (%s): parejas = BDT > %.2f, p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p, L > %.0f cm\n",
-         oddOnly ? "MC = entrada%4 == 1, PD = entrada%4 == 3" : "MC = par, PD = impar", cut, pMin, pMax, dMax, lMin);
+  if(ext)printf("Medida C simulada: MC = todo %s, PD = todo %s%s\n", xs, pdFile, kfold ? " (BDT en dos mitades: pares con el gemelo)" : "");
+  else printf("Medida C simulada (%s)\n", oddOnly ? "MC = entrada%4 == 1, PD = entrada%4 == 3" : "MC = par, PD = impar");
+  printf("  parejas = BDT > %.2f%s, p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p, L > %.0f cm\n",
+         cut, kfold ? Form(" (gemelo > %.2f)", cut2) : "", pMin, pMax, dMax, lMin);
   for(int r = 0; r < 2; r++)printf("  %s: %.0f eventos; truth: %.0f K madre, suma L %.0f cm | reco: %.0f parejas (%.0f correctas, %.0f %%), suma L %.0f cm\n",
                                    rn[r], nEv[r], tK[r], tL[r], rN[r], rOK[r], 100*rOK[r]/std::max(1., rN[r]), rL[r]);
   printf("  theta | sigma true MC, PD (mb)        | reco MC, PD: K dispersadas (correctas) y sigma_reco (mb) | c = true/reco (MC) | sigma medida PD (mb) | cierre | parejas dispersadas en datos\n");
