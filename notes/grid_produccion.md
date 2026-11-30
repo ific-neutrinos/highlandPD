@@ -129,5 +129,10 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
 - **Datos de 2018 (tesis del usuario, tabla 3.2, disparos en miles):** 3 GeV pi-like 284,1, p 107,5, e 113,2, K 15,6; 6 GeV
   pi 394,5, p 70,1, e 197,0, K 27,9; 7 GeV pi 299,0, p 58,4, e 112,9, K 28,2 (también 0,3-2 GeV). B a 7 GeV: error por pi+ ~9 %
   (6 GeV ~8 %), 6+7 combinados ~6 %; haz K a 7 GeV con la misma estadística que a 6. B a 3 GeV: señal ~0,45 x la de 6 GeV,
-  ~12 %. **Pendiente:** la tabla da ~690 k disparos a 6 GeV frente a los 438.420 supuestos en la nota (¿calidad de datos?):
-  aclarar el origen del 438.420.
+  ~12 %. **Pendiente:** la tabla da ~690 k disparos a 6 GeV frente a los 438.420 supuestos en la nota. **Origen del 438.420
+  (rastreado el 30-nov):** una suposición de las notas del 23-26 nov, "datos ~ seis bloques como v1_00" = 6 x 73.070 (de ahí
+  k = 1,196 = 438.420 / 366.460); nunca se midió. Idea del usuario: no todos los disparos de la BI sirven (vacíos, calidad del
+  haz). Matiz: cada evento de MC es un disparo, así que vacíos, sin beam slice y calidad del haz ya están en el MC; para
+  proyectar hay que contar los disparos de datos igual (eventos con disparo de haz en los ficheros reco) y restar solo las
+  pérdidas exclusivas de datos (runs malos, HV inestable, BI ausente o incoherente). Cerrarlo contando en los minitrees de
+  datos (fracción que pasa cada paso en datos y MC). Hasta entonces la nota sigue con 438.420.

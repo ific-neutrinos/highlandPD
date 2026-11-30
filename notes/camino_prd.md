@@ -36,7 +36,7 @@ montado y sin números.
 ## 4. Datos de 6 GeV
 
 - Producir los minitrees de datos (prestage, workflows, validación; la prueba de noviembre fue el run 5770, 100 ficheros).
-- Definir la muestra: runs, calidad, trigger de haz, número de disparos (ahora se supone 438.420).
+- Definir la muestra: runs, calidad, trigger de haz, número de disparos (ahora se supone 438.420 = 6 x v1_00, sin medir; la tabla 3.2 de la tesis del usuario da ~690 k disparos con BI a 6 GeV; ver `grid_produccion.md`).
 - PID del BI a 6 GeV (Cherenkov): eficiencia y pureza de e/mu/pi, K, p. Cortes de calidad del haz con los parámetros
   de datos.
 - Calibración de las entradas del BDT: `as_mean5` y `ar_charge10` son carga cruda (ADC x tick); asegurar la misma escala
