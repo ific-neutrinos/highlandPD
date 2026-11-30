@@ -6,11 +6,15 @@
 // KaonProductionModels: BERT, FTFP_BERT = nominal, FTFP, INCL de 10.6 y los mismos de 11.2): se dibujan como trazos.
 //
 //   root -l -b -q 'test/phase2/measB_result.C+("measB_results.txt", "figs/measB_result")'
+// models (30-nov): índices de los modelos que se dibujan, separados por comas (p. ej. "0,5"); vacío: todos.
 #include "TCanvas.h"
 #include "TGraphErrors.h"
 #include "TH1F.h"
 #include "TLegend.h"
 #include "TLine.h"
+#include "TObjArray.h"
+#include "TObjString.h"
+#include "TString.h"
 #include <fstream>
 #include <sstream>
 #include "TStyle.h"
@@ -20,7 +24,7 @@
 #include <string>
 #include <vector>
 
-int measB_result(const char* resFile, const char* out){
+int measB_result(const char* resFile, const char* out, const char* models = ""){
   gStyle->SetOptStat(0);
   struct P { double p, m, e, t, mc; std::vector<double> mod; };
   std::map<std::string, std::vector<P>> d;
@@ -51,8 +55,10 @@ int measB_result(const char* resFile, const char* out){
     lg->AddEntry(gm, "measurement (pseudo-data, stat.)", "lep"); lg->AddEntry(gt, "truth of the pseudo-data", "p"); lg->AddEntry(gmc, "simulation (QGSP_BERT, nominal)", "p");
     // modelos: trazo horizontal en cada momento (el nominal, FTFP_BERT 10.6, ya es el punto azul: no se repite)
     bool any = false; for(auto& q : v)if(!q.mod.empty())any = true;
-    if(any){ lg->SetY1(0.55); lg->SetNColumns(2); lg->SetTextSize(0.028);
-      for(int m = 0; m < 8; m++){ if(m == 1)continue; TLine* l0 = nullptr;
+    if(any){ lg->SetY1(0.58); lg->SetX2(0.88); lg->SetTextSize(0.03);
+      std::vector<bool> draw(8, models[0] == 0);
+      if(models[0]){ TString ms(models); TObjArray* tk = ms.Tokenize(","); for(int k = 0; k < tk->GetEntries(); k++){ const int m = ((TObjString*)tk->At(k))->GetString().Atoi(); if(m >= 0 && m < 8)draw[m] = true; } }
+      for(int m = 0; m < 8; m++){ if(m == 1 || !draw[m])continue; TLine* l0 = nullptr;
         for(auto& q : v){ if((int)q.mod.size() <= m)continue;
           TLine* l = new TLine(q.p - 0.3, q.mod[m], q.p + 0.3, q.mod[m]); l->SetLineColor(mCol[m]); l->SetLineStyle(mSty[m]); l->SetLineWidth(2); l->Draw(); if(!l0)l0 = l; }
         if(l0)lg->AddEntry(l0, mName[m], "l"); } }

@@ -162,3 +162,22 @@ curvas de B por pi+ con FTF 10.6 (-19 % del 28-nov) incluyen este efecto.
    datos: sí, a revisar con datos.
 5. Haz de protones: no se publica a 6 GeV; se decide después de ver 7 GeV.
 6. Cuándo producir 3 y 7 GeV: sin decidir.
+
+## Qué modelos se usan (30-nov, búsqueda en la web; a confirmar en el código de Geant4 y LArSoft)
+
+- **LArSoft/DUNE:** larg4 usa por defecto QGSP_BERT (charla de 2020, Yang y Wenzel). La simulación de Prod4a es Geant4 10.6.p01.
+  LArSoft pasó a **Geant4 11.2.p02 en producción con v10_20_00 (11-feb-2026)**, y hay versiones de prueba con 11.4. MicroBooNE,
+  NOvA y ProtoDUNE-SP usan Geant4Reweight (pi, p) para las incertidumbres hadrónicas.
+- **Transiciones:** desde Geant4 10.6, cascada (BERT) -> cuerdas (FTF) entre 3 y 6 GeV para pi, K y nucleones (antes 3-12 GeV en
+  FTFP_BERT; QGSP_BERT de antes: Bertini hasta 9,9 GeV). Las listas con INCL++ no cambiaron: QGSP_INCLXX usa INCL por debajo de
+  ~3 GeV y Bertini entre 3 y 15 GeV. Por defecto en Geant4 desde la 10.0: FTFP_BERT.
+- **Validación:** a pocos GeV Bertini describe mejor que FTF los datos de HARP/NA61 de piones; hay muy poca validación entre 3 y
+  100 GeV/c y casi ninguna de K+ (lo que hace valiosa la medida).
+- **Correspondencia con nuestras variaciones a 6 GeV:** BERT puro ~ QGSP_BERT de Geant4 <= 10.5 (Bertini hasta ~10 GeV; a
+  confirmar si es exactamente así) y ~ QGSP_INCLXX (Bertini por encima de 3 GeV); FTFP_BERT 11.2 = la lista de LArSoft desde 2026;
+  nominal = Prod4a (10.6). INCL puro y FTF puro a 6 GeV no los usa ninguna lista: fuera.
+- **Propuesta (a decidir por el usuario):** tres predicciones: QGSP_BERT 10.6 (nominal, Prod4a), FTFP_BERT 11.2 (LArSoft actual) y
+  Bertini (listas <= 10.5 y QGSP_INCLXX). Medida de B con los 10 bloques de la d01d (`measB_mock_d01d_10bloques.log`, k-fold por
+  clave): pi+ 0,0701 +- 9,8 % frente a 0,0721 (-0,3 sigma); predicciones Bertini +13,7 %, FTFP_BERT 11.2 -20,0 %. Separación con
+  ~10 % de error: Bertini frente a 11.2, ~3,4 sigma; cada uno frente al nominal, ~1,4 y ~2 sigma (solo estadística). Haz K+:
+  insensible a la producción (mide transporte). Figura: `measB_result.C` con `models = "0,5"`.
