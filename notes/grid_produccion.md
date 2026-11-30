@@ -111,3 +111,15 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
 - Medir la dirección del eje del haz en datos y MC, y fijar los puntos de entrada para momentos distintos de 6 GeV.
 - Los análisis de highlandPD aún no usan la información nueva.
 
+
+## 3 y 7 GeV (30-nov, decisión del usuario: prestage para B a otras energías)
+
+- Definiciones (del usuario): `PDSPProd4a_MC_7GeV_reco1_sce_datadriven_v1`, `PDSPProd4a_MC_3GeV_reco1_sce_datadriven_v1_00`,
+  `_v1_01`, `_v1_02` (ojo: sin `gen_datadriven`, a diferencia de 6 GeV). Listas: `lists/filelist_mc_7GeV_v1.txt`,
+  `filelist_mc_3GeV_v1_0X.txt` (make_filelist con N = 1000000: toda la definición). Prestage de uno en uno (7 GeV primero).
+- Motivación (tablas de `tools/g4models`, K+ por interacción de pi+ en Ar frente al nominal): a 7 GeV la separación entre
+  modelos es la misma que a 6 (Bertini +20 %, FTF 11.2 ~-33 % extrapolado; el nominal 10.6 ya es FTF puro por encima de 6 GeV):
+  aporta una medida independiente y la tendencia. A 3 GeV todos coinciden dentro del 3 % (todo Bertini): punto de control de
+  lo común (transporte, eficiencia, detector).
+- Antes de la producción: revisar `BeamVolume*` del módulo y los cortes de calidad del haz del análisis (ajustados a 6 GeV);
+  tabla de la 11.2 a 7 GeV con `tools/g4models/run_fnal.sh`.
