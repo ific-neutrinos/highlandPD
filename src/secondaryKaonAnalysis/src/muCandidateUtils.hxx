@@ -306,6 +306,11 @@ namespace muCandUtils {
   // K en una dispersión grande), su distancia, el ángulo entre los dos trozos, su longitud y si es la misma K true
   struct KMother { Float_t dist = -1, length = -1, chi2K = -1, chi2P = -1, chi2Mu = -1, dEdx = -1; Int_t isTrack = -1, isParent = 0, nHits = -1, tTrueK = -1, tPDG = 0;
                    Float_t angMax = -1, angMaxRR = -1, prevDist = -1, prevAngle = -1, prevLength = -1; Int_t prevTrueSame = -1;
+                   // 30-nov (medida C: separar el vértice de producción de la K de un quasi-elástico): truth del trozo
+                   // anterior (PDG; si es la K madre de la K, el paso K+ -> K+), chi2 de K y dE/dx del trozo anterior en el
+                   // extremo de la unión, y actividad en el extremo lejano: partículas (trazas o con traza forzada, ni la K
+                   // ni el mu) con un extremo a < 5 y < 10 cm, y sus hits de calorimetría (plano 2) a < 10 cm
+                   Int_t prevTruePDG = 0, prevTrueIsMother = -1, farN5 = -1, farN10 = -1, farHits10 = -1; Float_t prevChi2K = -1, prevdEdx = -1;
                    // extremo lejano (el inicio de la K) y sus distancias a la traza del primario de la beam slice y al vértice
                    // (27-nov, medida A: una K de la primera interacción empieza donde acaba el haz); -1 sin beam slice
                    Float_t farX = -999, farY = -999, farZ = -999, farBeam = -1, farVtx = -1; };
@@ -384,13 +389,34 @@ namespace muCandUtils {
           const double d0 = (V(ra) - farP).Mag(), d1 = (V(rbp) - farP).Mag();
           if(std::min(d0, d1) < best){ best = std::min(d0, d1); rb = r; rFar = d0 < d1 ? V(rbp) : V(ra); }
         }
+        // actividad en el extremo lejano
+        f.farN5 = f.farN10 = f.farHits10 = 0;
+        for(const AnaParticlePD* r : parts){
+          if(r == q || r == self)continue;
+          const bool rTrk = r->Type == AnaParticlePD::kTrack;
+          const AnaForcedTrackPD* rf = (!rTrk && !r->ForcedTrack.empty()) ? &r->ForcedTrack[0] : nullptr;
+          const Float_t* ra = rTrk ? r->PositionStart : (rf ? rf->PositionStart : r->PositionStart);
+          const Float_t* rbp = rTrk ? r->PositionEnd : (rf ? rf->PositionEnd : r->PositionEnd);
+          if(!Valid(ra) || !Valid(rbp))continue;
+          const double dd = std::min((V(ra) - farP).Mag(), (V(rbp) - farP).Mag());
+          if(dd < 5)f.farN5++;
+          if(dd < 10){ f.farN10++; f.farHits10 += CaloHits(r).size(); }
+        }
         if(rb){
           f.prevDist = best; f.prevLength = rb->Type == AnaParticlePD::kTrack ? rb->Length : rb->ForcedTrack[0].Length;
+          { const bool rTrk = rb->Type == AnaParticlePD::kTrack;
+            const Float_t* ra = rTrk ? rb->PositionStart : rb->ForcedTrack[0].PositionStart;
+            const Float_t* rbp = rTrk ? rb->PositionEnd : rb->ForcedTrack[0].PositionEnd;
+            const bool joinAtB = (V(rbp) - farP).Mag() <= (V(ra) - farP).Mag();   // extremo del trozo anterior en la unión
+            f.prevChi2K = Chi2Trimmed(rb, 321, joinAtB, 0);
+            double dA, dB; int nA, nB; EndsdEdx(rb, dA, dB, nA, nB); f.prevdEdx = joinAtB ? dB : dA; }
           const TVector3 din = farP - rFar, dout = stopP - farP;
           if(din.Mag() > 0 && dout.Mag() > 0)f.prevAngle = din.Angle(dout)*180./M_PI;
           const AnaTrueParticleB* rt = static_cast<const AnaTrueParticleB*>(rb->TrueObject);
           const AnaTrueParticleB* qt0 = static_cast<const AnaTrueParticleB*>(q->TrueObject);
           f.prevTrueSame = (rt && qt0) ? (rt->ID == qt0->ID) : -1;
+          f.prevTruePDG = rt ? rt->PDG : 0;
+          f.prevTrueIsMother = (rt && qt0) ? (rt->ID == qt0->ParentID && rt->PDG == qt0->PDG) : -1;
         } }
       const AnaTrueParticleB* qt = static_cast<const AnaTrueParticleB*>(q->TrueObject);
       f.tPDG = qt ? qt->PDG : 0; f.tTrueK = (!qt || !selfTrue) ? -1 : (qt->ID == selfTrue->ParentID ? 1 : 0);

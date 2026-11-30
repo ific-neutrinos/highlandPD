@@ -304,3 +304,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   cadena, 404 (58 %) vértice; quasi-elástico > 20 en el 32,1 % de las K, elástica > 20 en el 2,1 %.
   `measC_mock` en v1_06 (par/impar, `measC_mock_v106d01d.log`): sigma true (> 20) 127 / 125 mb, c = 0,62, medida 145,9 +- 18,8
   mb, cierre +17 % (0,9 sigma); en v1_09, c = 0,73 y -10 %: c fluctúa ~15 % entre bloques con ~120 parejas por mitad.
+- **Variables para clasificar la unión del extremo lejano de la K (30-nov, para la d01e):** `cand_fmc_prevtruepdg`,
+  `cand_fmc_prevtrueismother` (truth: el trozo anterior es la K madre, paso K+ -> K+), `cand_fmc_prevchi2k`,
+  `cand_fmc_prevdedx` (trozo anterior en el extremo de la unión), `cand_fmc_farn5`, `cand_fmc_farn10`, `cand_fmc_farhits10`
+  (actividad: partículas con un extremo a < 5/10 cm del extremo lejano y sus hits). Planteamiento del usuario: toda K que
+  se para vale para la parte elástica (su recorrido); si al inicio hay un trozo unido a > 20 grados, se mira si es fiesta
+  hadrónica (vértice de producción: varias partículas, traza que llega de alta energía y atraviesa, cerca de la traza del
+  haz: `farbeam`, `farvtx`) o un quasi-elástico de verdad (trozo anterior tipo K que acaba en la unión, poca actividad), y
+  solo en el segundo caso la unión cuenta como quasi-elástico. La K no se descarta en ningún caso. Probado en local:
+  selección idéntica; tiempo 308 s frente a 211 s en 61 ficheros (a vigilar en FNAL).

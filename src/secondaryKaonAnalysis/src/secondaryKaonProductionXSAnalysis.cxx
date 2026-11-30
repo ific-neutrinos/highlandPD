@@ -395,6 +395,13 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_fmk_prevtruesame, "forced mother de menor chi2 de K: truth: el trozo anterior es la misma partícula true (1), no (0), sin truth (-1)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_farbeam, "forced mother más cercana: distancia del extremo lejano (inicio de la K) a la traza del primario de la beam slice (cm; -1 sin beam slice)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_farvtx, "forced mother más cercana: distancia del extremo lejano al vértice (final del primario; cm, -1 sin vértice)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_prevtruepdg, "forced mother más cercana: truth: PDG del trozo anterior (0 sin trozo o sin truth)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_prevtrueismother, "forced mother más cercana: truth: el trozo anterior es la K madre de la K (paso K+ -> K+: 1), no (0), sin truth (-1)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_prevchi2k, "forced mother más cercana: chi2 de K del trozo anterior con la parada en la unión (-1 sin trozo)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_prevdedx, "forced mother más cercana: dE/dx del trozo anterior en el extremo de la unión (MeV/cm; -1 sin trozo)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farn5, "forced mother más cercana: partículas (ni la K ni el mu) con un extremo a < 5 cm del extremo lejano de la K", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farn10, "forced mother más cercana: partículas con un extremo a < 10 cm del extremo lejano de la K", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farhits10, "forced mother más cercana: hits de calorimetría (plano 2) de esas partículas a < 10 cm", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_farz, "forced mother más cercana: z del extremo lejano (cm, sin SCE)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_farbeam, "forced mother de menor chi2 de K: distancia del extremo lejano (inicio de la K) a la traza del primario de la beam slice (cm; -1 sin beam slice)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_farvtx, "forced mother de menor chi2 de K: distancia del extremo lejano al vértice (final del primario; cm, -1 sin vértice)", ncand, N);
@@ -728,6 +735,13 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_fmk_prevtruesame, c.fmk.prevTrueSame);
     output().FillVectorVar(cand_fmc_farbeam, c.fmc.farBeam);
     output().FillVectorVar(cand_fmc_farvtx, c.fmc.farVtx);
+    output().FillVectorVar(cand_fmc_prevtruepdg, c.fmc.prevTruePDG);
+    output().FillVectorVar(cand_fmc_prevtrueismother, c.fmc.prevTrueIsMother);
+    output().FillVectorVar(cand_fmc_prevchi2k, c.fmc.prevChi2K);
+    output().FillVectorVar(cand_fmc_prevdedx, c.fmc.prevdEdx);
+    output().FillVectorVar(cand_fmc_farn5, c.fmc.farN5);
+    output().FillVectorVar(cand_fmc_farn10, c.fmc.farN10);
+    output().FillVectorVar(cand_fmc_farhits10, c.fmc.farHits10);
     output().FillVectorVar(cand_fmc_farz, c.fmc.farZ);
     output().FillVectorVar(cand_fmk_farbeam, c.fmk.farBeam);
     output().FillVectorVar(cand_fmk_farvtx, c.fmk.farVtx);
