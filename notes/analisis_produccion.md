@@ -260,3 +260,9 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   (<1 %)**. Para que el método funcione: codo con posición libre (ajuste de dos rectas por K o segmentos deslizantes) en
   vez de bordes fijos, 3D con dos vistas, limpieza de hits (deltas, otras partículas, multiplicidad) y entender la cola
   con los mu; después, toys de sensibilidad.
+- **Corrección (30-nov, pregunta del usuario):** C está definida por encima de 20 grados (decisión del 27-nov; 30 variante). Los
+  ~146 mb "por encima de 10 grados" de la verdad por pasos de trayectoria están contaminados por la dispersión múltiple entre
+  puntos (2-6 grados cada ~2 cm): no son una sección eficaz elástica, y la "señal de 0,9 % por segmento" que salía de ahí
+  no vale. Bajar el umbral sería una propuesta y necesitaría una verdad por proceso de Geant4. Por encima de 20 grados las
+  dispersiones parten la traza: el método de los hits tiene que trabajar también a través de la unión de dos trozos.
+  Nota técnica corregida (`e973f5c`).
