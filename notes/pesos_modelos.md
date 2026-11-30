@@ -181,3 +181,21 @@ curvas de B por pi+ con FTF 10.6 (-19 % del 28-nov) incluyen este efecto.
   clave): pi+ 0,0701 +- 9,8 % frente a 0,0721 (-0,3 sigma); predicciones Bertini +13,7 %, FTFP_BERT 11.2 -20,0 %. Separación con
   ~10 % de error: Bertini frente a 11.2, ~3,4 sigma; cada uno frente al nominal, ~1,4 y ~2 sigma (solo estadística). Haz K+:
   insensible a la producción (mide transporte). Figura: `measB_result.C` con `models = "0,5"`.
+
+## Transporte de K+ y su relación con la producción (30-nov, comprobado en el código de Geant4 10.6.p01 de cvmfs)
+
+- Cada proceso hadrónico = sección eficaz + modelo de estado final, independientes. K+ en 10.6 (QGSP_BERT y FTFP_BERT igual):
+  inelástico: sección eficaz Glauber-Gribov (`G4ComponentGGHadronNucleusXsc`, `G4BertiniKaonBuilder`); estado final Bertini
+  < 3 GeV, transición a FTF en 3-6 GeV (`G4HadronicParameters`: 3 y 6 GeV), FTF arriba. Elástico: sección eficaz Glauber-Gribov
+  elástica; estado final tipo Gheisha (`lhep0`, `G4HadronElasticPhysics.cc`: "kept Gheisha elastic as final-state model").
+- Producción (pi/p/n + Ar -> K+) y estado final del inelástico de la K+ los hacen los MISMOS códigos (Bertini, FTF): un cambio
+  real de lista o versión cambia los dos a la vez. Nuestros pesos solo cambian la producción: las curvas son "producción de M
+  con el transporte de la 10.6".
+- B = producción x supervivencia hasta parar en el volumen activo. A baja energía la K+ no se absorbe (extrañeza): inelástico =
+  quasi-elástico (K+ sigue) o intercambio de carga (K0: se pierde). Elástica: dirección (contención, recorrido).
+- **Haz K+:** su "insensibilidad" a la producción es un artefacto (las K del haz llevan peso 1; no hay tablas de K+ como
+  proyectil). La interacción de la K+ de 6 GeV la hace FTF (K+ delantera o no): eso no se varía hoy.
+- Repesado del transporte (propuesto): por K, w = s^n_int exp(-(s-1) n sigma L) con sigma(T) de las tablas de Geant4 a lo largo de
+  la trayectoria true (tenemos trayectoria y proceso por paso); variaciones: escala de sigma_inel, de sigma_el, fracción QE/CEX,
+  estado final a alta energía (haz K). Tamaño: datos de sigma(K+ núcleo) frente a Glauber-Gribov, y la propia medida C.
+  Tablas sigma(T) de K+ en Ar de 10.6 y 11.2 con `tools/g4models`. Pendiente de decisión del usuario.
