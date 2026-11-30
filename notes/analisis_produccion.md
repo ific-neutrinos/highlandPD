@@ -239,3 +239,9 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   parada); con los dos segmentos con >= 3 hits propios, 1,2 %, y quitando los hits de otras partículas 0,8 %. mu: 6,7 %
   (4,0 % limpios). Señal esperada por segmento de 3 cm: n sigma(> 10 grados) dx ~ 0,9 %: comparable a la cola. Falta:
   estadística (correrlo en FNAL sobre ~1.000 minitrees de v1_00), respuesta a los golpes true, origen de la cola.
+- **d01d, 30-nov: pool de dCache caído.** Desde el inicio de la pasada, `Pool unavailable [1010]` (xrootd, scratch) en un 3-5 % de
+  los minitrees de todos los bloques (45-117 errores por trozo a mitad de pasada) y en `segang_v100_1k`: la pasada se los salta
+  sin parar. Consecuencias: (1) la d01d tendrá menos eventos que la d01c y en otro orden relativo: el k-fold por paridad de
+  entrada (`e % 2`) y `opt_flat3` (entry) dejan de valer: un BDT evaluaría eventos con los que se entrenó. (2) Hay que
+  rehacer los ficheros que faltan cuando vuelva el pool (o leer v1_00-v1_05 de persistent). Propuesto: k-fold por clave de
+  evento (run, subrun, evt) con la paridad de la d01c como referencia, que no depende del orden ni de que falten ficheros.
