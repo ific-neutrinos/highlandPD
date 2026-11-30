@@ -192,9 +192,14 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   eventos impares, x 2,395 a datos): BDT solo mu 2.134 en datos (1.142 correctos); BDT + K al inicio 1.427 (659, 46 %);
   parejas de la tesis 4.076 (616, 15 %). Unión de parejas correctas: C 423 en MC = 1.013 en datos (3,6 % de C). Igual que
   con cinco bloques (27-nov).
-- `measC_fm` (v1_06-v1_09, `oddOnly = 0`, independientes del BDT; `measC_fm_v106to109d01c.log`): opción 2 con fmc a < 5 cm,
-  chi2 K < chi2 p: 1.123 parejas en datos, 632 correctas (56 %); con dE/dx > 5, 936 y 620 (66 %). fmk a < 3 cm + chi2 +
-  dE/dx: 772, 565 (73 %). Opción 1 (BDT más suelto) no gana: a 0,10, 1.769 con 712 correctas (40 %).
+- `measC_fm` (v1_06-v1_09, `oddOnly = 0`, independientes del BDT; `measC_fm_v106to109d01c.log`; **proyección corregida el
+  30-nov**: la macro usaba 438.420/366.460 fijo, que con v1_06-v1_09 (339.000) daba un 8 % de menos; ahora datos / eventos
+  usados): opción 2 con fmc a < 5 cm, chi2 K < chi2 p: 1.214 parejas en datos, 683 correctas (56 %); con dE/dx > 5,
+  1.011 y 670 (66 %). fmk a < 3 cm + chi2 + dE/dx: 834, 610 (73 %). Opción 1 (BDT más suelto) no gana: a 0,10, 1.913 con
+  769 correctas (40 %).
+- Nota técnica actualizada (30-nov, technote `git log`): B con v1_06-v1_09 de pseudo-datos, k-fold, fondo modo 2 nominal
+  (`measB_mock_kfold_mode2_d01c.log`: pi+ 0,0693 +- 9,8 % frente a 0,0721, -0,40 sigma; K+ 0,296 +- 14,4 % frente a 0,290,
+  +0,14 sigma), tabla de modos 0-4, beam_reach; C entero rehecho (parejas, forced mother, codo, ángulos con hits).
 - `measC_mock` con `pdFile`/`weights2`/`cut2` (como `measB_mock`; MC = v1_00-v1_05 enteros con el BDT en dos mitades,
   PD = v1_06-v1_09; `measC_mock_kfold_d01c.log`): 940 parejas en el MC (54 % correctas), 895 en PD (58 %).
   sigma true (> 20 grados) 21,5 mb (MC), 20,9 (PD); reco 178,6 y 196,8 mb; **c = 0,12**; medida 23,7 +- 1,3 mb, cierre

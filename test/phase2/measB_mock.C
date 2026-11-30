@@ -213,9 +213,9 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   for(int a = 0; a < 3; a++)for(int b = 0; b < 3; b++)M(b, a) = mat[a][b]/nTr[a];
   TMatrixD Minv(TMatrixD::kInverted, M);
   auto fPi = [&](const double* reco){ TVectorD R(3); double tot = 0; for(int b = 0; b < 3; b++){ R(b) = reco[b]; tot += reco[b]; } const TVectorD T = Minv*R; return tot > 0 ? T(0)/tot : 0.; };
-  printf("Medida B simulada: BDT > %.2f dentro de la beam slice, calidad del haz con SCE, ajuste mu de K + pi de K->pipi + exp(pol2)\n", cut);
+  printf("Medida B simulada: BDT > %.2f dentro de la beam slice, calidad del haz con SCE, ajuste mu de K + pi de K->pipi + fondo: %s\n", cut, kBkgName[gBkgMode]);
   if(kfold)printf("BDT en dos mitades cruzadas: entradas impares con %s (> %.2f), pares con %s (> %.2f); MC = todo %s\n", weights, cut, weights2, cut2, xs);
-  if(ext)printf("MC = entradas impares de %s, pseudo-datos (PD) = todo %s; mu por %s\n", xs, pdFile, hasReach ? "beam_reach" : "hijas del primario");
+  if(ext)printf("MC = %s de %s, pseudo-datos (PD) = todo %s; mu por %s\n", kfold ? "todas las entradas" : "entradas impares", xs, pdFile, hasReach ? "beam_reach" : "hijas del primario");
   else printf("MC = entrada%%4 == 1, pseudo-datos (PD) = entrada%%4 == 3 (v1_00-v1_05; el BDT se entrenó con la mitad par); mu por %s\n", hasReach ? "beam_reach" : "hijas del primario");
   printf("Fracción de pi del grupo (e: CNN EM > %.2f; mu: final empalmado > %.0f cm): MC true %.4f; PD true %.4f, reconstruida sin corregir %.4f, corregida %.4f\n",
          emCut, zMu, nPiTrue[0]/nBeam[0][0], nPiTrue[1]/nBeam[1][0], recoPD[0]/(recoPD[0] + recoPD[1] + recoPD[2]), fPi(recoPD));
@@ -274,7 +274,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       sf->SetMaximum(1.3*std::max(sf->GetMaximum(), d->GetMaximum())); sf->Draw("hist"); tr->Draw("hist same"); d->Draw("E same");
       TLegend* lf = new TLegend(0.50, 0.58, 0.89, 0.88); lf->SetBorderSize(0); lf->SetFillStyle(0);
       lf->AddEntry(d, "pseudo-data", "lep"); lf->AddEntry(fK, Form("fit: kaon muons (%.0f #pm %.0f)", nK, eK), "f"); lf->AddEntry(fP, "fit: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f");
-      lf->AddEntry(fB, "fit: exp(pol2)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
+      lf->AddEntry(fB, gBkgMode == 0 ? "fit: exp(pol2)" : gBkgMode <= 2 ? "fit: other bkg. (sim. shape)" : "fit: other bkg. (smoothed sim.)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
     printf("   ajuste PD: N_K = %.1f +- %.1f (true %.0f: %+.1f %%)%s\n", nK, eK, hK[1][s]->Integral(), 100*(nK/hK[1][s]->Integral() - 1), ok ? "" : " (ajuste no convergió)");
     { const double sc = nBeam[1][s]/nBeam[0][s];
       auto oth = [&](int r){ return hAll[r][s]->Integral() - hK[r][s]->Integral() - hP[r][s]->Integral(); };
