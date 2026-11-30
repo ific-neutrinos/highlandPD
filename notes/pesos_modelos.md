@@ -147,3 +147,18 @@ transición de la 10.6; (c) además, exigir estadística también en la tabla de
 (c) cambian `KaonProductionModels` y obligan a otra pasada (los pesos se calculan en la d01d que corre ahora); las
 curvas de B por pi+ con FTF 10.6 (-19 % del 28-nov) incluyen este efecto.
 - `measB_mock` escribe ya las predicciones por modelo en `resFile` (columnas opcionales) y `measB_result` las dibuja (30-nov).
+
+## Decisiones del usuario (30-nov, tarde)
+
+1. **FTF a baja energía: (b) + (c).** Variaciones como las usaría una physics list: FTF solo por encima de ~3 GeV y el
+   nominal (BERT) por debajo, con la transición de la 10.6; y exigir estadística también en la tabla del modelo antes de
+   usar el bin fino. Va en la d01e (pendiente de implementar en `KaonProductionModels`).
+2. **Modelos: trabajar con los que SE USAN.** Si un modelo da -31 % pero se sabe que no funciona y no se usa, no se
+   incluye. Antes de decidir la lista hay que entender qué modelos (physics lists y versiones) se usan o se consideran en
+   la comunidad (DUNE, ProtoDUNE, otros experimentos de LAr) a nuestras energías, y en base a eso elegir los de la figura y
+   los del sistemático de las correcciones (r, c, formas).
+3. **Tamaño de la variación del transporte: pendiente** (el usuario quiere entenderlo y pensarlo).
+4. Fondo del ajuste de B: modelo 2 (plantilla x N(1 + a u)) nominal y sistemático de forma con las bandas laterales en
+   datos: sí, a revisar con datos.
+5. Haz de protones: no se publica a 6 GeV; se decide después de ver 7 GeV.
+6. Cuándo producir 3 y 7 GeV: sin decidir.
