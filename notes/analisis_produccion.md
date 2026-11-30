@@ -322,3 +322,8 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   locales con los hits (segmentos de 3 cm) del candidato (`cand_hseg_*`, control con los mu) y de la forced mother más
   cercana (`cand_fmc_hseg_*`). (3) y (4) solo con p de rango 150-400 MeV/c. Tiempo de CPU en las mismas condiciones
   (máquina cargada): d01d 288 s, d01e 332 s (+15 %).
+- **k-fold por clave de evento (30-nov, `test/phase2/kfold_keys.h`; `measB_mock` y `measC_mock` con el argumento
+  `kfoldRef`, p. ej. "xs_v100to105d01c.root"):** la mitad de entrenamiento se toma de la paridad de la entrada en la d01c,
+  por (run, subrun, evt). Comprobado con la d01d (`measB_mock_kfoldkeys_d01d.log`; MC v1_00-v1_05 d01d, PD v1_06+v1_08+v1_09
+  d01d): 0 eventos sin clave; pi+ 0,0707 +- 10,4 % frente a 0,0720 (-1,8 %), K+ 0,275 +- 16,7 % frente a 0,289 (-4,9 %).
+  Con la d01d o la d01e hay que pasar siempre `kfoldRef`.

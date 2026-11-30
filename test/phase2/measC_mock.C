@@ -22,6 +22,7 @@
 //   root -l -b -q 'test/phase2/measC_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 1)'
 //   root -l -b -q 'test/phase2/measC_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 0,
 //       0.19, 205, 240, 5, 5, 2, 438420, "xs_v106to109d01c.root", "opt_bdt_final_h1/dataset/weights/bdt0_BDT.weights.xml", 0.20)'
+#include "kfold_keys.h"
 #include "TFile.h"
 #include "TString.h"
 #include "TTree.h"
@@ -35,11 +36,15 @@
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
                double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
-               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20){
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = ""){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   const bool ext = pdFile[0], kfold = weights2[0];
   if(kfold && !ext){ printf("ERROR: el BDT en dos mitades necesita pdFile\n"); return 1; }
+  // kfoldRef (30-nov): mitad de entrenamiento por clave de evento (kfold_keys.h), para la d01d y siguientes
+  const bool useKeys = kfold && kfoldRef[0];
+  const std::map<kfold::Key, int> kHalf = useKeys ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
+  long nNoKey = 0;
   TFile fx(xs); TFile* fpd = ext ? new TFile(pdFile) : nullptr;
   struct Src { TTree* t; TTree* tru; int fixedRole; };   // fixedRole -1: papel por entrada (roleOf)
   std::vector<Src> srcs;
@@ -85,11 +90,12 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
       }
       tru->ResetBranchAddresses(); }
     // ---- reco: parejas
-    Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N];
+    Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N], krun, ksub, kevt;
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
     Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N];
     t->SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
+    I("run", &krun); I("subrun", &ksub); I("evt", &kevt);
     I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
     I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
@@ -99,7 +105,8 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       const int r = roleE(e); if(r < 0)continue;
       t->GetEntry(e); nEv[r]++;
-      const bool useTwin = kfold && e % 2 == 0;
+      bool useTwin = kfold && e % 2 == 0;
+      if(useKeys){ const int h = kfold::Half(kHalf, krun, ksub, kevt); if(h >= 0)useTwin = h == 0; else if(s.fixedRole == 0)nNoKey++; }
       for(int j = 0; j < nc; j++){
         if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < pMin || pr[j] > pMax)continue;
         buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
@@ -116,6 +123,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   }
   const char* rn[2] = {"MC", "PD"};
   if(ext)printf("Medida C simulada: MC = todo %s, PD = todo %s%s\n", xs, pdFile, kfold ? " (BDT en dos mitades: pares con el gemelo)" : "");
+  if(useKeys)printf("  mitad de entrenamiento por clave de evento (%s); eventos del MC sin clave: %ld\n", kfoldRef, nNoKey);
   else printf("Medida C simulada (%s)\n", oddOnly ? "MC = entrada%4 == 1, PD = entrada%4 == 3" : "MC = par, PD = impar");
   printf("  parejas = BDT > %.2f%s, p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p, L > %.0f cm\n",
          cut, kfold ? Form(" (gemelo > %.2f)", cut2) : "", pMin, pMax, dMax, lMin);

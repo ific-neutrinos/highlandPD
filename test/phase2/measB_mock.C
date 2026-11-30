@@ -35,6 +35,7 @@
 #include "TMatrixD.h"
 #include "TVectorD.h"
 #include "TMVA/Reader.h"
+#include "kfold_keys.h"
 #include "TCanvas.h"
 #include "THStack.h"
 #include "TLegend.h"
@@ -93,7 +94,7 @@ namespace mbm {
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0, const char* kfoldRef = ""){
   mbm::gBkgMode = bkgMode;
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
@@ -149,6 +150,11 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   for(int i = 0; i < 10; i++)rd.AddVariable(vs[i], &buf[i]);
   rd.BookMVA("BDT", weights);
   const bool kfold = weights2[0];
+  // kfoldRef (30-nov): mitad de entrenamiento por clave de evento (kfold_keys.h), para pasadas con otro orden o ficheros
+  // que faltan (d01d, d01e): p. ej. "xs_v100to105d01c.root"
+  const bool useKeys = kfold && kfoldRef[0];
+  const std::map<kfold::Key, int> kHalf = useKeys ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
+  long nNoKey = 0;
   if(kfold && !pdFile[0]){ printf("ERROR: el BDT en dos mitades necesita pdFile\n"); return 1; }
   TMVA::Reader rd2("!Color:Silent");
   if(kfold){ for(int i = 0; i < 10; i++)rd2.AddVariable(vs[i], &buf[i]); rd2.BookMVA("BDT", weights2); }
@@ -168,9 +174,10 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   for(int src = 0; src < (ext ? 2 : 1); src++){
   TTree* tt = src ? tpd : t; bind(tt);
   for(Long64_t e = (src || kfold) ? 0 : 1; e < tt->GetEntries(); e += (src || kfold) ? 1 : 2){
-    const bool useTwin = kfold && e % 2 == 0;
+    bool useTwin = kfold && e % 2 == 0;   // sin kfoldRef: paridad de la entrada (válida solo con la d01c)
     const int role = ext ? src : ((e % 4 == 1) ? 0 : 1), k = ext ? e % kNSub : (e/4) % kNSub;
     tt->GetEntry(e);
+    if(kfold && useKeys){ const int h = kfold::Half(kHalf, run, sub, evt); useTwin = h >= 0 ? h == 0 : e % 2 == 0; if(!src && h < 0)nNoKey++; }
     { const int ts = tpdg == 211 ? 0 : tpdg == 321 ? 1 : -1;
       if(ts >= 0 && tend[2] > 0){ const int na = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0;
         nReach[role][ts]++; nBactReach[role][ts] += na; if(role){ nReachSub[k][ts]++; nBactReachSub[k][ts] += na; }
@@ -215,6 +222,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   auto fPi = [&](const double* reco){ TVectorD R(3); double tot = 0; for(int b = 0; b < 3; b++){ R(b) = reco[b]; tot += reco[b]; } const TVectorD T = Minv*R; return tot > 0 ? T(0)/tot : 0.; };
   printf("Medida B simulada: BDT > %.2f dentro de la beam slice, calidad del haz con SCE, ajuste mu de K + pi de K->pipi + fondo: %s\n", cut, kBkgName[gBkgMode]);
   if(kfold)printf("BDT en dos mitades cruzadas: entradas impares con %s (> %.2f), pares con %s (> %.2f); MC = todo %s\n", weights, cut, weights2, cut2, xs);
+  if(useKeys)printf("  mitad de entrenamiento por clave de evento (%s); eventos del MC sin clave (paridad de la entrada): %ld\n", kfoldRef, nNoKey);
   if(ext)printf("MC = %s de %s, pseudo-datos (PD) = todo %s; mu por %s\n", kfold ? "todas las entradas" : "entradas impares", xs, pdFile, hasReach ? "beam_reach" : "hijas del primario");
   else printf("MC = entrada%%4 == 1, pseudo-datos (PD) = entrada%%4 == 3 (v1_00-v1_05; el BDT se entrenó con la mitad par); mu por %s\n", hasReach ? "beam_reach" : "hijas del primario");
   printf("Fracción de pi del grupo (e: CNN EM > %.2f; mu: final empalmado > %.0f cm): MC true %.4f; PD true %.4f, reconstruida sin corregir %.4f, corregida %.4f\n",

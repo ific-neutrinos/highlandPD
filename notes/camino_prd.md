@@ -29,9 +29,9 @@ montado y sin números.
 
 - Extremo lejano de la K (forced mother) y su distancia a la traza del haz: separar primera interacción de secundaria en A.
 - BI con varias partículas (pileup en datos) y truth de las primarias del pileup (MC): ya en `modulo_minitrees.md`.
-- Truth de C: el proceso de Geant4 por punto de trayectoria no está en Prod4a (no se puede recuperar sin resimular).
-  Alternativa: corregir a la definición "codo visible" con el MC y comparar con la elástica de cada modelo calculada a
-  nivel generador (G4 independiente, como `tools/g4models`).
+- Truth de C: ~~el proceso de Geant4 por punto de trayectoria no está en Prod4a~~ **corregido el 30-nov: sí está** (los
+  puntos de la trayectoria de las K llevan `Process`: hadElastic, CoulombScat, kaon+Inelastic), y la d01e lo usa (verdad
+  por proceso en `TrueKChain`).
 
 ## 4. Datos de 6 GeV
 
