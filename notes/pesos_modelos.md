@@ -206,3 +206,8 @@ curvas de B por pi+ con FTF 10.6 (-19 % del 28-nov) incluyen este efecto.
   medimos está en la interacción del pi (y de los secundarios de 1-3 GeV): repesar solo la producción es correcto para el haz pi.
   El transporte (40 % de estas K con algún K+ -> K+) es un sistemático común a todas las predicciones (mueve el punto, no la
   separación entre modelos); tamaño pendiente. Haz K+: aparcado.
+- **Haz K+ (30-nov): pendiente, por decisión del usuario.** Ninguna K del haz se para sin interaccionar: 0 % con un trozo, 27,5 %
+  con 2, 45,3 % con 3, 27 % con más (1.732 mu de B con KOrigin 3, d01d v1_00-v1_05; T inicial mediana 5,5 GeV, cadena 3,4 m).
+  B con haz K mide la producción de K+ delantera en K+ Ar -> K+ X (primer paso a ~5,5 GeV: ~83 % FTF en la 10.6; los
+  siguientes, Bertini) y la sigma inelástica de la K+ a GeV. Los pesos actuales dan peso 1 a los pasos K+ -> K+ (no hay tablas
+  de K+ como proyectil). Por hacer: tablas K+ Ar -> K+ X con `tools/g4models` y pesar cada paso K+ -> K+.
