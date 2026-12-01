@@ -444,3 +444,10 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   otra traza). 60 minitrees locales: selección y variables viejas idénticas a la d01e; 326 s (d01e ~308 s). Rellenas en
   el 63 % (hits) / 30 % (media truncada del trozo anterior) de las madres a < 5 cm. Separación: con la d01f (localmente
   solo 1 unión QE).
+- **Nota técnica, revisión del usuario (1-dic, tarde; technote `57c4666`, `791c815`):** capítulo 5 reestructurado
+  (definición con la fórmula completa y qué es señal; calidad del haz y muestra; haz; ajuste con su función explícita;
+  correcciones r y c; mock; sistemáticos; resultado) y lo histórico al apéndice A; cierre y pulls definidos. Momento de
+  todos los candidatos antes de seleccionar (`technote_prange_nosel.C`, d01e): señal B 1,9 % de la ventana dentro de la
+  beam slice y 0,26 % fuera. BDT y showers (`technote_bdt_showers.C`): de los signal muons de B que son shower (19 %),
+  el BDT deja el 14 % (trazas 32 %); en la ventana pasan del 10 % al 6 % de la señal. Pendientes de decisión: pileup
+  (fondo o señal) y adoptar el BDT con todos los signal muons.
