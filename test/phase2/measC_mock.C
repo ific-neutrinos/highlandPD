@@ -21,7 +21,7 @@
 //
 // joinCut (1-dic, d01e; measC_join.C): la unión con el trozo anterior solo cuenta como dispersión si no parece el vértice de
 // producción: 1 = farn5 <= 1 (nada más que el trozo anterior a < 5 cm) y farvtx > 10 cm (o sin vértice); 2 = además
-// prevangle < 90. Con la d01e se imprime también el desglose de las K dispersadas reconstruidas del MC (parejas
+// prevangle < 90. fmDedxMin (1-dic): dE/dx mínimo de la madre forzada en su parada (cand_fmc_dedx). Con la d01e se imprime también el desglose de las K dispersadas reconstruidas del MC (parejas
 // incorrectas; correctas por la unión: quasi-elástico o vértice; correctas por el codo dentro de la traza: con o sin
 // dispersión true en la cadena) y la verdad a 10 grados (truekc_nhe10 + truekc_nqe10). El error de la medida incluye la
 // estadística del MC en c.
@@ -42,7 +42,7 @@
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
                double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
-               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0){
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   const bool ext = pdFile[0], kfold = weights2[0];
@@ -65,7 +65,8 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   if(kfold){ for(int i = 0; i < 10; i++)rd2.AddVariable(vs[i], &buf[i]); rd2.BookMVA("BDT", weights2); }
   double tL[2] = {0}, tN[2][3] = {{0}}, tK[2] = {0};   // [papel]: suma de longitudes, K con paso > theta, K
   double rN[2] = {0}, rOK[2] = {0}, rL[2] = {0}, rS[2][3] = {{0}}, rSok[2][3] = {{0}}, nEv[2] = {0};
-  long brk[6] = {0};
+  long brk[6] = {0}, wrong[5] = {0}, wrongS[5] = {0};
+  std::map<int, long> wkeyN[5], wkeyS[5];
   using Key = std::tuple<int, int, int>;
   const int N = 1000;
   for(auto& s : srcs){
@@ -100,8 +101,8 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     // ---- reco: parejas
     Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N], krun, ksub, kevt;
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
-    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N], fV[N];
-    Int_t fN5[N], kcNp[N], kcQ20[N], kcE20[N], fPS[N];
+    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N], fV[N], fDedx[N];
+    Int_t fN5[N], kcNp[N], kcQ20[N], kcE20[N], fPS[N], tPdg[N], tPar[N], fPdg[N];
     const bool d01e = t->GetBranch("cand_fmc_farn5");
     if(joinCut && !d01e){ printf("ERROR: joinCut necesita la d01e (cand_fmc_farn5)\n"); return 1; }
     t->SetBranchStatus("*", 0);
@@ -112,8 +113,8 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
     I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
-    I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
-    if(d01e){ I("cand_fmc_farn5", fN5); I("cand_fmc_farvtx", fV); I("cand_truekc_npieces", kcNp); I("cand_truekc_nqe20", kcQ20); I("cand_truekc_nel20", kcE20); I("cand_fmc_prevtruesame", fPS); }
+    I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA); I("cand_fmc_dedx", fDedx);
+    if(d01e){ I("cand_fmc_farn5", fN5); I("cand_fmc_farvtx", fV); I("cand_truekc_npieces", kcNp); I("cand_truekc_nqe20", kcQ20); I("cand_truekc_nel20", kcE20); I("cand_fmc_prevtruesame", fPS); I("cand_truepdg", tPdg); I("cand_trueparentpdg", tPar); I("cand_fmc_truepdg", fPdg); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       const int r = roleE(e); if(r < 0)continue;
       t->GetEntry(e); nEv[r]++;
@@ -125,12 +126,24 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
         buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
         if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
         if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
+        if(fmDedxMin > 0 && fDedx[j] <= fmDedxMin)continue;   // 1-dic: dE/dx de la madre forzada en su parada
         const bool ok = sig[j] == 1 && fTK[j] == 1;
+        // parejas incorrectas (MC): 0 mu de señal, madre forzada que no es su K (por PDG de la madre forzada); 1 pi+ de una
+        // K+ (K -> pi pi0 en reposo u otra desintegración) con su K como madre forzada; 2 pi+ de una K+, madre forzada que no
+        // es la K; 3 mu+ de una K+ que no es mu de señal; 4 otro candidato (por PDG del candidato)
+        int wcat = -1, wkey = 0;
+        if(d01e && r == 0 && !ok){
+          if(sig[j] == 1){ wcat = 0; wkey = fPdg[j]; }
+          else if(tPdg[j] == 211 && tPar[j] == 321)wcat = fTK[j] == 1 ? 1 : 2;
+          else if(tPdg[j] == -13 && tPar[j] == 321)wcat = 3;
+          else { wcat = 4; wkey = tPdg[j]; }
+        }
         rN[r]++; if(ok)rOK[r]++; rL[r] += fL[j];
         const bool hasJoin = fPD[j] >= 0 && fPD[j] < 3;
         const bool joinOK = !joinCut || (fN5[j] <= 1 && (fV[j] < 0 || fV[j] > 10) && (joinCut < 2 || fPA[j] < 90));
         const float aIn = fAngRR[j] > rrMin ? fAng[j] : -1.f, aJ = (hasJoin && joinOK) ? fPA[j] : -1.f;
         const double ang = std::max(aIn, aJ);
+        if(wcat >= 0){ wrong[wcat]++; if(ang > 20)wrongS[wcat]++; if(wcat == 0 || wcat == 4){ wkeyN[wcat][wkey]++; if(ang > 20)wkeyS[wcat][wkey]++; } }
         for(int i = 0; i < 3; i++)if(ang > kTh[i]){ rS[r][i]++; if(ok)rSok[r][i]++; }
         // desglose (MC, 20 grados): 0 pareja incorrecta; 1 unión, quasi-elástico; 2 unión, vértice; 3 unión, misma K
         // (Pandora partió la K sin dispersión); 4 codo dentro, con dispersión > 20 en la cadena; 5 codo dentro, sin ella
@@ -163,11 +176,26 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
            rS[0][i], rSok[0][i], sR[0], rS[1][i], rSok[1][i], sR[1], c, sM, eM, sT[1] > 0 ? 100*(sM/sT[1] - 1) : 0., rS[1][i]*nEvData/std::max(1., nEv[1]));
     if(sT[1] > 0 && eM > 0)printf("          cierre en sigmas (PD + MC en c): %+.2f\n", (sM - sT[1])/eM);
   }
+  if(fmDedxMin > 0)printf("  madre forzada con dE/dx > %.1f MeV/cm en su parada\n", fmDedxMin);
   if(joinCut)printf("  uniones contadas solo si farn5 <= 1 y farvtx > 10%s\n", joinCut > 1 ? " y prevangle < 90" : "");
   { long tot = 0; for(long b : brk)tot += b;
     if(tot){ const char* bn[6] = {"pareja incorrecta", "correcta, unión en un quasi-elástico", "correcta, unión en el vértice de producción",
                                   "correcta, unión con la misma K (Pandora la partió)", "correcta, codo dentro, con dispersión > 20 en la cadena", "correcta, codo dentro, sin dispersión > 20 (falso)"};
       printf("  Desglose de las K dispersadas > 20 grados reconstruidas en el MC (%ld):\n", tot);
       for(int k = 0; k < 6; k++)printf("    %-58s %4ld (%4.1f %%)\n", bn[k], brk[k], 100.*brk[k]/tot); } }
+  { long tw = 0, tws = 0; for(int k = 0; k < 5; k++){ tw += wrong[k]; tws += wrongS[k]; }
+    if(tw){ const char* wn[5] = {"mu de señal, madre forzada que no es su K", "pi+ de una K+, con su K como madre forzada",
+                                 "pi+ de una K+, madre forzada que no es su K", "mu+ de una K+ que no es mu de señal", "otro candidato"};
+      printf("  Parejas incorrectas del MC: %ld (dispersadas > 20 grados: %ld)\n", tw, tws);
+      for(int k = 0; k < 5; k++){
+        printf("    %-46s %4ld (%4.1f %%), dispersadas %4ld (%4.1f %% de ellas)\n", wn[k], wrong[k], 100.*wrong[k]/tw, wrongS[k], 100.*wrongS[k]/std::max(1L, wrong[k]));
+        if(k == 0 || k == 4){
+          std::vector<std::pair<int, long>> v(wkeyN[k].begin(), wkeyN[k].end());
+          std::sort(v.begin(), v.end(), [](auto& a, auto& b){ return a.second > b.second; });
+          printf("      PDG %s:", k == 0 ? "de la madre forzada" : "del candidato");
+          for(size_t i = 0; i < std::min<size_t>(7, v.size()); i++)printf(" %d (%ld, disp. %ld)", v[i].first, v[i].second, wkeyS[k][v[i].first]);
+          printf("\n");
+        }
+      } } }
   return 0;
 }

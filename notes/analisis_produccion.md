@@ -382,3 +382,25 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   trozo, 86 cm por pareja), todo del MC. El clasificador de uniones quita el vértice pero sube c y el error (8 -> 13-15 %).
   El fondo dominante que queda son las parejas incorrectas (46 % de las parejas, 34 % de las dispersadas). A 30 grados el
   PD sale alto en las tres variantes (+18-22 %, ~1-1,7 sigma): vigilar.
+- **Transporte de las K+ (1-dic, `4e65a0e`, `f28fc09`; para la pasada d01f):** `TrueKChain` guarda, en el volumen activo,
+  elásticas (`hadElastic`) e inelásticas (pasos K+ -> K+) de la cadena y `n_Ar int sigma dx` de cada una con la tabla
+  `pdSystematics/data/kaonArXS.txt` (Geant4 11.2 QGSP_BERT, `tools/g4models/kxsec` de la nota; 10.6 con
+  `run_fnal.sh kxsec`, pendiente): `truekc_tr{nel,ninel,iel,iinel,ok}` y `cand_truekc_tr*`. Peso de una escala s:
+  `s^n exp(-(s-1) I)` en las macros. K+ en Ar (11.2): inelástica 250 mb a 30 MeV, 273 a 100, 345 a 300, 480 a 1 GeV;
+  elástica 30-58 mb (0,09 elásticas por metro en el MC = 43 mb). **Validación** (`kaon_transport_check_minitrees.C`, 60
+  minitrees locales, 171 K+): inelásticas observadas/esperadas 96/93,4 (1,03), elásticas 16/19,1 (0,84 +- 0,21); hace
+  falta correrlo en FNAL sobre ~1.000 minitrees (comando para el usuario). **Sensibilidad de B** (`measB_transport.C`,
+  solo 26 signal muons locales, orientativo): sigma_inel x 1,2 -> B +5 % (pi+) y +18 % (K+); sigma_el x 1,2 -> -1 %. Subir
+  la inelástica sube B: una K+ rápida (la del haz a 5,5 GeV) necesita pasos quasi-elásticos para frenarse y pararse.
+- **C, pureza de las parejas (1-dic, `measC_mock` con desglose de incorrectas y `fmDedxMin`; logs
+  `measC_mock_d01e_wrongpairs.log`, `measC_mock_d01e_scan_*.log`):** de las 423 incorrectas del MC, 284 (67 %) no son mu
+  de K (pi+ que paran 206, pi- 39, p 20; 18 % dispersadas) y 126 (30 %) son mu de señal con una madre forzada que no es su
+  K (70 de ellas otra K+: ¿la K anterior de la cadena? hace falta la variable true en la d01f; 37 % dispersadas). BDT más
+  duro: 0,30 -> 338 correctas, pureza 74 %, incorrectas 22 % de lo contado, error a 20 grados 11 %; 0,40 -> 107, 81 %; dE/dx
+  de la madre > 5 apenas cambia. **El vértice de producción (~35 % de lo contado) es el fondo que limita, no las parejas
+  incorrectas.**
+- **C, pseudo-datos frente a MC (1-dic, `measC_mock_d01e_swap.log`, `measC_mock_d01e_block*.log`):** intercambiando los
+  papeles el cierre cambia de signo (-8 % a 20, -15 % a 30): la diferencia va con la muestra, no con el método. Por
+  bloque, la fracción de parejas dispersadas > 20 va de 0,21 (v1_05, 23/110) a 0,38; chi2 = 12,7/9 frente a una fracción
+  común de 0,339 (p ~ 0,18): fluctuaciones, con v1_05 ~2,9 sigma bajo. El exceso a 30 grados es eso. Con ~900 parejas por
+  muestra el MC de la corrección fluctúa tanto como los pseudo-datos.
