@@ -131,6 +131,14 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   (highlandAnalysis `99c79c6`): `submit.sh` toma `BEAM_MOM` del nombre de la lista (`<N>GeV`; obligatorio si no lo lleva,
   como en `retry_<wf>.txt`) y el jobscript lo añade al final de su copia del fcl (la línea "NominalBeamMom:" queda en el log
   de cada trabajo). La lista de 7 GeV no está en el tarball `0808ff92`: hace falta tarball nuevo.
+- **Prueba de 7 GeV (1-dic, workflow 23619, 2 trabajos x 5 ficheros, `pdsp/mc/20261201_7GeV_test`):** 10/10 bien, 10 eventos
+  por fichero, 13,6 s/evento (6 GeV d01: 12,2-12,4), `VmHWM` máx 4,47 GB, 1,83 MB/evento (6 GeV d01: 1,76): la producción
+  entera (27.286 ficheros, ~273.000 eventos) serían ~500 GB. Análisis local sobre los 10 minitrees: `beam_nominal_mom = 7` en
+  los 100 eventos (el `BEAM_MOM` funciona); calidad del haz con SCE 37 % (6 GeV: 38 %); haz true pi 57 %, p 14 %, e 12 %,
+  mu 11 %, K 5 % (100 eventos). **`beam_mom` (momento de la instrumentación) en el MC de 7 GeV va en fracción del nominal**
+  (media 0,99; a 6 GeV, 6,00 en GeV/c): ninguna macro ni corte lo usa hoy, pero para comparar con datos hay que
+  multiplicarlo por 7 (lo que hace `BeamMomSmearingCorrection` para 1-3 GeV). `beam_species` = 2 siempre en MC (sin
+  emulación de los Cherenkov, ya documentado): en MC la PID de la instrumentación no depende de `NominalBeamMom`.
 - Tamaño (paso 1 del usuario, 30-nov): 7 GeV 27.292 ficheros; 3 GeV v1_00 10.407, v1_01 10.199, v1_02 10.260 (30.866). Con 10
   eventos por fichero (a confirmar): ~273.000 y ~309.000 eventos, ~0,5 TB de minitrees cada una (~1 TB en total; persistent
   quedaría en ~2,3 TB de 5).
