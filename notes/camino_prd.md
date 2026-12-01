@@ -88,3 +88,20 @@ análisis se hará también a 3 y 7 GeV.
   separación de la producción secundaria.
 
 - **1-dic, decisión del usuario sobre C:** dispersión con un K+ en el estado final por encima de 20 grados (10 y 30 variantes), sin separar elástica de quasi-elástica en el primer artículo; la elástica de ángulo pequeño, fuera. El método de los hits deja de estar en el camino crítico de C (mejora la variante de 10 grados y la eficiencia en los codos que Pandora no parte). Detalle: `analisis_produccion.md` (1-dic).
+
+## Decisiones del usuario (1-dic) sobre el plan a largo plazo
+
+1. **Un único artículo** con B y C (y A si llega); solo si los resultados tienen suficiente peso por separado se
+   plantearía dividirlos.
+2. **No se corre sobre datos** (ni producción de minitrees de datos) hasta tener los pseudo-datos absolutamente
+   cerrados (B y C).
+3. **Datos a ciegas** hasta congelar el análisis con los pseudo-datos (solo muestras de control y bandas laterales
+   cuando se abran).
+4. Orden de trabajo: primero revisar la nota técnica entera (estado al día y, en cada sección, qué queda por hacer, qué
+   no sabemos y qué hay que mejorar, para que el usuario la lea con calma); después, pesos de transporte de K+ (común a B
+   y C); luego la pureza de las parejas de C.
+
+Plan propuesto (1-dic): (1) MC ya, en paralelo: transporte de K+ por pesos (B y C), sistemático de producción en r y c,
+7 GeV (23620), y en C pureza de parejas, resta explícita del fondo de uniones y denominador por intervalos de energía;
+(2) pasada d01f que lo recoja (más hits mejorados y ficheros saltados por el pool); (3) datos de 6 GeV, después del
+cierre; (4) congelar, abrir y decidir el alcance.
