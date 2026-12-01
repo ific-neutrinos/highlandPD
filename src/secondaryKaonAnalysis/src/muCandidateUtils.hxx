@@ -314,6 +314,16 @@ namespace muCandUtils {
                    // extremo de la unión, y actividad en el extremo lejano: partículas (trazas o con traza forzada, ni la K
                    // ni el mu) con un extremo a < 5 y < 10 cm, y sus hits de calorimetría (plano 2) a < 10 cm
                    Int_t prevTruePDG = 0, prevTrueIsMother = -1, farN5 = -1, farN10 = -1, farHits10 = -1; Float_t prevChi2K = -1, prevdEdx = -1;
+                   // 1-dic (medida C: clasificador de uniones con variables que no dependen del haz; ForcedMotherExtras): hits del
+                   // plano 2 alrededor de la unión (distancia 2D hilo-tiempo al hit de calorimetría de la K más cercano al extremo
+                   // lejano, sin los hits de la K, del trozo anterior ni del mu) a < 5, 10 y 20 cm, su carga y cuántos con CNN EM >
+                   // 0,5 a < 10 cm (-1 sin hit); dE/dx de la K en el extremo lejano (kBragg cm); trozo anterior: media truncada
+                   // de dE/dx, puntuación CNN EM, si es traza, distancia de su otro extremo a las caras del volumen activo
+                   // (negativa fuera); partículas con un extremo a < 5 cm de la unión con media truncada > 3,5 MeV/cm (protones),
+                   // showers con un extremo a < 10 cm, y distancia de la unión al cuerpo de otra traza (puntos a más de 5 cm de
+                   // sus extremos; la K sale de en medio de una traza; -1 si no hay a < 10 cm)
+                   Int_t jnHits[3] = {-1, -1, -1}, jnEM10 = -1, prevIsTrack = -1, farNHIP5 = -1, farNShw10 = -1;
+                   Float_t jnCharge[3] = {-1, -1, -1}, fardEdx = -1, prevTrMean = -1, prevCnnEM = -1, prevFarFaces = -999, farOnBody = -1;
                    const AnaParticlePD* part = nullptr, *prevPart = nullptr;   // la partícula y su trozo anterior (no se guardan)
                    // extremo lejano (el inicio de la K) y sus distancias a la traza del primario de la beam slice y al vértice
                    // (27-nov, medida A: una K de la primera interacción empieza donde acaba el haz); -1 sin beam slice
@@ -414,10 +424,73 @@ namespace muCandUtils {
 
   // Extras de la forced mother (30-nov, medida C): chi2 de K y dE/dx del trozo anterior en la unión y actividad en el
   // extremo lejano. Aparte de ForcedMother para calcularlos solo en los candidatos del rango del ajuste (cuestan).
-  inline void ForcedMotherExtras(const AnaParticlePD* self, const std::vector<AnaParticlePD*>& parts, KMother& closest, KMother& bestK){
+  // Hits del plano 2 a < kRadii de h0 (misma TPC, distancia 2D hilo-tiempo), sin ningún hit de las partículas excluidas
+  struct JnAct { int n[3] = {0, 0, 0}, nEM10 = 0; double charge[3] = {0, 0, 0}; };
+  inline JnAct JunctionActivity(const AnaHitPD* h0, const std::vector<const AnaParticlePD*>& excl, const std::vector<AnaParticlePD*>& parts,
+                                const std::vector<AnaHitPD>* unassoc){
+    JnAct a;
+    std::set<Int_t> ex;
+    for(const AnaParticlePD* q : excl)if(q){ for(const AnaHitPD& h : q->Hits[2])ex.insert(h.UniqueID); for(const AnaHitPD& h : q->HitsNoCalo[2])ex.insert(h.UniqueID);
+                                             for(const AnaHitPD& h : CaloHits(q))ex.insert(h.UniqueID); }
+    std::set<Int_t> seen;
+    auto add = [&](const AnaHitPD& h){
+      if(h.WireID.Plane != 2 || h.WireID.TPC != h0->WireID.TPC || ex.count(h.UniqueID) || !seen.insert(h.UniqueID).second)return;
+      const double dw = (h.WireID.Wire - h0->WireID.Wire)*kWirePitch, dt = (h.PeakTime - h0->PeakTime)*kTickCm;
+      if(std::abs(dw) >= kRadii[2] || std::abs(dt) >= kRadii[2])return;
+      const double d = std::hypot(dw, dt);
+      for(int r = 0; r < 3; r++)if(d < kRadii[r]){ a.n[r]++; a.charge[r] += h.Integral; }
+      if(d < kRadii[1] && h.CNN[1] > 0.5)a.nEM10++;
+    };
+    for(const AnaParticlePD* q : parts){ for(const AnaHitPD& h : q->Hits[2])add(h); for(const AnaHitPD& h : q->HitsNoCalo[2])add(h); }
+    if(unassoc)for(const AnaHitPD& h : *unassoc)add(h);
+    return a;
+  }
+  // Extremos (track o traza forzada) de una partícula; false si no los tiene
+  inline bool Ends(const AnaParticlePD* q, TVector3& a, TVector3& b){
+    const bool trk = q->Type == AnaParticlePD::kTrack;
+    const AnaForcedTrackPD* f = (!trk && !q->ForcedTrack.empty()) ? &q->ForcedTrack[0] : nullptr;
+    const Float_t* pa = trk ? q->PositionStart : (f ? f->PositionStart : q->PositionStart);
+    const Float_t* pb = trk ? q->PositionEnd : (f ? f->PositionEnd : q->PositionEnd);
+    if(!Valid(pa) || !Valid(pb))return false;
+    a = V(pa); b = V(pb); return true;
+  }
+
+  inline void ForcedMotherExtras(const AnaParticlePD* self, const std::vector<AnaParticlePD*>& parts, KMother& closest, KMother& bestK,
+                                 const std::vector<AnaHitPD>* unassoc = nullptr){
     for(KMother* m : {&closest, &bestK}){
       if(!m->part || m->farX < -900)continue;
       const TVector3 farP(m->farX, m->farY, m->farZ);
+      // 1-dic: variables de la unión que no dependen del haz
+      { TVector3 ka, kb; const bool farAtB = Ends(m->part, ka, kb) && (kb - farP).Mag() < (ka - farP).Mag();
+        double dA, dB; int nA, nB; EndsdEdx(m->part, dA, dB, nA, nB); m->fardEdx = farAtB ? dB : dA;
+        if(const AnaHitPD* h0 = EndHit(m->part, farAtB)){
+          const JnAct ja = JunctionActivity(h0, {m->part, m->prevPart, self}, parts, unassoc);
+          for(int r = 0; r < 3; r++){ m->jnHits[r] = ja.n[r]; m->jnCharge[r] = ja.charge[r]; }
+          m->jnEM10 = ja.nEM10; } }
+      if(const AnaParticlePD* rb = m->prevPart){
+        m->prevTrMean = TruncMean(rb, false); m->prevCnnEM = rb->CNNscore[1]; m->prevIsTrack = rb->Type == AnaParticlePD::kTrack;
+        TVector3 ra, rbp; if(Ends(rb, ra, rbp))m->prevFarFaces = DistToFaces((rbp - farP).Mag() <= (ra - farP).Mag() ? ra : rbp);
+      }
+      m->farNHIP5 = m->farNShw10 = 0;
+      double onBody = 1e9;
+      for(const AnaParticlePD* r : parts){
+        if(r == m->part || r == self)continue;
+        TVector3 ra, rbp;
+        if(Ends(r, ra, rbp)){
+          const double dd = std::min((ra - farP).Mag(), (rbp - farP).Mag());
+          if(dd < 5 && TruncMean(r, false) > 3.5)m->farNHIP5++;
+          if(dd < 10 && r->Type != AnaParticlePD::kTrack)m->farNShw10++;
+        }
+        if(r->Type != AnaParticlePD::kTrack || r->TrjPoints.size() < 3)continue;
+        { TVector3 ra2, rb2; if(Ends(r, ra2, rb2) && DistToSegment(farP, ra2, rb2) > 50)continue; }   // lejos: no se recorre
+        const std::vector<TVector3> pts = TrackPoints(r);
+        if(pts.size() < 3)continue;
+        for(const TVector3& x : pts){
+          if((x - pts.front()).Mag() < 5 || (x - pts.back()).Mag() < 5)continue;
+          onBody = std::min(onBody, (x - farP).Mag());
+        }
+      }
+      m->farOnBody = onBody < 10 ? onBody : -1;
       if(const AnaParticlePD* rb = m->prevPart){
         const bool rTrk = rb->Type == AnaParticlePD::kTrack;
         const Float_t* ra = rTrk ? rb->PositionStart : rb->ForcedTrack[0].PositionStart;
@@ -1203,7 +1276,7 @@ namespace muCandUtils {
       c.kTruePur = k.best ? k.best->TruePur : -1; c.kTrueEff = k.best ? k.best->TrueEff : -1;
       ForcedMother(start, p, parts, t, c.fmc, c.fmk, c.fmN, c.fmParentDist);
       if(c.pRange >= 150 && c.pRange <= 400){
-        ForcedMotherExtras(p, parts, c.fmc, c.fmk);
+        ForcedMotherExtras(p, parts, c.fmc, c.fmk, &unassoc);
         c.hSeg = HitSegments(p); if(c.fmc.dist >= 0)c.fmcSeg = HitSegments(c.fmc.part); }
       for(KMother* f : {&c.fmc, &c.fmk}){
         if(f->dist < 0 || !ctx.hasSlice)continue;

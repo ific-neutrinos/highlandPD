@@ -436,3 +436,11 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   chi2_K < 5: pureza 92 %, error 8,9 %. BDT del mu más duro: pureza 66-74 % pero pierde más correctas (644, 524); dE/dx de la
   madre > 5, distancia mu-K < 3 cm o K > 10 cm: casi nada. **Después de limpiar las parejas, el fondo dominante es el
   vértice de producción: 44 % de lo contado** (quasi-elástico 32 %, codos dentro 9 %, misma K partida 3 %).
+
+- **Variables de la unión sin haz, para la d01f (1-dic):** en `ForcedMotherExtras` (solo madre forzada más cercana, rango 150-400):
+  `cand_fmc_jnhits5/10/20`, `jncharge5/10/20`, `jnem10` (hits del plano 2 alrededor del extremo lejano sin los de la K,
+  el trozo anterior ni el mu), `fardedx` (dE/dx de la K en el extremo lejano), `prevtrmean`, `prevcnnem`, `previstrack`,
+  `prevfarfaces` (trozo anterior), `farnhip5` (protones en la unión), `farnshw10`, `faronbody` (la K sale del cuerpo de
+  otra traza). 60 minitrees locales: selección y variables viejas idénticas a la d01e; 326 s (d01e ~308 s). Rellenas en
+  el 63 % (hits) / 30 % (media truncada del trozo anterior) de las madres a < 5 cm. Separación: con la d01f (localmente
+  solo 1 unión QE).

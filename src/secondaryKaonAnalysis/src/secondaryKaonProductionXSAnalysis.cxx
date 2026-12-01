@@ -402,6 +402,22 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_fmc_farn5, "forced mother más cercana: partículas (ni la K ni el mu) con un extremo a < 5 cm del extremo lejano de la K", ncand, N);
   AddVarMaxSizeVI (output(), cand_fmc_farn10, "forced mother más cercana: partículas con un extremo a < 10 cm del extremo lejano de la K", ncand, N);
   AddVarMaxSizeVI (output(), cand_fmc_farhits10, "forced mother más cercana: hits de calorimetría (plano 2) de esas partículas a < 10 cm", ncand, N);
+  // 1-dic (medida C): variables de la unión del extremo lejano que no dependen del haz (ForcedMotherExtras; -1 fuera de p 150-400)
+  AddVarMaxSizeVI (output(), cand_fmc_jnhits5, "forced mother más cercana: hits del plano 2 a < 5 cm (hilo-tiempo) del extremo lejano, sin los de la K, el trozo anterior ni el mu (-1 sin hit)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_jnhits10, "forced mother más cercana: lo mismo a < 10 cm", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_jnhits20, "forced mother más cercana: lo mismo a < 20 cm", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_jncharge5, "forced mother más cercana: carga de esos hits a < 5 cm (ADC x tick)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_jncharge10, "forced mother más cercana: carga de esos hits a < 10 cm (ADC x tick)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_jncharge20, "forced mother más cercana: carga de esos hits a < 20 cm (ADC x tick)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_jnem10, "forced mother más cercana: de esos hits a < 10 cm, cuántos con CNN EM > 0,5", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_fardedx, "forced mother más cercana: dE/dx de la K en el extremo lejano (MeV/cm)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_prevtrmean, "forced mother más cercana: trozo anterior: media truncada de dE/dx (MeV/cm; -1 sin trozo)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_prevcnnem, "forced mother más cercana: trozo anterior: puntuación CNN EM", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_previstrack, "forced mother más cercana: trozo anterior: traza (1) o shower (0); -1 sin trozo", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_prevfarfaces, "forced mother más cercana: trozo anterior: distancia de su otro extremo a las caras del volumen activo (cm, negativa fuera; -999 sin trozo)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farnhip5, "forced mother más cercana: partículas con un extremo a < 5 cm del extremo lejano y media truncada > 3,5 MeV/cm", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farnshw10, "forced mother más cercana: showers con un extremo a < 10 cm del extremo lejano", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_faronbody, "forced mother más cercana: distancia del extremo lejano al cuerpo de otra traza (a más de 5 cm de sus extremos; -1 si no hay a < 10 cm)", ncand, N);
   AddVarMaxSizeVI (output(), cand_hseg_n, "ángulos locales con los hits del plano 2 (segmentos de 3 cm): pares de segmentos (-1 sin calcular: fuera de p 150-400)", ncand, N);
   AddVarMaxSizeVI (output(), cand_hseg_n5, "ángulos locales del candidato: pares con |ángulo| > 5 grados", ncand, N);
   AddVarMaxSizeVI (output(), cand_hseg_n10, "ángulos locales del candidato: pares con |ángulo| > 10 grados", ncand, N);
@@ -770,6 +786,12 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_fmc_farn5, c.fmc.farN5);
     output().FillVectorVar(cand_fmc_farn10, c.fmc.farN10);
     output().FillVectorVar(cand_fmc_farhits10, c.fmc.farHits10);
+    output().FillVectorVar(cand_fmc_jnhits5, c.fmc.jnHits[0]); output().FillVectorVar(cand_fmc_jnhits10, c.fmc.jnHits[1]); output().FillVectorVar(cand_fmc_jnhits20, c.fmc.jnHits[2]);
+    output().FillVectorVar(cand_fmc_jncharge5, c.fmc.jnCharge[0]); output().FillVectorVar(cand_fmc_jncharge10, c.fmc.jnCharge[1]); output().FillVectorVar(cand_fmc_jncharge20, c.fmc.jnCharge[2]);
+    output().FillVectorVar(cand_fmc_jnem10, c.fmc.jnEM10); output().FillVectorVar(cand_fmc_fardedx, c.fmc.fardEdx);
+    output().FillVectorVar(cand_fmc_prevtrmean, c.fmc.prevTrMean); output().FillVectorVar(cand_fmc_prevcnnem, c.fmc.prevCnnEM);
+    output().FillVectorVar(cand_fmc_previstrack, c.fmc.prevIsTrack); output().FillVectorVar(cand_fmc_prevfarfaces, c.fmc.prevFarFaces);
+    output().FillVectorVar(cand_fmc_farnhip5, c.fmc.farNHIP5); output().FillVectorVar(cand_fmc_farnshw10, c.fmc.farNShw10); output().FillVectorVar(cand_fmc_faronbody, c.fmc.farOnBody);
     output().FillVectorVar(cand_hseg_n, c.hSeg.n); output().FillVectorVar(cand_hseg_n5, c.hSeg.n5); output().FillVectorVar(cand_hseg_n10, c.hSeg.n10);
     output().FillVectorVar(cand_hseg_max, c.hSeg.max); output().FillVectorVar(cand_hseg_maxrr, c.hSeg.maxRR); output().FillVectorVar(cand_hseg_med, c.hSeg.med);
     output().FillVectorVar(cand_fmc_hseg_n, c.fmcSeg.n); output().FillVectorVar(cand_fmc_hseg_n5, c.fmcSeg.n5); output().FillVectorVar(cand_fmc_hseg_n10, c.fmcSeg.n10);
