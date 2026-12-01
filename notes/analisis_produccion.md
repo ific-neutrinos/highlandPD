@@ -349,3 +349,11 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   ~50 % con y sin elástica, quasi-elástico o Coulomb > 5 en la cadena. Es la cola por segmento (1,7-4,5 % > 10 grados,
   `segang_v100_1k`) multiplicada por ~13 pares. Hace falta lo ya apuntado (codo con posición libre, 3D, limpieza de
   hits) y guardar los ángulos por par con su rango residual para un ajuste con la dispersión múltiple modelada.
+- **B con la d01e (10 bloques; pseudo-datos v1_06-v1_09 juntados en `xs_v106to109d01e.root`, 333.170 eventos).**
+  `measB_models_10bloques_d01e.log` (690.090 eventos, todo truth): haz pi+ (415.088, 19.018 mu de B) nominal 0,07208 +-
+  0,7 %; BERT 10.6 +13,7 %, FTF 10.6 -0,5 % (antes -22 %: con FTF puro solo > 3 GeV desaparece el artefacto), INCL 10.6
+  +10,9 %, BERT 11.2 +12,9 %, **FTFP_BERT 11.2 -20,1 %**, FTF 11.2 -20,6 %, INCL 11.2 +11,0 %. Haz K+ (21.759, 3.979):
+  todos dentro del 1 % (el -20 % de FTF 10.6 era el artefacto de los pesos 0). `measB_mock_d01e_10bloques.log` (k-fold
+  por clave con `kfoldRef = xs_v100to105d01c.root`, 0 eventos sin clave; fondo modo 2): **pi+ 0,0703 +- 9,9 % frente a
+  0,0721 (-2,5 %, -0,26 sigma); K+ 0,285 +- 15,0 % frente a 0,288 (-1,0 %)**. Figura `figs/measB_result_d01e.png`
+  (modelos "0,5"): Bertini 10.6 y FTFP_BERT 11.2 a +1,4 y -1,9 sigma estadísticas de la medida (9,9 %); entre ellos ~3,4.
