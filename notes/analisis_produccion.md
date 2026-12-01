@@ -415,3 +415,17 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   número verdadero de QE del PD el cierre sería +11,5 %: diferencia de eficiencia entre muestras (fluctuación de bloque).
   Para mejorarlo: más parejas (thesis pairs, fuera de la beam slice, 7 GeV), mejores variables de la unión (hits alrededor,
   `farbeam`, longitud del trozo anterior) y un clasificador multivariable.
+- **BDT con todos los signal muons como señal (1-dic, comentario del usuario: C-not-B no es fondo; `opt_bdt2.C` con
+  `sigAll = 1`; pesos `opt_bdt_all{,_h1}` dentro y `opt_bdt_allout{,_h1}` fuera, en local):** dentro de la beam slice, las 10
+  variables de siempre: igual que el de noviembre (ROC 0,915 frente a 0,916; error de B 4,22 % a 0,20 frente a 4,25 % a
+  0,19; gemelo 0,21). B con él (`measB_mock_d01e_bdtall.log`): pi+ 0,0691 +- 9,3 % frente a 0,0721 (-0,47 sigma), K+ 0,305
+  +- 14,1 % frente a 0,288 (+0,40): cierra. **Fuera de la beam slice** (10 variables + axis, clear, slice_min; sin
+  cosmiccrit): error de B 7,9 % a 0,26 (gemelo 0,31) frente a 11,6 % con la cadena de cortes.
+- **C con todos los pares (1-dic, `measC_mock` con `popMode`; logs `measC_mock_d01e_pop*.log`):** fuera de la beam slice,
+  244 parejas correctas en el MC (frente a 76 con la cadena de cortes), 57 % de pureza; las dos poblaciones: 734 correctas
+  (frente a 487 solo dentro, +51 %), c(20) = 0,83, medida 137,1 +- 9,2 mb (6,7 %) frente a 130,2 (+0,74 sigma); 10 y 30
+  grados: +0,47 y +1,56 sigma. Con BDT de fuera > 0,22: 767 correctas, 6,4 %. Desglose de lo contado a 20 grados (las dos):
+  incorrectas 35 %, quasi-elástico 24 %, vértice 32 %. **La resta explícita no mejora** (`measC_junctionfit_d01e_pop2.log`:
+  25-50 %): fuera de la beam slice el vértice de producción no está en el vértice del haz y farvtx no separa; de las
+  uniones quasi-elásticas, fuera solo añade 18. Hacen falta variables de la unión que no dependan del haz (actividad en
+  los hits, longitud y dE/dx del trozo anterior a lo largo de él, ángulo).

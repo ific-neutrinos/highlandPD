@@ -11,6 +11,7 @@
 // trainHalf (28-nov): mitad con la que se entrena (0 par, 1 impar; la otra es la de prueba). Para el BDT en dos mitades
 // cruzadas (k-fold): el final (opt_bdt_final, mitad 0) y su gemelo (opt_bdt_final_h1, mitad 1); cada evento se evalúa con
 // el BDT que no lo vio. En la salida, "mitad 0" es siempre la de entrenamiento y "mitad 1" la de prueba.
+// sigAll (1-dic): 1 = señal todos los signal muons (C no B incluida); 0 = solo B (el BDT final de noviembre).
 #include "TFile.h"
 #include "TTree.h"
 #include "TCut.h"
@@ -37,7 +38,7 @@ namespace optb2 {
   const std::vector<std::string> kOut = {"axis", "clear", "cosmiccrit", "slice_min"};
 }
 
-int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, const char* exclude = "", const char* bdtOpt = "!H:!V:NTrees=400:MinNodeSize=1%:MaxDepth=4:BoostType=AdaBoost:AdaBoostBeta=0.3:nCuts=40", int trainHalf = 0){
+int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, const char* exclude = "", const char* bdtOpt = "!H:!V:NTrees=400:MinNodeSize=1%:MaxDepth=4:BoostType=AdaBoost:AdaBoostBeta=0.3:nCuts=40", int trainHalf = 0, int sigAll = 0){
   using namespace optb2;
   gSystem->mkdir(dir, true);
   TFile* f = TFile::Open(in);
@@ -61,7 +62,10 @@ int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, cons
     }
     // preselección suelta de entrenamiento (como opt_cuts); fuera, el fondo se submuestrea para que quepa
     const TCut pre = p == 0 ? "pop==0 && chi2mu<20 && faces>10" : "pop==1 && axis<150 && chi2mu<20";
-    const TCut sig = "cat<=1", bkg = "cat>1";
+    // sigAll (1-dic, comentario del usuario): señal = todos los signal muons (capas A, B no A y C no B), no solo los de B;
+    // las capas se separan después (beam slice, calidad del haz, origen)
+    const TCut sig = sigAll ? "cat<=2" : "cat<=1", bkg = sigAll ? "cat>2" : "cat>1";
+    if(sigAll)printf("Señal del entrenamiento: todos los signal muons (cat <= 2)\n");
     const TCut bkgSub = p == 0 ? TCut("1") : TCut("entry%3==0");
     TString outName = Form("tmva_%d.root", p);
     TFile* fo = TFile::Open(outName, "RECREATE");

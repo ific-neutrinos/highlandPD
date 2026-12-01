@@ -16,6 +16,7 @@
 #include "TStyle.h"
 #include "TLatex.h"
 #include <algorithm>
+#include <vector>
 #include "TMVA/Reader.h"
 #include "kfold_keys.h"
 #include <cstdio>
@@ -72,6 +73,12 @@ int technote_measC_pairs(const char* file, const char* out, const char* w1, cons
     long tot = 0, totW = 0; for(int c = 0; c < kNC; c++){ tot += n[p][c]; totW += nWin[p][c]; }
     printf("%s: %ld pares (correctos %ld, signal mu con otra madre %ld, pi+ de K %ld, resto %ld); en la ventana 205-240: %ld (correctos %ld, %.1f %%)\n",
            pn[p], tot, n[p][0], n[p][1], n[p][2], n[p][3], totW, nWin[p][0], 100.*nWin[p][0]/std::max(1L, totW));
+  }
+  // ventanas de momento: pares correctos y pureza (1-dic)
+  for(int p = 0; p < 2; p++)for(auto w : std::vector<std::pair<double, double>>{{205, 240}, {200, 250}, {190, 260}}){
+    double nOK = 0, nAll = 0; const int b0 = hp[p][0]->FindBin(w.first + 0.1), b1 = hp[p][0]->FindBin(w.second - 0.1);
+    for(int c = 0; c < kNC; c++){ const double x = hp[p][c]->Integral(b0, b1); nAll += x; if(c == 0)nOK += x; }
+    printf("  %s, ventana %.0f-%.0f MeV/c (bins de 10): %.0f pares, %.0f correctos (%.1f %%)\n", pn[p], hp[p][0]->GetBinLowEdge(b0), hp[p][0]->GetBinLowEdge(b1 + 1), nAll, nOK, 100*nOK/std::max(1., nAll));
   }
   TCanvas cv("cv", "", 1300, 1000); cv.Divide(2, 2);
   for(int p = 0; p < 2; p++){

@@ -42,7 +42,7 @@
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
                double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
-               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1, const char* pairOut = ""){
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1, const char* pairOut = "", int popMode = 0, const char* wOut = "", const char* wOut2 = "", double cutOut = 0.2, double cutOut2 = 0.2){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   const bool ext = pdFile[0], kfold = weights2[0];
@@ -72,6 +72,17 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   for(int i = 0; i < 10; i++)rd.AddVariable(vs[i], &buf[i]);
   rd.BookMVA("BDT", weights);
   if(kfold){ for(int i = 0; i < 10; i++)rd2.AddVariable(vs[i], &buf[i]); rd2.BookMVA("BDT", weights2); }
+  // popMode (1-dic, la medida C usa todos los pares K -> mu): 0 solo dentro de la beam slice, 1 solo fuera, 2 las dos. Fuera:
+  // BDT con las 10 variables de dentro más axis, clear y slice_min (opt_bdt2 con sigAll: señal todos los signal muons),
+  // en dos mitades como el de dentro (wOut con la mitad par, wOut2 el gemelo), sobre su preselección (axis < 150, chi2_mu < 20)
+  TMVA::Reader rdO("!Color:Silent"), rdO2("!Color:Silent"); float bufO[13];
+  const char* vsO[13] = {"as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10", "intpeak", "axis", "clear", "slice_min"};
+  if(popMode > 0){
+    if(!wOut[0] || !wOut2[0]){ printf("ERROR: popMode > 0 necesita los BDT de fuera (wOut, wOut2)\n"); return 1; }
+    for(int i = 0; i < 13; i++){ rdO.AddVariable(vsO[i], &bufO[i]); rdO2.AddVariable(vsO[i], &bufO[i]); }
+    rdO.BookMVA("BDT", wOut); rdO2.BookMVA("BDT", wOut2);
+  }
+  long popN[2][2] = {{0}}, popOK[2][2] = {{0}};   // [papel][población]
   double tL[2] = {0}, tN[2][3] = {{0}}, tK[2] = {0};   // [papel]: suma de longitudes, K con paso > theta, K
   double rN[2] = {0}, rOK[2] = {0}, rL[2] = {0}, rS[2][3] = {{0}}, rSok[2][3] = {{0}}, nEv[2] = {0};
   long brk[6] = {0}, wrong[5] = {0}, wrongS[5] = {0};
@@ -108,7 +119,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
       }
       tru->ResetBranchAddresses(); }
     // ---- reco: parejas
-    Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N], krun, ksub, kevt;
+    Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N], krun, ksub, kevt, clr[N]; Float_t axm[N], slm[N];
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
     Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N], fV[N], fDedx[N], fB[N];
     Int_t fN5[N], kcNp[N], kcQ20[N], kcE20[N], fPS[N], tPdg[N], tPar[N], fPdg[N];
@@ -121,6 +132,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
+    if(popMode > 0){ I("cand_axis_min", axm); I("cand_clearcosmic", clr); I("cand_slice_min", slm); }
     I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
     I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA); I("cand_fmc_dedx", fDedx);
     if(d01e){ I("cand_fmc_farn5", fN5); I("cand_fmc_farvtx", fV); I("cand_fmc_farbeam", fB); I("cand_truekc_npieces", kcNp); I("cand_truekc_nqe20", kcQ20); I("cand_truekc_nel20", kcE20); I("cand_fmc_prevtruesame", fPS); I("cand_truepdg", tPdg); I("cand_trueparentpdg", tPar); I("cand_fmc_truepdg", fPdg); }
@@ -130,10 +142,21 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
       bool useTwin = kfold && e % 2 == 0;
       if(useKeys){ const int h = kfold::Half(kHalf, krun, ksub, kevt); if(h >= 0)useTwin = h == 0; else if(s.fixedRole == 0)nNoKey++; }
       for(int j = 0; j < nc; j++){
-        if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < pMin || pr[j] > pMax)continue;
-        buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
-        buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
-        if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
+        const int pp = pop[j];
+        if(pp < 0 || pp > 1 || (popMode == 0 && pp != 0) || (popMode == 1 && pp != 1))continue;
+        if(lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || pr[j] < pMin || pr[j] > pMax)continue;
+        if(pp == 0){
+          if(std::min(fs[j], fa[j]) <= 10)continue;
+          buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
+          buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
+          if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
+        }
+        else {
+          if(axm[j] >= 150)continue;
+          bufO[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; bufO[1] = kd[j]; bufO[2] = kn[j]; bufO[3] = cnnm[j]; bufO[4] = mown[j]; bufO[5] = nm10[j];
+          bufO[6] = cosb[j]; bufO[7] = dstop[j]; bufO[8] = arc10[j]; bufO[9] = ipk[j]; bufO[10] = axm[j]; bufO[11] = clr[j]; bufO[12] = slm[j];
+          if(useTwin ? rdO2.EvaluateMVA("BDT") <= cutOut2 : rdO.EvaluateMVA("BDT") <= cutOut)continue;
+        }
         if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
         if(fmDedxMin > 0 && fDedx[j] <= fmDedxMin)continue;   // 1-dic: dE/dx de la madre forzada en su parada
         const bool ok = sig[j] == 1 && fTK[j] == 1;
@@ -147,7 +170,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
           else if(tPdg[j] == -13 && tPar[j] == 321)wcat = 3;
           else { wcat = 4; wkey = tPdg[j]; }
         }
-        rN[r]++; if(ok)rOK[r]++; rL[r] += fL[j];
+        rN[r]++; if(ok)rOK[r]++; rL[r] += fL[j]; popN[r][pp]++; if(ok)popOK[r][pp]++;
         const bool hasJoin = fPD[j] >= 0 && fPD[j] < 3;
         const bool joinOK = !joinCut || (fN5[j] <= 1 && (fV[j] < 0 || fV[j] > 10) && (joinCut < 2 || fPA[j] < 90));
         const float aIn = fAngRR[j] > rrMin ? fAng[j] : -1.f, aJ = (hasJoin && joinOK) ? fPA[j] : -1.f;
@@ -187,6 +210,8 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
            rS[0][i], rSok[0][i], sR[0], rS[1][i], rSok[1][i], sR[1], c, sM, eM, sT[1] > 0 ? 100*(sM/sT[1] - 1) : 0., rS[1][i]*nEvData/std::max(1., nEv[1]));
     if(sT[1] > 0 && eM > 0)printf("          cierre en sigmas (PD + MC en c): %+.2f\n", (sM - sT[1])/eM);
   }
+  if(popMode > 0)for(int r = 0; r < 2; r++)printf("  %s por población: dentro %ld parejas (%ld correctas), fuera %ld (%ld correctas); BDT de fuera > %.2f (gemelo %.2f)\n",
+                                              rn[r], popN[r][0], popOK[r][0], popN[r][1], popOK[r][1], cutOut, cutOut2);
   if(fmDedxMin > 0)printf("  madre forzada con dE/dx > %.1f MeV/cm en su parada\n", fmDedxMin);
   if(joinCut)printf("  uniones contadas solo si farn5 <= 1 y farvtx > 10%s\n", joinCut > 1 ? " y prevangle < 90" : "");
   { long tot = 0; for(long b : brk)tot += b;
