@@ -17,6 +17,9 @@
 #include "pdAnalysisUtils.hxx"
 #include "pdServiceManager.hxx"
 #include "PIDTables.hxx"
+#include "pdDataFiles.hxx"
+#include <fstream>
+#include <sstream>
 #include "TProfile.h"
 #include "TVector3.h"
 #include "TMatrixDSym.h"
@@ -529,7 +532,47 @@ namespace muCandUtils {
                           // thin slice de C
                           static const int kNScat = 5;
                           Float_t heAng[kNScat] = {-1, -1, -1, -1, -1}, heKE[kNScat] = {-1, -1, -1, -1, -1};
-                          Float_t qeAng[kNScat] = {-1, -1, -1, -1, -1}, qeKE[kNScat] = {-1, -1, -1, -1, -1}; };
+                          Float_t qeAng[kNScat] = {-1, -1, -1, -1, -1}, qeKE[kNScat] = {-1, -1, -1, -1, -1};
+                          // transporte (1-dic): ingredientes de los pesos de las variaciones de las secciones eficaces de K+ en
+                          // Ar (KaonXS), dentro del volumen activo: elásticas (hadElastic) e inelásticas (pasos K+ -> K+) que
+                          // ocurren, y n_Ar int sigma dx de cada una a lo largo de la cadena; trOK = 0 si algún trozo no tiene
+                          // trayectoria (se toma la recta entre sus extremos)
+                          Int_t trNEl = -1, trNInel = -1, trOK = -1; Float_t trIEl = -1, trIInel = -1; };
+
+  // ---- Secciones eficaces de K+ en Ar para el transporte (1-dic-2026) ----
+  // Tabla de pdSystematics/data/kaonArXS.txt (T en MeV, sigma elástica e inelástica en mb; tools/g4models/kxsec de la nota
+  // técnica), interpolada en log T. El peso de una cadena para escalar la sección eficaz elástica por s_el y la inelástica
+  // por s_in es s_el^trNEl s_in^trNInel exp(-(s_el - 1) trIEl - (s_in - 1) trIInel): se calcula en las macros.
+  const double kNAr = 1.396*6.02214e23/39.95;   // cm^-3
+  struct KXSTable { std::vector<double> lt, el, in; };
+  inline const KXSTable& KaonXSTable(){
+    static const KXSTable tab = []{
+      KXSTable t;
+      std::ifstream f(pd::DataDir("pdSystematics") + "/kaonArXS.txt");
+      std::string line;
+      while(std::getline(f, line)){
+        if(line.empty() || line[0] == '#')continue;
+        std::istringstream is(line); double T, se, si;
+        if(is >> T >> se >> si && T > 0){ t.lt.push_back(std::log(T)); t.el.push_back(se); t.in.push_back(si); }
+      }
+      if(t.lt.size() < 2)std::cerr << "muCandUtils::KaonXSTable(): no se puede leer kaonArXS.txt; pesos de transporte sin calcular" << std::endl;
+      return t;
+    }();
+    return tab;
+  }
+  // sigma elástica e inelástica (mb) a energía cinética T (MeV); fuera de la tabla, el extremo
+  inline bool KaonXS(double T, double& el, double& in){
+    const KXSTable& t = KaonXSTable();
+    if(t.lt.size() < 2)return false;
+    const double x = std::log(std::max(T, 1e-3));
+    if(x <= t.lt.front()){ el = t.el.front(); in = t.in.front(); return true; }
+    if(x >= t.lt.back()){ el = t.el.back(); in = t.in.back(); return true; }
+    const size_t j = std::upper_bound(t.lt.begin(), t.lt.end(), x) - t.lt.begin();
+    const double f = (x - t.lt[j - 1])/(t.lt[j] - t.lt[j - 1]);
+    el = t.el[j - 1] + f*(t.el[j] - t.el[j - 1]); in = t.in[j - 1] + f*(t.in[j] - t.in[j - 1]);
+    return true;
+  }
+  inline bool InActive(const TVector3& p){ return DistToFaces(p) > 0; }
   inline TrueKChainInfo TrueKChain(const AnaTrueParticleB* k, const std::map<int, AnaTrueParticleB*>& byID){
     TrueKChainInfo c;
     if(!k || k->PDG != 321)return c;
@@ -537,6 +580,15 @@ namespace muCandUtils {
     auto ke = [m](double pGeV){ const double p = 1000.*pGeV; return std::sqrt(p*p + m*m) - m; };
     c.nPieces = 0; c.nEl20 = c.nEl30 = c.nQE20 = c.nQE30 = c.nEl20Low = c.nQE20Low = 0; c.length = 0; c.maxIsQE = 0;
     c.nHE = c.nHE5 = c.nHE10 = c.nQE5 = c.nQE10 = c.nCS5 = 0;
+    const bool xs = KaonXSTable().lt.size() >= 2;
+    if(xs){ c.trNEl = c.trNInel = 0; c.trIEl = c.trIInel = 0; c.trOK = 1; }
+    // transporte: n_Ar sigma(T) dx de un tramo recto entre a y b, con T en su punto medio, si ese punto está en el volumen activo
+    auto addPath = [&](const TVector3& a, const TVector3& b, double T){
+      if(!xs || !InActive(0.5*(a + b)))return;
+      double se, si; if(!KaonXS(T, se, si))return;
+      const double dx = (b - a).Mag();
+      c.trIEl += kNAr*se*1e-27*dx; c.trIInel += kNAr*si*1e-27*dx;
+    };
     const AnaTrueParticleB* piece = k;
     for(int depth = 0; depth < 50 && piece; depth++){
       c.nPieces++;
@@ -544,6 +596,22 @@ namespace muCandUtils {
       c.ke0 = ke(piece->Momentum);
       // elásticas del trozo: pasos de la trayectoria
       const AnaTrueParticlePD* tp = static_cast<const AnaTrueParticlePD*>(piece);
+      // transporte del trozo: tramos entre puntos de la trayectoria (o la recta entre los extremos si no la hay)
+      if(xs){
+        if(tp->TrjPoints.size() >= 2){
+          for(size_t i = 0; i + 1 < tp->TrjPoints.size(); i++){
+            const auto& pa = tp->TrjPoints[i]; const auto& pb = tp->TrjPoints[i + 1];
+            const double ma = std::sqrt(pa.Momentum[0]*pa.Momentum[0] + pa.Momentum[1]*pa.Momentum[1] + pa.Momentum[2]*pa.Momentum[2]);
+            const double mb = std::sqrt(pb.Momentum[0]*pb.Momentum[0] + pb.Momentum[1]*pb.Momentum[1] + pb.Momentum[2]*pb.Momentum[2]);
+            addPath(V(pa.Position), V(pb.Position), ke(0.5*(ma + mb)));
+            if(pb.Process == AnaTrueParticleB::hadElastic && InActive(V(pb.Position)))c.trNEl++;
+          }
+        }
+        else {
+          c.trOK = 0;
+          addPath(V(piece->Position), V(piece->PositionEnd), ke(0.5*(piece->Momentum + piece->MomentumEnd)));
+        }
+      }
       for(size_t i = 0; i + 1 < tp->TrjPoints.size(); i++){
         const TVector3 a(tp->TrjPoints[i].Momentum[0], tp->TrjPoints[i].Momentum[1], tp->TrjPoints[i].Momentum[2]);
         const TVector3 b(tp->TrjPoints[i + 1].Momentum[0], tp->TrjPoints[i + 1].Momentum[1], tp->TrjPoints[i + 1].Momentum[2]);
@@ -564,6 +632,7 @@ namespace muCandUtils {
       auto im = byID.find(piece->ParentID);
       const AnaTrueParticleB* mo = (im != byID.end() && im->second->PDG == 321) ? im->second : nullptr;
       if(!mo)break;
+      if(xs && InActive(V(piece->Position)))c.trNInel++;   // el paso K+ -> K+ es una interacción inelástica de la madre
       const TVector3 de(mo->DirectionEnd[0], mo->DirectionEnd[1], mo->DirectionEnd[2]), ds(piece->Direction[0], piece->Direction[1], piece->Direction[2]);
       if(de.Mag() > 0 && ds.Mag() > 0){
         const double ang = de.Angle(ds)*180./M_PI, t = ke(mo->MomentumEnd);

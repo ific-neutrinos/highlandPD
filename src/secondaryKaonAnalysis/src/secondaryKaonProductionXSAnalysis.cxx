@@ -445,6 +445,11 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_truekc_ncs5, "truth, cadena de la K madre: dispersiones de Coulomb simples (CoulombScat) > 5 grados", ncand, N);
   AddVarMaxSizeVF (output(), cand_truekc_heangmax, "truth, cadena de la K madre: mayor elástica hadrónica (grados; -1 sin ninguna)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truekc_hekeatmax, "truth, cadena de la K madre: energía cinética de la K antes de esa elástica (MeV)", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_trnel, "truth, cadena de la K madre, transporte: elásticas (hadElastic) en el volumen activo", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_trninel, "truth, cadena de la K madre, transporte: inelásticas (pasos K+ -> K+) en el volumen activo", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_triel, "truth, cadena de la K madre, transporte: n_Ar int sigma_el dx en el volumen activo (peso s^trnel exp(-(s-1) triel))", ncand, N);
+  AddVarMaxSizeVF (output(), cand_truekc_triinel, "truth, cadena de la K madre, transporte: n_Ar int sigma_inel dx en el volumen activo", ncand, N);
+  AddVarMaxSizeVI (output(), cand_truekc_trok, "truth, cadena de la K madre, transporte: 1 todos los trozos con trayectoria, 0 alguno sin ella, -1 sin tabla", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_dist, "forced mother más cercana: distancia de su extremo cercano al inicio del mu (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_length, "forced mother más cercana: longitud (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_chi2k, "forced mother más cercana: chi2/ndf de K con la parada en el extremo cercano", ncand, N);
@@ -524,6 +529,11 @@ void secondaryKaonProductionXSAnalysis::DefineTruthTree(){
   AddVarI  (output(), truekc_ncs5, "cadena de la K madre: dispersiones de Coulomb simples (CoulombScat) > 5 grados");
   AddVarF  (output(), truekc_heangmax, "cadena de la K madre: mayor elástica hadrónica (grados; -1 sin ninguna)");
   AddVarF  (output(), truekc_hekeatmax, "cadena de la K madre: energía cinética de la K antes de esa elástica (MeV)");
+  AddVarI  (output(), truekc_trnel, "cadena de la K madre, transporte: elásticas (hadElastic) en el volumen activo");
+  AddVarI  (output(), truekc_trninel, "cadena de la K madre, transporte: inelásticas (pasos K+ -> K+) en el volumen activo");
+  AddVarF  (output(), truekc_triel, "cadena de la K madre, transporte: n_Ar int sigma_el dx en el volumen activo; peso de una escala s de la sección eficaz elástica: s^trnel exp(-(s-1) triel)");
+  AddVarF  (output(), truekc_triinel, "cadena de la K madre, transporte: n_Ar int sigma_inel dx en el volumen activo; peso: s^trninel exp(-(s-1) triinel)");
+  AddVarI  (output(), truekc_trok, "cadena de la K madre, transporte: 1 todos los trozos con trayectoria, 0 alguno sin ella, -1 sin tabla de secciones eficaces");
   AddVarFixVF(output(), truekc_heang, "cadena de la K madre: ángulo de cada elástica hadrónica (hadElastic), desde la parada hacia atrás (grados; -1 sin ella)", muCandUtils::TrueKChainInfo::kNScat);
   AddVarFixVF(output(), truekc_heke, "cadena de la K madre: energía cinética de la K antes de cada elástica (MeV)", muCandUtils::TrueKChainInfo::kNScat);
   AddVarFixVF(output(), truekc_qeang, "cadena de la K madre: ángulo de cada paso quasi-elástico K+ -> K+, desde la parada hacia atrás (grados; -1 sin él)", muCandUtils::TrueKChainInfo::kNScat);
@@ -793,6 +803,11 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_truekc_ncs5, c.tKChain.nCS5);
     output().FillVectorVar(cand_truekc_heangmax, c.tKChain.heAngMax);
     output().FillVectorVar(cand_truekc_hekeatmax, c.tKChain.heKEAtMax);
+    output().FillVectorVar(cand_truekc_trnel, c.tKChain.trNEl);
+    output().FillVectorVar(cand_truekc_trninel, c.tKChain.trNInel);
+    output().FillVectorVar(cand_truekc_triel, c.tKChain.trIEl);
+    output().FillVectorVar(cand_truekc_triinel, c.tKChain.trIInel);
+    output().FillVectorVar(cand_truekc_trok, c.tKChain.trOK);
     output().FillVectorVar(cand_fmc_dist, c.fmc.dist);
     output().FillVectorVar(cand_fmc_length, c.fmc.length);
     output().FillVectorVar(cand_fmc_chi2k, c.fmc.chi2K);
@@ -1004,6 +1019,11 @@ void secondaryKaonProductionXSAnalysis::FillTruthTree(const AnaTrueParticlePD& p
     output().FillVar(truekc_ncs5, kc.nCS5);
     output().FillVar(truekc_heangmax, kc.heAngMax);
     output().FillVar(truekc_hekeatmax, kc.heKEAtMax);
+    output().FillVar(truekc_trnel, kc.trNEl);
+    output().FillVar(truekc_trninel, kc.trNInel);
+    output().FillVar(truekc_triel, kc.trIEl);
+    output().FillVar(truekc_triinel, kc.trIInel);
+    output().FillVar(truekc_trok, kc.trOK);
     output().FillVectorVarFromArray(truekc_heang, kc.heAng, muCandUtils::TrueKChainInfo::kNScat);
     output().FillVectorVarFromArray(truekc_heke, kc.heKE, muCandUtils::TrueKChainInfo::kNScat);
     output().FillVectorVarFromArray(truekc_qeang, kc.qeAng, muCandUtils::TrueKChainInfo::kNScat);
