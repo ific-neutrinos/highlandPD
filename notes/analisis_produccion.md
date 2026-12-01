@@ -367,3 +367,18 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   dominada por el quasi-elástico (lo dice Geant4, no el método); bajar a 10 grados solo añade ~10 % de señal. Fuera del
   primer artículo: la elástica por debajo de ~10 grados (pocas K y bajo la cola de la resolución). Mejorar los hits sigue
   siendo útil para la variante de 10 y para los codos > 20 que Pandora no parte.
+- **C.1, `measC_mock` con la d01e (1-dic; MC v1_00-v1_05, PD v1_06-v1_09, k-fold por clave; logs
+  `measC_mock_d01e_10bloques_join{0,1,2}.log`).** 910 parejas en MC (54 % correctas), 876 en PD (57 %). Verdad (cadena,
+  d01e): 140 / 129 / 110 mb a 10 / 20 / 30 grados (10 = `nhe10 + nqe10`, nuevo). Error con la estadística del MC en c.
+  | unión | c(20) | medida 20 (mb) | cierre 20 | cierre 30 | dispersadas en datos (20) |
+  | todas (0) | 0,73 | 141,8 +- 11,6 (8 %) | +8,9 % (+1,0 sigma) | +17,8 % (+1,7) | 412 |
+  | farn5 <= 1 y farvtx > 10 (1) | 1,81 | 132,3 +- 17,3 (13 %) | +1,6 % (+0,1) | +19,4 % (+1,1) | 154 |
+  | (1) y prevangle < 90 (2) | 2,23 | 129,5 +- 18,9 (15 %) | -0,5 % (0,0) | +22,2 % (+1,1) | 122 |
+  **Desglose de las K dispersadas > 20 reconstruidas (MC, sin corte, 292):** pareja incorrecta 34 %, unión en un
+  quasi-elástico 28 %, unión en el vértice de producción 32 %, codo dentro de la traza 6 % (la mitad falso), Pandora
+  partiendo la misma K 0,3 %. Con el corte (2): incorrectas 35 %, quasi-elástico 39 %, vértice 7 %, codo dentro 19 %.
+  Lectura: cierra a 1 sigma en todas las variantes, pero lo que contamos es señal solo en un ~30-40 %; c (0,7-3) lleva a
+  la vez la resta del fondo, la eficiencia y el cambio de longitud (verdad: toda la cadena, 162 cm por K; reco: el último
+  trozo, 86 cm por pareja), todo del MC. El clasificador de uniones quita el vértice pero sube c y el error (8 -> 13-15 %).
+  El fondo dominante que queda son las parejas incorrectas (46 % de las parejas, 34 % de las dispersadas). A 30 grados el
+  PD sale alto en las tres variantes (+18-22 %, ~1-1,7 sigma): vigilar.

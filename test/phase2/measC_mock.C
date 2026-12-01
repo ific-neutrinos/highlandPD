@@ -19,6 +19,12 @@
 // las de pdFile (oddOnly no se usa). weights2/cut2: BDT en dos mitades cruzadas (gemelo entrenado con la mitad impar,
 // opt_bdt_final_h1, umbral 0,20): entradas pares con el gemelo, impares con el final; la misma regla en MC y PD.
 //
+// joinCut (1-dic, d01e; measC_join.C): la unión con el trozo anterior solo cuenta como dispersión si no parece el vértice de
+// producción: 1 = farn5 <= 1 (nada más que el trozo anterior a < 5 cm) y farvtx > 10 cm (o sin vértice); 2 = además
+// prevangle < 90. Con la d01e se imprime también el desglose de las K dispersadas reconstruidas del MC (parejas
+// incorrectas; correctas por la unión: quasi-elástico o vértice; correctas por el codo dentro de la traza: con o sin
+// dispersión true en la cadena) y la verdad a 10 grados (truekc_nhe10 + truekc_nqe10). El error de la medida incluye la
+// estadística del MC en c.
 //   root -l -b -q 'test/phase2/measC_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 1)'
 //   root -l -b -q 'test/phase2/measC_mock.C+("xs_v100to105d01c.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml", 0,
 //       0.19, 205, 240, 5, 5, 2, 438420, "xs_v106to109d01c.root", "opt_bdt_final_h1/dataset/weights/bdt0_BDT.weights.xml", 0.20)'
@@ -36,7 +42,7 @@
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
                double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
-               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = ""){
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   const bool ext = pdFile[0], kfold = weights2[0];
@@ -59,6 +65,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   if(kfold){ for(int i = 0; i < 10; i++)rd2.AddVariable(vs[i], &buf[i]); rd2.BookMVA("BDT", weights2); }
   double tL[2] = {0}, tN[2][3] = {{0}}, tK[2] = {0};   // [papel]: suma de longitudes, K con paso > theta, K
   double rN[2] = {0}, rOK[2] = {0}, rL[2] = {0}, rS[2][3] = {{0}}, rSok[2][3] = {{0}}, nEv[2] = {0};
+  long brk[6] = {0};
   using Key = std::tuple<int, int, int>;
   const int N = 1000;
   for(auto& s : srcs){
@@ -75,15 +82,16 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     // definición de C; solo 20 y 30 grados) si está; si no, la trayectoria de la K madre (sin quasi-elásticos)
     const bool chain = tru->GetBranch("truekc_length");
     if(chain && &s == &srcs[0])printf("Truth de C: cadena completa de la K (TrueKChain: elásticas + quasi-elásticas; 10 grados sin definir)\n");
-    { Int_t run, sub, evt, kor, n10, n20, n30, ntrj, e20, e30, q20, q30, np; Float_t len;
+    const bool proc = tru->GetBranch("truekc_nhe10");
+    { Int_t run, sub, evt, kor, n10, n20, n30, ntrj, e20, e30, q20, q30, np, he10 = 0, qe10 = 0; Float_t len;
       tru->SetBranchStatus("*", 0);
       auto B = [&](const char* b, void* a){ tru->SetBranchStatus(b, 1); tru->SetBranchAddress(b, a); };
       B("run", &run); B("subrun", &sub); B("evt", &evt); B("truemu_korigin", &kor);
-      if(chain){ B("truekc_length", &len); B("truekc_nel20", &e20); B("truekc_nel30", &e30); B("truekc_nqe20", &q20); B("truekc_nqe30", &q30); B("truekc_npieces", &np); }
+      if(chain){ B("truekc_length", &len); B("truekc_nel20", &e20); B("truekc_nel30", &e30); B("truekc_nqe20", &q20); B("truekc_nqe30", &q30); B("truekc_npieces", &np); if(proc){ B("truekc_nhe10", &he10); B("truekc_nqe10", &qe10); } }
       else { B("truek_length", &len); B("truek_n10", &n10); B("truek_n20", &n20); B("truek_n30", &n30); B("truek_ntrj", &ntrj); }
       for(Long64_t e = 0; e < tru->GetEntries(); e++){
         tru->GetEntry(e); auto it = role.find(Key{run, sub, evt}); if(it == role.end() || it->second < 0)continue;
-        if(chain){ if(kor < 0 || len <= 0 || np < 1)continue; n10 = -1; n20 = e20 + q20; n30 = e30 + q30; }
+        if(chain){ if(kor < 0 || len <= 0 || np < 1)continue; n10 = proc ? he10 + qe10 : -1; n20 = e20 + q20; n30 = e30 + q30; }
         else if(kor < 0 || len <= 0 || ntrj < 2)continue;
         const int r = it->second; tK[r]++; tL[r] += len; const int n[3] = {n10, n20, n30};
         for(int i = 0; i < 3; i++)if(n[i] > 0)tN[r][i]++;
@@ -92,7 +100,10 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     // ---- reco: parejas
     Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N], krun, ksub, kevt;
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
-    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N];
+    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N], fV[N];
+    Int_t fN5[N], kcNp[N], kcQ20[N], kcE20[N], fPS[N];
+    const bool d01e = t->GetBranch("cand_fmc_farn5");
+    if(joinCut && !d01e){ printf("ERROR: joinCut necesita la d01e (cand_fmc_farn5)\n"); return 1; }
     t->SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
     I("run", &krun); I("subrun", &ksub); I("evt", &kevt);
@@ -102,6 +113,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
     I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
     I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
+    if(d01e){ I("cand_fmc_farn5", fN5); I("cand_fmc_farvtx", fV); I("cand_truekc_npieces", kcNp); I("cand_truekc_nqe20", kcQ20); I("cand_truekc_nel20", kcE20); I("cand_fmc_prevtruesame", fPS); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       const int r = roleE(e); if(r < 0)continue;
       t->GetEntry(e); nEv[r]++;
@@ -115,8 +127,20 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
         if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
         const bool ok = sig[j] == 1 && fTK[j] == 1;
         rN[r]++; if(ok)rOK[r]++; rL[r] += fL[j];
-        const double ang = std::max(fAngRR[j] > rrMin ? fAng[j] : -1.f, (fPD[j] >= 0 && fPD[j] < 3) ? fPA[j] : -1.f);
+        const bool hasJoin = fPD[j] >= 0 && fPD[j] < 3;
+        const bool joinOK = !joinCut || (fN5[j] <= 1 && (fV[j] < 0 || fV[j] > 10) && (joinCut < 2 || fPA[j] < 90));
+        const float aIn = fAngRR[j] > rrMin ? fAng[j] : -1.f, aJ = (hasJoin && joinOK) ? fPA[j] : -1.f;
+        const double ang = std::max(aIn, aJ);
         for(int i = 0; i < 3; i++)if(ang > kTh[i]){ rS[r][i]++; if(ok)rSok[r][i]++; }
+        // desglose (MC, 20 grados): 0 pareja incorrecta; 1 unión, quasi-elástico; 2 unión, vértice; 3 unión, misma K
+        // (Pandora partió la K sin dispersión); 4 codo dentro, con dispersión > 20 en la cadena; 5 codo dentro, sin ella
+        if(d01e && r == 0 && ang > 20){
+          int cat;
+          if(!ok)cat = 0;
+          else if(aJ > 20 && aJ >= aIn)cat = fPS[j] == 1 ? 3 : (kcNp[j] > 1 ? 1 : 2);
+          else cat = (kcQ20[j] + kcE20[j] > 0) ? 4 : 5;
+          brk[cat]++;
+        }
       }
     }
     t->ResetBranchAddresses();
@@ -133,9 +157,17 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   for(int i = 0; i < 3; i++){
     double sT[2], sR[2];
     for(int r = 0; r < 2; r++){ sT[r] = tL[r] > 0 ? tN[r][i]/(nAr*tL[r])*1e27 : 0; sR[r] = rL[r] > 0 ? rS[r][i]/(nAr*rL[r])*1e27 : 0; }
-    const double c = sR[0] > 0 ? sT[0]/sR[0] : 0, sM = sR[1]*c, eM = rS[1][i] > 0 ? sM/std::sqrt(rS[1][i]) : 0;
+    const double c = sR[0] > 0 ? sT[0]/sR[0] : 0, sM = sR[1]*c;
+    const double eM = (rS[1][i] > 0 && rS[0][i] > 0 && tN[0][i] > 0) ? sM*std::sqrt(1/rS[1][i] + 1/rS[0][i] + 1/tN[0][i]) : 0;   // PD + MC (reco y truth) en c
     printf("  %4.0f  | %7.1f %7.1f | %4.0f (%3.0f) %7.1f ; %4.0f (%3.0f) %7.1f | %5.2f | %7.1f +- %5.1f | %+6.1f %% | %5.0f\n", kTh[i], sT[0], sT[1],
            rS[0][i], rSok[0][i], sR[0], rS[1][i], rSok[1][i], sR[1], c, sM, eM, sT[1] > 0 ? 100*(sM/sT[1] - 1) : 0., rS[1][i]*nEvData/std::max(1., nEv[1]));
+    if(sT[1] > 0 && eM > 0)printf("          cierre en sigmas (PD + MC en c): %+.2f\n", (sM - sT[1])/eM);
   }
+  if(joinCut)printf("  uniones contadas solo si farn5 <= 1 y farvtx > 10%s\n", joinCut > 1 ? " y prevangle < 90" : "");
+  { long tot = 0; for(long b : brk)tot += b;
+    if(tot){ const char* bn[6] = {"pareja incorrecta", "correcta, unión en un quasi-elástico", "correcta, unión en el vértice de producción",
+                                  "correcta, unión con la misma K (Pandora la partió)", "correcta, codo dentro, con dispersión > 20 en la cadena", "correcta, codo dentro, sin dispersión > 20 (falso)"};
+      printf("  Desglose de las K dispersadas > 20 grados reconstruidas en el MC (%ld):\n", tot);
+      for(int k = 0; k < 6; k++)printf("    %-58s %4ld (%4.1f %%)\n", bn[k], brk[k], 100.*brk[k]/tot); } }
   return 0;
 }
