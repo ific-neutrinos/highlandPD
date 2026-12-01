@@ -120,3 +120,11 @@ cierre; (4) congelar, abrir y decidir el alcance.
   bloques, plot del momento antes de cualquier selección en 4.4/4.5, plot del par K -> mu al principio del capítulo 7,
   explicitar que los pesos de modelo usan la energía del proyectil que produce cada K (secundarias incluidas), y efecto
   del BDT sobre los mu reconstruidos como cascada.
+
+**Decisión del usuario (1-dic, tarde): B como comparación datos/MC con el mismo procedimiento.** Cantidad comparada:
+Y_reco = N_K (ajuste) / partículas del haz con calidad y clase pi reconstruida (K: con calidad), en datos y en el MC con
+cada modelo (pesos del evento). Los sesgos de la selección se cancelan; quedan detector, composición del haz (4,6 % de
+e/mu en la clase pi) y pileup/antes del TPC (5,7 %). El rendimiento corregido (K+ parados por pi+ que entra en el TPC)
+queda como comprobación; el número con sentido fuera de la simulación completa es el de A. Pseudo-datos (d01e):
+PD/MC = 1,003 +- 0,095; modelos tras la selección BERT +13,8 % (verdad +13,6), FTFP_BERT 11.2 -25,1 % (-20,0).
+`measB_mock.C` con piCut = 1 (logs `measB_mock_d01e_reco_picut.log`, `_group.log`).
