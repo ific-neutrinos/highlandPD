@@ -105,3 +105,18 @@ Plan propuesto (1-dic): (1) MC ya, en paralelo: transporte de K+ por pesos (B y 
 7 GeV (23620), y en C pureza de parejas, resta explícita del fondo de uniones y denominador por intervalos de energía;
 (2) pasada d01f que lo recoja (más hits mejorados y ficheros saltados por el pool); (3) datos de 6 GeV, después del
 cierre; (4) congelar, abrir y decidir el alcance.
+
+## Comentarios del usuario a la nota (1-dic, `technote/notes.tex`) y decisiones
+
+- **C usa todos los pares K -> mu, sea cual sea su origen** (también pileup y fuera de la beam slice): la señal de C es la
+  capa C entera; no hace falta calidad del haz.
+- **El BDT no debería tratar C-not-B como fondo**: físicamente son mu de K; las capas se separan después (beam slice,
+  calidad del haz, origen). Propuesta: reentrenar con señal = todos los signal muons y comprobar que B no cambia.
+- Pileup: "debe tratarse como fondo" pasa a "por decidir": depende de si la instrumentación del haz en datos permite
+  recuperarlo (si sí, volver a correr el MC con esa información).
+- Definir "closure" en la nota (la medida en pseudo-datos coincide con su verdad dentro del error; los pulls comprueban
+  el tamaño de los errores).
+- Pendientes de forma: quitar la sección de completitud de la verdad guardada (histórica), la tabla 3 solo con los seis
+  bloques, plot del momento antes de cualquier selección en 4.4/4.5, plot del par K -> mu al principio del capítulo 7,
+  explicitar que los pesos de modelo usan la energía del proyectil que produce cada K (secundarias incluidas), y efecto
+  del BDT sobre los mu reconstruidos como cascada.
