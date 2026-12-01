@@ -404,3 +404,14 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   bloque, la fracción de parejas dispersadas > 20 va de 0,21 (v1_05, 23/110) a 0,38; chi2 = 12,7/9 frente a una fracción
   común de 0,339 (p ~ 0,18): fluctuaciones, con v1_05 ~2,9 sigma bajo. El exceso a 30 grados es eso. Con ~900 parejas por
   muestra el MC de la corrección fluctúa tanto como los pseudo-datos.
+- **C, resta explícita del fondo de las uniones (1-dic; `measC_mock` con `pairOut` -> `measC_pairs_d01e.root`,
+  `measC_junctionfit.C`, log `measC_junctionfit_d01e.log`):** uniones > 20 grados: MC 256 (QE 82, vértice 93, incorrectas
+  81), PD 286 (90, 115, 81). Plantillas del MC en farvtx (sin vértice, 0-5, 5-15, 15-40, 40-100, > 100 cm) x farn5 (1, >= 2),
+  TFractionFitter sobre el PD. QE ajustados 93 +- 32 (verdad 90; 3 plantillas), 91 +- 30 (vértice e incorrectas juntas),
+  89 +- 24 (3 plantillas y prevangle < / >= 90), 115 +- 26 (juntas y ángulo). Vértice e incorrectas tienen casi la misma
+  forma (el ajuste no las separa). Con k = sigma_true / sigma(QE reco) del MC = 2,59 (ya solo eficiencia y longitud):
+  sigma = 143-186 mb +- 25-37 % frente a 130 (cierre +10 a +43 %, < 1,2 sigma). **Conclusión: con la resta explícita el
+  error estadístico es ~30 % (no 8-15 %): el 8-15 % de measC_mock se apoyaba en que el MC resta el fondo dentro de c.** Con el
+  número verdadero de QE del PD el cierre sería +11,5 %: diferencia de eficiencia entre muestras (fluctuación de bloque).
+  Para mejorarlo: más parejas (thesis pairs, fuera de la beam slice, 7 GeV), mejores variables de la unión (hits alrededor,
+  `farbeam`, longitud del trozo anterior) y un clasificador multivariable.

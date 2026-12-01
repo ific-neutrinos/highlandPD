@@ -42,7 +42,7 @@
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
                double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
-               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1){
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1, const char* pairOut = ""){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   const bool ext = pdFile[0], kfold = weights2[0];
@@ -52,6 +52,15 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   const std::map<kfold::Key, int> kHalf = useKeys ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   long nNoKey = 0;
   TFile fx(xs); TFile* fpd = ext ? new TFile(pdFile) : nullptr;
+  // pairOut (1-dic): árbol con todas las parejas (papel, verdad y variables de la unión) para el ajuste de las uniones
+  // (measC_junctionfit.C)
+  TFile* fpo = pairOut[0] ? new TFile(pairOut, "RECREATE") : nullptr;
+  TTree* tpo = nullptr;
+  Int_t po_role, po_ok, po_np, po_n5, po_fps; Float_t po_pa, po_pd, po_ain, po_len, po_vtx, po_beam;
+  if(fpo){ tpo = new TTree("pairs", "parejas de measC_mock");
+    tpo->Branch("role", &po_role); tpo->Branch("ok", &po_ok); tpo->Branch("np", &po_np); tpo->Branch("farn5", &po_n5); tpo->Branch("prevtruesame", &po_fps);
+    tpo->Branch("prevangle", &po_pa); tpo->Branch("prevdist", &po_pd); tpo->Branch("angin", &po_ain); tpo->Branch("len", &po_len);
+    tpo->Branch("farvtx", &po_vtx); tpo->Branch("farbeam", &po_beam); }
   struct Src { TTree* t; TTree* tru; int fixedRole; };   // fixedRole -1: papel por entrada (roleOf)
   std::vector<Src> srcs;
   if(ext){ srcs.push_back({(TTree*)fx.Get("ana"), (TTree*)fx.Get("truth"), 0}); srcs.push_back({(TTree*)fpd->Get("ana"), (TTree*)fpd->Get("truth"), 1}); }
@@ -101,7 +110,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     // ---- reco: parejas
     Int_t nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N], krun, ksub, kevt;
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
-    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N], fV[N], fDedx[N];
+    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fAng[N], fAngRR[N], fPD[N], fPA[N], fV[N], fDedx[N], fB[N];
     Int_t fN5[N], kcNp[N], kcQ20[N], kcE20[N], fPS[N], tPdg[N], tPar[N], fPdg[N];
     const bool d01e = t->GetBranch("cand_fmc_farn5");
     if(joinCut && !d01e){ printf("ERROR: joinCut necesita la d01e (cand_fmc_farn5)\n"); return 1; }
@@ -114,7 +123,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
     I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
     I("cand_fmc_truek", fTK); I("cand_fmc_angmax", fAng); I("cand_fmc_angmax_rr", fAngRR); I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA); I("cand_fmc_dedx", fDedx);
-    if(d01e){ I("cand_fmc_farn5", fN5); I("cand_fmc_farvtx", fV); I("cand_truekc_npieces", kcNp); I("cand_truekc_nqe20", kcQ20); I("cand_truekc_nel20", kcE20); I("cand_fmc_prevtruesame", fPS); I("cand_truepdg", tPdg); I("cand_trueparentpdg", tPar); I("cand_fmc_truepdg", fPdg); }
+    if(d01e){ I("cand_fmc_farn5", fN5); I("cand_fmc_farvtx", fV); I("cand_fmc_farbeam", fB); I("cand_truekc_npieces", kcNp); I("cand_truekc_nqe20", kcQ20); I("cand_truekc_nel20", kcE20); I("cand_fmc_prevtruesame", fPS); I("cand_truepdg", tPdg); I("cand_trueparentpdg", tPar); I("cand_fmc_truepdg", fPdg); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       const int r = roleE(e); if(r < 0)continue;
       t->GetEntry(e); nEv[r]++;
@@ -143,6 +152,8 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
         const bool joinOK = !joinCut || (fN5[j] <= 1 && (fV[j] < 0 || fV[j] > 10) && (joinCut < 2 || fPA[j] < 90));
         const float aIn = fAngRR[j] > rrMin ? fAng[j] : -1.f, aJ = (hasJoin && joinOK) ? fPA[j] : -1.f;
         const double ang = std::max(aIn, aJ);
+        if(tpo && d01e){ po_role = r; po_ok = ok; po_np = kcNp[j]; po_n5 = fN5[j]; po_fps = fPS[j]; po_pa = hasJoin ? fPA[j] : -1.f; po_pd = fPD[j];
+          po_ain = aIn; po_len = fL[j]; po_vtx = fV[j]; po_beam = fB[j]; tpo->Fill(); }
         if(wcat >= 0){ wrong[wcat]++; if(ang > 20)wrongS[wcat]++; if(wcat == 0 || wcat == 4){ wkeyN[wcat][wkey]++; if(ang > 20)wkeyS[wcat][wkey]++; } }
         for(int i = 0; i < 3; i++)if(ang > kTh[i]){ rS[r][i]++; if(ok)rSok[r][i]++; }
         // desglose (MC, 20 grados): 0 pareja incorrecta; 1 unión, quasi-elástico; 2 unión, vértice; 3 unión, misma K
@@ -197,5 +208,6 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
           printf("\n");
         }
       } } }
+  if(fpo){ fpo->cd(); tpo->Write(); fpo->Close(); printf("  parejas escritas en %s\n", pairOut); }
   return 0;
 }
