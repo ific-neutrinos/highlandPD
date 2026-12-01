@@ -451,3 +451,5 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   beam slice y 0,26 % fuera. BDT y showers (`technote_bdt_showers.C`): de los signal muons de B que son shower (19 %),
   el BDT deja el 14 % (trazas 32 %); en la ventana pasan del 10 % al 6 % de la señal. Pendientes de decisión: pileup
   (fondo o señal) y adoptar el BDT con todos los signal muons.
+
+- **1-dic, factorización de B (revisión de la nota, comentarios V2 del usuario):** `measB_mock.C` separa r = p/eps. Señal de B = origen 0-3, K en el volumen activo y partícula del haz con final true a z > 0. Con calidad, BDT, 150-400 (MC entero, d01e, `measB_mock_d01e_factor.log`): e/mu/pi 650 mu de K = 613 señal + 20 cascada antes del TPC + 17 pileup (p = 0,943; eps = 613/4199 = 0,146); K 136 = 130 + 5 + 1 (p = 0,956, eps = 0,145); p del haz: 20 mu de K. c pasa a ser solo el sesgo de la calidad: 0,983 (pi+), 1,027 (K+) (antes 0,946 y 0,986, que mezclaban lo de antes del TPC). Resultado idéntico (0,07030, cierre -0,26 sigma).

@@ -129,7 +129,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   // ---- microtree
   const int N = 1000, ND = 200;
   for(TTree* x : {t, tpd})if(x && (x->GetMaximum("ncand") > N || x->GetMaximum("seltrk_ndau") > ND)){ printf("ERROR: tamaño de los arrays\n"); return 1; }
-  Int_t run, sub, evt, sp, hs, q, tpdg, nd, nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
+  Int_t run, sub, evt, sp, hs, q, tpdg, nd, nc, pop[N], lev[N], sig[N], ko[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
   Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3], tend[4], reach[3] = {-999, -999, -999};
   Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
   bool hasReach = t->GetBranch("beam_reach") && (!tpd || tpd->GetBranch("beam_reach"));
@@ -140,7 +140,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   I("run", &run); I("subrun", &sub); I("evt", &evt); I("beam_truespecies", &sp); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_truepdg", &tpdg); I("beam_trueendpos", tend);
   I("seltrk_ndau", &nd); I("seltrk_endpos", end); I("seltrk_enddir", edir); I("seltrk_CNNscore", cnn);
   I("seltrk_dau_pos", dpos); I("seltrk_dau_endpos", dend); I("seltrk_dau_dir", ddir);
-  I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
+  I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_truekorigin", ko); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
   I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
   I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
   I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr);
@@ -171,6 +171,12 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   double nReach[2][2] = {{0}}, nBactReach[2][2] = {{0}}, nReachSub[kNSub][2] = {{0}}, nBactReachSub[kNSub][2] = {{0}}, nSpBQ[2][2] = {{0}}, nBSpBQ[2][2] = {{0}};
   // clases pi/mu/e: matriz del MC [true][reco] y reco en PD (total y por trozo)
   double mat[3][3] = {{0}}, recoPD[3] = {0}, recoSub[kNSub][3] = {{0}};
+  // factorización de r (1-dic, revisión de la nota): r = pureza / eficiencia. Señal de B (la de la cantidad publicada):
+  // mu de K origen 0-3, K parada en el volumen activo, partícula del haz con final true a z > 0. nSig: señal true en los
+  // eventos con calidad, por grupo (nSig) y por especie true (nSigSp, para c). nSel: mu de K seleccionados en el espectro
+  // por clase [papel][especie 0 e/mu/pi, 1 K, 2 p][0 señal, 1 cascada antes del TPC, 2 pileup, 3 otro origen]; nSelW igual
+  // en la ventana 205-240.
+  double nSig[2][2] = {{0}}, nSigSp[2][2] = {{0}}, nSel[2][3][4] = {{{0}}}, nSelW[2][3][4] = {{{0}}}, nSigSub[kNSub][2] = {{0}};
   for(int src = 0; src < (ext ? 2 : 1); src++){
   TTree* tt = src ? tpd : t; bind(tt);
   for(Long64_t e = (src || kfold) ? 0 : 1; e < tt->GetEntries(); e += (src || kfold) ? 1 : 2){
@@ -182,8 +188,11 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       if(ts >= 0 && tend[2] > 0){ const int na = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0;
         nReach[role][ts]++; nBactReach[role][ts] += na; if(role){ nReachSub[k][ts]++; nBactReachSub[k][ts] += na; }
         if(role == 0 && hasW){ auto it = wBact.find(Key{run, sub, evt}); if(it != wBact.end())for(int m = 0; m < kNM; m++)nBactReachW[ts][m] += it->second[m]; } }
-      if(ts >= 0 && hs && q == 1){ nSpBQ[role][ts]++; nBSpBQ[role][ts] += nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0; } }
-    if(sp < 0 || sp > 1 || !hs || q != 1)continue;
+      if(ts >= 0 && hs && q == 1){ nSpBQ[role][ts]++; nBSpBQ[role][ts] += nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0;
+        if(tend[2] > 0)nSigSp[role][ts] += nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0; } }
+    if(sp < 0 || sp > 2 || !hs || q != 1)continue;
+    if(sp < 2){
+    if(tend[2] > 0){ const double ns = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0; nSig[role][sp] += ns; if(role)nSigSub[k][sp] += ns; }
     nBeam[role][sp]++; if(role)nBeamSub[k][sp]++;
     const int nbt = nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0;
     nB[role][sp] += nbt; if(role)nBSub[k][sp] += nbt;
@@ -204,11 +213,15 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       const int rc = cnn[1] > emCut ? 2 : z1 > zMu ? 1 : 0;
       if(role == 0){ if(tr >= 0)mat[tr][rc]++; } else { recoPD[rc]++; recoSub[k][rc]++; }
     }
+    }
     for(int j = 0; j < nc; j++){
       if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
       buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
       buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
       if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
+      if(sig[j] == 1){ const int cl = (ko[j] >= 0 && ko[j] <= 3) ? (tend[2] > 0 ? 0 : 1) : ko[j] == 6 ? 2 : 3;
+        nSel[role][sp][cl]++; if(pr[j] >= 205 && pr[j] <= 240)nSelW[role][sp][cl]++; }
+      if(sp == 2)continue;
       hAll[role][sp]->Fill(pr[j]); if(role)hSub[k][sp]->Fill(pr[j]);
       if(sig[j] == 1)hK[role][sp]->Fill(pr[j]);
       else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[role][sp]->Fill(pr[j]);
@@ -321,7 +334,22 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       printf("     pulls en %zu trozos: media %+.2f, anchura %.2f\n", pull.size(), m, v);
     }
     // cantidad publicada: K+ que paran en el volumen activo por pi+ (K+) que entra en el TPC
-    { const double cMC = (nBactReach[0][s]/nReach[0][s])/(nBSpBQ[0][s]/nSpBQ[0][s]);
+    // factorización (1-dic): N_sig = N_K p, con p la pureza (fracción de los mu de K seleccionados que son señal de B) y
+    // eps la eficiencia (señal seleccionada / señal true con calidad); r = p/eps = nSig/nKspec. c = rendimiento true por
+    // partícula que llega al TPC / rendimiento true por partícula con calidad (misma señal). r c es igual al de antes
+    // salvo por los mu de B de otra especie del haz (ninguno en el grupo e/mu/pi).
+    { const double* cl = nSel[0][s]; const double nSelK = cl[0] + cl[1] + cl[2] + cl[3];
+      const double pur = cl[0]/nSelK, eff = cl[0]/nSig[0][s], r = pur/eff;
+      const double erRel = std::sqrt((1 - std::min(1., nSelK/nSig[0][s]))/nSelK);   // estadística del MC en r, como antes
+      const double cMC = (nBactReach[0][s]/nReach[0][s])/(nSigSp[0][s]/nSpBQ[0][s]);
+      printf("   FACTORIZACIÓN: mu de K seleccionados en el espectro (MC) %.0f = señal %.0f + cascada antes del TPC %.0f + pileup %.0f + otro origen %.0f\n",
+             nSelK, cl[0], cl[1], cl[2], cl[3]);
+      printf("     pureza p = %.4f (no señal f_ns = %.4f: antes del TPC %.4f, pileup %.4f, otro %.4f); eficiencia eps = %.0f/%.0f = %.4f; r = p/eps = %.3f +- %.1f %% (MC); c = %.4f\n",
+             pur, 1 - pur, cl[1]/nSelK, cl[2]/nSelK, cl[3]/nSelK, cl[0], nSig[0][s], eff, r, 100*erRel, cMC);
+      { const double* w = nSelW[0][s]; const double tw = w[0] + w[1] + w[2] + w[3];
+        printf("     en la ventana 205-240: %.0f = señal %.0f + antes del TPC %.0f + pileup %.0f + otro %.0f (p = %.4f)\n", tw, w[0], w[1], w[2], w[3], w[0]/std::max(1., tw)); }
+      { const double* w = nSel[1][s]; const double tw = w[0] + w[1] + w[2] + w[3];
+        printf("     PD (verdad): %.0f = señal %.0f + antes del TPC %.0f + pileup %.0f + otro %.0f (p = %.4f); señal true con calidad %.0f\n", tw, w[0], w[1], w[2], w[3], w[0]/std::max(1., tw), nSig[1][s]); }
       const double fpi = s == 0 ? fPi(recoPD) : 1.;
       const double R = nK*r/(nBeam[1][s]*fpi), eR = eK*r/(nBeam[1][s]*fpi);
       const double P = R*cMC/kBR, eP = eR*cMC/kBR, Pt = nBactReach[1][s]/nReach[1][s]/kBR, ePT = std::hypot(eP, P*erRel);
@@ -346,6 +374,9 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       double m = 0, v = 0; for(double x : pull)m += x; m /= std::max<size_t>(1, pull.size()); for(double x : pull)v += (x - m)*(x - m); v = std::sqrt(v/std::max<size_t>(1, pull.size() - 1));
       printf("     pulls en %zu trozos: media %+.2f, anchura %.2f\n", pull.size(), m, v); }
   }
+  for(int r = 0; r < 2; r++){ const double* w = nSel[r][2]; const double* v = nSelW[r][2];
+    printf("\nHaz de p (%s, con calidad, BDT): mu de K seleccionados %.0f (señal %.0f, antes del TPC %.0f, pileup %.0f, otro %.0f); en la ventana %.0f\n",
+           r ? "PD" : "MC", w[0] + w[1] + w[2] + w[3], w[0], w[1], w[2], w[3], v[0] + v[1] + v[2] + v[3]); }
   if(fig[0]){ cfig->SaveAs(Form("%s.pdf", fig)); cfig->SaveAs(Form("%s.png", fig)); }
   if(res)fclose(res);
   return 0;
