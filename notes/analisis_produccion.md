@@ -327,3 +327,25 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   por (run, subrun, evt). Comprobado con la d01d (`measB_mock_kfoldkeys_d01d.log`; MC v1_00-v1_05 d01d, PD v1_06+v1_08+v1_09
   d01d): 0 eventos sin clave; pi+ 0,0707 +- 10,4 % frente a 0,0720 (-1,8 %), K+ 0,275 +- 16,7 % frente a 0,289 (-4,9 %).
   Con la d01d o la d01e hay que pasar siempre `kfoldRef`.
+
+## 1-dic: d01e (10 bloques en local; MC v1_00-v1_05 juntados en `xs_v100to105d01e.root`, 356.920 eventos)
+
+- Pasada: 10 bloques con `Hecho` y `highlandPD df2ed7c`; 1.537 de 76.546 minitrees saltados por el pool (2,0 %), solo en
+  los bloques que empezaron por la mañana (v1_02, v1_07 y v1_08 sin ninguno: el pool volvió el 30-nov a mediodía). MC
+  356.920 eventos (-2,6 % frente a la d01), pseudo-datos 333.170 (-1,7 %). No se repiten por ahora (decisión del usuario).
+- **C, clasificación de la unión (`measC_join.C`, `measC_join_v100to105d01e.log`; parejas correctas, mu en 205-240):** 1.010
+  parejas; 334 con un trozo de otra partícula unido a > 20 grados en el extremo lejano. **Verdad: el último trozo de la K
+  tiene una K+ por madre (`truekc_npieces > 1`)**, no "el trozo anterior es la K madre" (`prevtrueismother`): en un
+  quasi-elástico Pandora pega a menudo el p o el pi del mismo vértice (de 141 quasi-elásticos, solo 50 con la K madre como
+  trozo anterior). Quasi-elásticos 141 (42 %, como en la d01d), vértice de producción 193 (trozo anterior pi+ 67, p 59,
+  pi- 28, gamma 25). Variables: `farvtx`/`farbeam` separan (vértice: mediana 4 cm; QE 44-67 cm), `farn5`/`farn10`
+  cuentan también el trozo anterior (`farn5 <= 1` = nada más que él), `prevangle` algo (QE mediana 68, vértice 103).
+  **`prevchi2k` y `prevdedx` no sirven** (miden un pico de Bragg en la unión y la K madre no para ahí; chi2 ~70 en las
+  dos clases). Cortes: `farn5 <= 1 && farvtx > 10` eff 52 %, pureza 60 %; `+ prevangle < 90` 39 % / 72 %;
+  `farn10 <= 1 && farvtx > 10 && prevangle < 90` 31 % / 85 % (pureza sin cortes 42 %).
+- **C, ángulos locales con hits (`cand_hseg_*`, mismo log):** los resúmenes por traza no separan. Signal muons (solo
+  dispersión múltiple): `hseg_max` > 10 grados en el 57 %, > 20 en el 31 % (13 pares por traza; el 43 % de los > 10 en
+  los 6 cm finales). K de las parejas: `hseg_max` mediana 7-12 grados en todos los intervalos de ángulo true, y > 10 en el
+  ~50 % con y sin elástica, quasi-elástico o Coulomb > 5 en la cadena. Es la cola por segmento (1,7-4,5 % > 10 grados,
+  `segang_v100_1k`) multiplicada por ~13 pares. Hace falta lo ya apuntado (codo con posición libre, 3D, limpieza de
+  hits) y guardar los ángulos por par con su rango residual para un ajuste con la dispersión múltiple modelada.
