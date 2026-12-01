@@ -18,6 +18,9 @@
 // z > 0) = R x c / BR, con c = [mu de B con la K parada en el volumen activo por pi+ que llega al TPC] / [mu de B por pi+
 // con calidad], del MC (corrige el sesgo de la calidad del haz y la extrapolación), y BR(K+ -> mu+ nu) = 0,6356.
 //
+// piCut (1-dic, decisión del usuario: B como comparación datos/MC con el mismo procedimiento): último argumento = 1 reduce
+// el haz e/mu/pi a la clase pi reconstruida; NIVEL RECONSTRUIDO = N_K / partículas, y cambio de cada modelo ahí y en la verdad.
+//
 //   root -l -b -q 'test/phase2/measB_mock.C+("xs_v100to105d01b.root", "opt_bdt_final/dataset/weights/bdt0_BDT.weights.xml")'
 //
 // pdFile (28-nov): pseudo-datos de otro fichero (v1_06-v1_09, todas sus entradas; trozos de los pulls: entrada % 10) y
@@ -94,7 +97,7 @@ namespace mbm {
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0, const char* kfoldRef = ""){
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0, const char* kfoldRef = "", int piCut = 0){
   mbm::gBkgMode = bkgMode;
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
@@ -131,12 +134,14 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   for(TTree* x : {t, tpd})if(x && (x->GetMaximum("ncand") > N || x->GetMaximum("seltrk_ndau") > ND)){ printf("ERROR: tamaño de los arrays\n"); return 1; }
   Int_t run, sub, evt, sp, hs, q, tpdg, nd, nc, pop[N], lev[N], sig[N], ko[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
   Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3], tend[4], reach[3] = {-999, -999, -999};
+  Float_t kmw[10] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}; bool hasKmw = false;
   Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
   bool hasReach = t->GetBranch("beam_reach") && (!tpd || tpd->GetBranch("beam_reach"));
   auto bind = [&](TTree* t){
   t->SetBranchStatus("*", 0);
   auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
   if(hasReach)I("beam_reach", reach);
+  hasKmw = t->GetBranch("kmodel_w"); if(hasKmw)I("kmodel_w", kmw);
   I("run", &run); I("subrun", &sub); I("evt", &evt); I("beam_truespecies", &sp); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_truepdg", &tpdg); I("beam_trueendpos", tend);
   I("seltrk_ndau", &nd); I("seltrk_endpos", end); I("seltrk_enddir", edir); I("seltrk_CNNscore", cnn);
   I("seltrk_dau_pos", dpos); I("seltrk_dau_endpos", dend); I("seltrk_dau_dir", ddir);
@@ -176,6 +181,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   // eventos con calidad, por grupo (nSig) y por especie true (nSigSp, para c). nSel: mu de K seleccionados en el espectro
   // por clase [papel][especie 0 e/mu/pi, 1 K, 2 p][0 señal, 1 cascada antes del TPC, 2 pileup, 3 otro origen]; nSelW igual
   // en la ventana 205-240.
+  double nKw[2][kNM] = {{0}};   // comparación a nivel reconstruido: mu de K seleccionados pesados por modelo (peso del evento), MC
   double nSig[2][2] = {{0}}, nSigSp[2][2] = {{0}}, nSel[2][3][4] = {{{0}}}, nSelW[2][3][4] = {{{0}}}, nSigSub[kNSub][2] = {{0}};
   for(int src = 0; src < (ext ? 2 : 1); src++){
   TTree* tt = src ? tpd : t; bind(tt);
@@ -191,14 +197,12 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       if(ts >= 0 && hs && q == 1){ nSpBQ[role][ts]++; nBSpBQ[role][ts] += nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0;
         if(tend[2] > 0)nSigSp[role][ts] += nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0; } }
     if(sp < 0 || sp > 2 || !hs || q != 1)continue;
+    // piCut (1-dic): con 1, el haz e/mu/pi se reduce a la clase pi reconstruida (sin e ni mu): denominador = partículas
+    // de la clase pi, y todo (espectro, señal true, f_pi = 1) en esos eventos. La matriz usa siempre todo el grupo.
+    int rc = -1;
     if(sp < 2){
-    if(tend[2] > 0){ const double ns = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0; nSig[role][sp] += ns; if(role)nSigSub[k][sp] += ns; }
-    nBeam[role][sp]++; if(role)nBeamSub[k][sp]++;
-    const int nbt = nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0;
-    nB[role][sp] += nbt; if(role)nBSub[k][sp] += nbt;
     if(sp == 0){
       const int a = std::abs(tpdg), tr = a == 211 ? 0 : a == 13 ? 1 : a == 11 ? 2 : -1;
-      if(tr == 0){ nPiTrue[role]++; if(role)nPiSub[k]++; }
       // clase reconstruida (como measB_beampid.C, empalme con las hijas)
       float z1 = end[2];
       if(hasReach)z1 = reach[2] > -900 ? reach[2] : end[2];
@@ -210,9 +214,15 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
         if(std::abs(c) < 0.95)continue;
         z1 = std::max(z1, d0 < d1 ? dend[i][2] : dpos[i][2]);
       }
-      const int rc = cnn[1] > emCut ? 2 : z1 > zMu ? 1 : 0;
+      rc = cnn[1] > emCut ? 2 : z1 > zMu ? 1 : 0;
       if(role == 0){ if(tr >= 0)mat[tr][rc]++; } else { recoPD[rc]++; recoSub[k][rc]++; }
     }
+    if(piCut && sp == 0 && rc != 0)continue;
+    if(sp == 0 && std::abs(tpdg) == 211){ nPiTrue[role]++; if(role)nPiSub[k]++; }
+    if(tend[2] > 0){ const double ns = nBact.count(Key{run, sub, evt}) ? nBact[Key{run, sub, evt}] : 0; nSig[role][sp] += ns; if(role)nSigSub[k][sp] += ns; }
+    nBeam[role][sp]++; if(role)nBeamSub[k][sp]++;
+    const int nbt = nBtrue.count(Key{run, sub, evt}) ? nBtrue[Key{run, sub, evt}] : 0;
+    nB[role][sp] += nbt; if(role)nBSub[k][sp] += nbt;
     }
     for(int j = 0; j < nc; j++){
       if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
@@ -223,7 +233,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
         nSel[role][sp][cl]++; if(pr[j] >= 205 && pr[j] <= 240)nSelW[role][sp][cl]++; }
       if(sp == 2)continue;
       hAll[role][sp]->Fill(pr[j]); if(role)hSub[k][sp]->Fill(pr[j]);
-      if(sig[j] == 1)hK[role][sp]->Fill(pr[j]);
+      if(sig[j] == 1){ hK[role][sp]->Fill(pr[j]); if(role == 0 && hasKmw)for(int m = 0; m < kNM; m++)nKw[sp][m] += kmw[m]; }
       else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[role][sp]->Fill(pr[j]);
     }
   }
@@ -240,6 +250,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   else printf("MC = entrada%%4 == 1, pseudo-datos (PD) = entrada%%4 == 3 (v1_00-v1_05; el BDT se entrenó con la mitad par); mu por %s\n", hasReach ? "beam_reach" : "hijas del primario");
   printf("Fracción de pi del grupo (e: CNN EM > %.2f; mu: final empalmado > %.0f cm): MC true %.4f; PD true %.4f, reconstruida sin corregir %.4f, corregida %.4f\n",
          emCut, zMu, nPiTrue[0]/nBeam[0][0], nPiTrue[1]/nBeam[1][0], recoPD[0]/(recoPD[0] + recoPD[1] + recoPD[2]), fPi(recoPD));
+  if(piCut)printf("piCut = 1: haz e/mu/pi reducido a la clase pi. Vale el NIVEL RECONSTRUIDO; las líneas por pi+ y la CANTIDAD PUBLICADA del e/mu/pi no están adaptadas (usan f_pi del grupo y c sin la clase): para el número corregido, piCut = 0\n");
   const char* sn[2] = {"e/mu/pi", "K"};
   for(int s = 0; s < 2; s++){
     TH1D tK(*hK[0][s]), tP(*hP[0][s]);
@@ -297,6 +308,18 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       lf->AddEntry(d, "pseudo-data", "lep"); lf->AddEntry(fK, Form("fit: kaon muons (%.0f #pm %.0f)", nK, eK), "f"); lf->AddEntry(fP, "fit: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f");
       lf->AddEntry(fB, gBkgMode == 0 ? "fit: exp(pol2)" : gBkgMode <= 2 ? "fit: other bkg. (sim. shape)" : "fit: other bkg. (smoothed sim.)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
     printf("   ajuste PD: N_K = %.1f +- %.1f (true %.0f: %+.1f %%)%s\n", nK, eK, hK[1][s]->Integral(), 100*(nK/hK[1][s]->Integral() - 1), ok ? "" : " (ajuste no convergió)");
+    // comparación a nivel reconstruido (1-dic, decisión del usuario: B como datos frente a MC con el mismo procedimiento):
+    // Y_reco = N_K / N_haz con calidad (y clase pi con piCut). PD: N_K del ajuste; MC: mu de K seleccionados (true), y
+    // por modelo con el peso de producción del evento. Se compara la separación de los modelos aquí y en la verdad.
+    { const double yPD = nK/nBeam[1][s], eyPD = eK/nBeam[1][s], yMC = hK[0][s]->Integral()/nBeam[0][s], yPDt = hK[1][s]->Integral()/nBeam[1][s];
+      const double eMC = yMC/std::sqrt(std::max(1., hK[0][s]->Integral()));
+      printf("   NIVEL RECONSTRUIDO%s: Y_reco = N_K/N_haz: PD %.5f +- %.5f (%.1f %%), verdad del PD %.5f; MC nominal %.5f +- %.5f; PD/MC = %.3f +- %.3f\n",
+             piCut && s == 0 ? " (clase pi)" : "", yPD, eyPD, 100*eyPD/yPD, yPDt, yMC, eMC, yPD/yMC, yPD/yMC*std::hypot(eyPD/yPD, eMC/yMC));
+      if(hasKmw && hasW){
+        const char* mn[kNM] = {"BERT", "FTFP_BERT", "FTFP", "INCL", "BERT_g4112", "FTFP_BERT_g4112", "FTFP_g4112", "INCL_g4112"};
+        printf("     modelos, cambio respecto al nominal: reconstruido (pesos del evento) / verdad (cantidad publicada):");
+        for(int m = 0; m < kNM; m++)printf(" %s %+.1f / %+.1f %%", mn[m], 100*(nKw[s][m]/hK[0][s]->Integral() - 1), 100*(nBactReachW[s][m]/nBactReach[0][s] - 1));
+        printf("\n"); } }
     { const double sc = nBeam[1][s]/nBeam[0][s];
       auto oth = [&](int r){ return hAll[r][s]->Integral() - hK[r][s]->Integral() - hP[r][s]->Integral(); };
       printf("   espectro seleccionado, PD frente a MC escalado (x%.4f): total %.0f / %.0f (%+.1f %%), mu de K %.0f / %.0f (%+.1f %%), pi de K->pipi %.0f / %.0f (%+.1f %%), resto %.0f / %.0f (%+.1f %%)\n", sc,
