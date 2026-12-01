@@ -86,3 +86,5 @@ análisis se hará también a 3 y 7 GeV.
 - Primer artículo propuesto: B a 6 GeV (por pi+ y por K+) con comparación de modelos, y C si el codo funciona y la
   estadística llega (~50 dispersiones por encima de 20 grados, estimación grosera). A después, cuando esté resuelta la
   separación de la producción secundaria.
+
+- **1-dic, decisión del usuario sobre C:** dispersión con un K+ en el estado final por encima de 20 grados (10 y 30 variantes), sin separar elástica de quasi-elástica en el primer artículo; la elástica de ángulo pequeño, fuera. El método de los hits deja de estar en el camino crítico de C (mejora la variante de 10 grados y la eficiencia en los codos que Pandora no parte). Detalle: `analisis_produccion.md` (1-dic).

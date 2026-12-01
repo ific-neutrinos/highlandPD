@@ -357,3 +357,13 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   por clave con `kfoldRef = xs_v100to105d01c.root`, 0 eventos sin clave; fondo modo 2): **pi+ 0,0703 +- 9,9 % frente a
   0,0721 (-2,5 %, -0,26 sigma); K+ 0,285 +- 15,0 % frente a 0,288 (-1,0 %)**. Figura `figs/measB_result_d01e.png`
   (modelos "0,5"): Bertini 10.6 y FTFP_BERT 11.2 a +1,4 y -1,9 sigma estadísticas de la medida (9,9 %); entre ellos ~3,4.
+- **Verdad de la elástica (1-dic, d01e, 22.746 K que paran, árbol truth):** hadElastic en el 12,1 % de las K, > 5 grados en
+  el 4,1 %, > 10 en el 1,4 % (ángulo mediano 2,6 grados, 99 % < 24,5; > 20 solo el 1,7 % de las elásticas); quasi-elástico
+  > 5 en el 47,9 %, > 10 en el 47,0 %, > 20 en el 42,9 % (mediana 39 grados); Coulomb simple > 5 en el 3,4 %. Por debajo
+  de 400 MeV (el trozo reconstruido) hay 4.944 quasi-elásticos > 5 frente a 650 elásticas > 5. Dispersión múltiple de
+  la K (Highland, plano, 3 cm): ~1 grado a 200-300 MeV, 2 a 100, 4 a 50 (cerca de la parada).
+- **Decisión del usuario (1-dic): C = dispersión con un K+ en el estado final (elástica + quasi-elástica) por encima de 20
+  grados, variantes 10 y 30, sin separar elástica de quasi-elástica en el primer artículo** (separarlas: después). Está
+  dominada por el quasi-elástico (lo dice Geant4, no el método); bajar a 10 grados solo añade ~10 % de señal. Fuera del
+  primer artículo: la elástica por debajo de ~10 grados (pocas K y bajo la cola de la resolución). Mejorar los hits sigue
+  siendo útil para la variante de 10 y para los codos > 20 que Pandora no parte.
