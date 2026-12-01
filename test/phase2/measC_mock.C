@@ -42,7 +42,7 @@
 
 int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut = 0.19, double pMin = 205, double pMax = 240,
                double dMax = 5, double lMin = 5, double rrMin = 2, double nEvData = 438420,
-               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1, const char* pairOut = "", int popMode = 0, const char* wOut = "", const char* wOut2 = "", double cutOut = 0.2, double cutOut2 = 0.2){
+               const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, const char* kfoldRef = "", int joinCut = 0, double fmDedxMin = -1, const char* pairOut = "", int popMode = 0, const char* wOut = "", const char* wOut2 = "", double cutOut = 0.2, double cutOut2 = 0.2, double chi2KMax = -1){
   const double nAr = 1.396*6.02214e23/39.95;   // cm^-3
   const double kTh[3] = {10, 20, 30};
   const bool ext = pdFile[0], kfold = weights2[0];
@@ -159,6 +159,7 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
         }
         if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
         if(fmDedxMin > 0 && fDedx[j] <= fmDedxMin)continue;   // 1-dic: dE/dx de la madre forzada en su parada
+        if(chi2KMax > 0 && fC2K[j] >= chi2KMax)continue;        // 1-dic: chi2 de K de la madre forzada
         const bool ok = sig[j] == 1 && fTK[j] == 1;
         // parejas incorrectas (MC): 0 mu de señal, madre forzada que no es su K (por PDG de la madre forzada); 1 pi+ de una
         // K+ (K -> pi pi0 en reposo u otra desintegración) con su K como madre forzada; 2 pi+ de una K+, madre forzada que no
@@ -212,13 +213,15 @@ int measC_mock(const char* xs, const char* weights, int oddOnly = 1, double cut 
   }
   if(popMode > 0)for(int r = 0; r < 2; r++)printf("  %s por población: dentro %ld parejas (%ld correctas), fuera %ld (%ld correctas); BDT de fuera > %.2f (gemelo %.2f)\n",
                                               rn[r], popN[r][0], popOK[r][0], popN[r][1], popOK[r][1], cutOut, cutOut2);
+  if(chi2KMax > 0)printf("  madre forzada con chi2 de K < %.1f\n", chi2KMax);
   if(fmDedxMin > 0)printf("  madre forzada con dE/dx > %.1f MeV/cm en su parada\n", fmDedxMin);
   if(joinCut)printf("  uniones contadas solo si farn5 <= 1 y farvtx > 10%s\n", joinCut > 1 ? " y prevangle < 90" : "");
   { long tot = 0; for(long b : brk)tot += b;
     if(tot){ const char* bn[6] = {"pareja incorrecta", "correcta, unión en un quasi-elástico", "correcta, unión en el vértice de producción",
                                   "correcta, unión con la misma K (Pandora la partió)", "correcta, codo dentro, con dispersión > 20 en la cadena", "correcta, codo dentro, sin dispersión > 20 (falso)"};
       printf("  Desglose de las K dispersadas > 20 grados reconstruidas en el MC (%ld):\n", tot);
-      for(int k = 0; k < 6; k++)printf("    %-58s %4ld (%4.1f %%)\n", bn[k], brk[k], 100.*brk[k]/tot); } }
+      for(int k = 0; k < 6; k++)printf("    %-58s %4ld (%4.1f %%)\n", bn[k], brk[k], 100.*brk[k]/tot);
+      printf("    señal en lo contado (QE en la unión + codo con dispersión true): %.1f %%\n", 100.*(brk[1] + brk[4])/tot); } }
   { long tw = 0, tws = 0; for(int k = 0; k < 5; k++){ tw += wrong[k]; tws += wrongS[k]; }
     if(tw){ const char* wn[5] = {"mu de señal, madre forzada que no es su K", "pi+ de una K+, con su K como madre forzada",
                                  "pi+ de una K+, madre forzada que no es su K", "mu+ de una K+ que no es mu de señal", "otro candidato"};

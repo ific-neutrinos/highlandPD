@@ -429,3 +429,10 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   25-50 %): fuera de la beam slice el vértice de producción no está en el vértice del haz y farvtx no separa; de las
   uniones quasi-elásticas, fuera solo añade 18. Hacen falta variables de la unión que no dependan del haz (actividad en
   los hits, longitud y dE/dx del trozo anterior a lo largo de él, ángulo).
+- **C, selección de parejas (1-dic; las dos poblaciones con el BDT nuevo; `measC_mock` con `chi2KMax`; logs
+  `measC_mock_d01e_psel_*.log`, resumen `measC_psel_summary.log`):** el corte que limpia es el **chi2 de K de la madre
+  forzada < 10**: parejas del MC 1.327 -> 753, correctas 734 -> 670 (se queda el 91 %), pureza 55 -> 89 %; incorrectas en lo
+  contado a 20 grados 35 -> 13 %; error a 20 grados 6,7 -> 8,1 %, cierre +0,40 sigma (134,6 +- 10,9 frente a 130,2). Con
+  chi2_K < 5: pureza 92 %, error 8,9 %. BDT del mu más duro: pureza 66-74 % pero pierde más correctas (644, 524); dE/dx de la
+  madre > 5, distancia mu-K < 3 cm o K > 10 cm: casi nada. **Después de limpiar las parejas, el fondo dominante es el
+  vértice de producción: 44 % de lo contado** (quasi-elástico 32 %, codos dentro 9 %, misma K partida 3 %).
