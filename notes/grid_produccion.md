@@ -123,6 +123,14 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   lo común (transporte, eficiencia, detector).
 - Antes de la producción: revisar `BeamVolume*` del módulo y los cortes de calidad del haz del análisis (ajustados a 6 GeV);
   tabla de la 11.2 a 7 GeV con `tools/g4models/run_fnal.sh`.
+- **Revisión del 1-dic:** `BeamVolume*` y `MuCandidateAxisRadius` valen (el eje es el mismo; las medias de calidad de 7 GeV
+  difieren < 1 cm de las de 6 y el radio es de 50 cm). **Lo que no valía: `NominalBeamMom: 6.0` fijo en
+  `CreateHighlandMiniTree_mc.fcl`**, que elige la PID de la instrumentación del haz en el módulo (`GetPID(beamEvent,
+  fNominalBeamMom)`: no se rehace después) y los cortes de calidad del haz del análisis (`GetBeamQualityCuts`, por
+  `NominalBeamMom` del evento; los de 7 GeV ya están en `pdUtils.parameters.dat`). Arreglado sin tocar el fcl ni el tarball
+  (highlandAnalysis `99c79c6`): `submit.sh` toma `BEAM_MOM` del nombre de la lista (`<N>GeV`; obligatorio si no lo lleva,
+  como en `retry_<wf>.txt`) y el jobscript lo añade al final de su copia del fcl (la línea "NominalBeamMom:" queda en el log
+  de cada trabajo). La lista de 7 GeV no está en el tarball `0808ff92`: hace falta tarball nuevo.
 - Tamaño (paso 1 del usuario, 30-nov): 7 GeV 27.292 ficheros; 3 GeV v1_00 10.407, v1_01 10.199, v1_02 10.260 (30.866). Con 10
   eventos por fichero (a confirmar): ~273.000 y ~309.000 eventos, ~0,5 TB de minitrees cada una (~1 TB en total; persistent
   quedaría en ~2,3 TB de 5).
