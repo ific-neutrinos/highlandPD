@@ -537,7 +537,12 @@ namespace muCandUtils {
                           // Ar (KaonXS), dentro del volumen activo: elásticas (hadElastic) e inelásticas (pasos K+ -> K+) que
                           // ocurren, y n_Ar int sigma dx de cada una a lo largo de la cadena; trOK = 0 si algún trozo no tiene
                           // trayectoria (se toma la recta entre sus extremos)
-                          Int_t trNEl = -1, trNInel = -1, trOK = -1; Float_t trIEl = -1, trIInel = -1; };
+                          Int_t trNEl = -1, trNInel = -1, trOK = -1; Float_t trIEl = -1, trIInel = -1;
+                          // longitud de la cadena en el volumen activo por intervalo de energía cinética de la K (kTBins, MeV):
+                          // denominador por intervalos (thin slice) de la medida C; -1 sin tabla
+                          static const int kNT = 8;
+                          Float_t lenT[kNT] = {-1, -1, -1, -1, -1, -1, -1, -1}; };
+  const double kTBins[TrueKChainInfo::kNT + 1] = {0, 50, 100, 200, 300, 400, 600, 1000, 1e6};   // MeV
 
   // ---- Secciones eficaces de K+ en Ar para el transporte (1-dic-2026) ----
   // Tabla de pdSystematics/data/kaonArXS.txt (T en MeV, sigma elástica e inelástica en mb; tools/g4models/kxsec de la nota
@@ -581,13 +586,15 @@ namespace muCandUtils {
     c.nPieces = 0; c.nEl20 = c.nEl30 = c.nQE20 = c.nQE30 = c.nEl20Low = c.nQE20Low = 0; c.length = 0; c.maxIsQE = 0;
     c.nHE = c.nHE5 = c.nHE10 = c.nQE5 = c.nQE10 = c.nCS5 = 0;
     const bool xs = KaonXSTable().lt.size() >= 2;
-    if(xs){ c.trNEl = c.trNInel = 0; c.trIEl = c.trIInel = 0; c.trOK = 1; }
+    if(xs){ c.trNEl = c.trNInel = 0; c.trIEl = c.trIInel = 0; c.trOK = 1; for(int b = 0; b < TrueKChainInfo::kNT; b++)c.lenT[b] = 0; }
     // transporte: n_Ar sigma(T) dx de un tramo recto entre a y b, con T en su punto medio, si ese punto está en el volumen activo
     auto addPath = [&](const TVector3& a, const TVector3& b, double T){
       if(!xs || !InActive(0.5*(a + b)))return;
       double se, si; if(!KaonXS(T, se, si))return;
       const double dx = (b - a).Mag();
       c.trIEl += kNAr*se*1e-27*dx; c.trIInel += kNAr*si*1e-27*dx;
+      int bt = 0; while(bt < TrueKChainInfo::kNT - 1 && T >= kTBins[bt + 1])bt++;
+      c.lenT[bt] += dx;
     };
     const AnaTrueParticleB* piece = k;
     for(int depth = 0; depth < 50 && piece; depth++){
@@ -952,6 +959,9 @@ namespace muCandUtils {
     // añadidas el 30-nov (medida C): ángulos locales con los hits del candidato (control: dispersión múltiple y resolución
     // con los mu) y de la forced mother más cercana (la K); solo en el rango del ajuste de B (p de rango 150-400 MeV/c)
     HitSeg hSeg, fmcSeg;
+    // 1-dic (medida C): la madre forzada más cercana es una K+ anterior de la cadena de la K madre del candidato (pasos K+ -> K+
+    // hacia atrás, sin contar la propia K madre): 1 sí, 0 no, -1 sin madre forzada o sin K madre true
+    Int_t fmcTrueKChain = -1;
     Int_t nDauTrk, nDauShw, dauHits, dauNearStop; Float_t dauMaxMichel;
     Int_t tKOrigin; Float_t tStartZ, tEndZ, tMom;
     // añadidas el 23-nov: conexión con el vértice primario (vc*, -1 sin vértice) y error del vértice (truth)
@@ -1205,7 +1215,18 @@ namespace muCandUtils {
       auto im = t ? byID.find(t->ParentID) : byID.end();
       c.tKLength = (im != byID.end() && im->second->PDG == 321) ? (V(im->second->PositionEnd) - V(im->second->Position)).Mag() : -1;
       c.tKScat = (im != byID.end() && im->second->PDG == 321) ? TrueScatter(im->second) : TrueScat();
-      c.tKChain = (im != byID.end() && im->second->PDG == 321) ? TrueKChain(im->second, byID) : TrueKChainInfo(); }
+      c.tKChain = (im != byID.end() && im->second->PDG == 321) ? TrueKChain(im->second, byID) : TrueKChainInfo();
+      if(c.fmc.dist >= 0 && c.fmc.part && im != byID.end() && im->second->PDG == 321){
+        const AnaTrueParticleB* ft = static_cast<const AnaTrueParticleB*>(c.fmc.part->TrueObject);
+        c.fmcTrueKChain = 0;
+        const AnaTrueParticleB* q = im->second;
+        for(int depth = 0; ft && depth < 50; depth++){
+          auto iq = byID.find(q->ParentID);
+          if(iq == byID.end() || iq->second->PDG != 321)break;
+          q = iq->second;
+          if(q->ID == ft->ID){ c.fmcTrueKChain = 1; break; }
+        }
+      } }
     { const Dau d = Daughters(p, stop, byUID); c.nDauTrk = d.nTrk; c.nDauShw = d.nShw; c.dauHits = d.hits; c.dauNearStop = d.nearStop; c.dauMaxMichel = d.maxMichel; }
     c.tKOrigin = KOrigin(t, beamTrue, byID);
     c.tStartZ = t ? t->Position[2] : -999; c.tEndZ = t ? t->PositionEnd[2] : -999; c.tMom = t ? 1000.*t->Momentum : -1;
