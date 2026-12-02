@@ -154,3 +154,7 @@ elegida a mano (crítica del usuario al +-20 % del transporte y a las variantes 
   intervalo de momento de la K, beam slice, que depende del momento) o asignar la parte que no se cancela. Confirmar con
   el MC de 3 GeV que los modelos coinciden con nuestros pesos. Estadística a 3 GeV: señal ~0,5 x la de 6 GeV por pi+,
   ~284.000 disparos pi-like en 2018 (error parecido o algo mayor que a 7 GeV).
+- **BDT nominal = el de todos los signal muons como señal (decisión del usuario, 2-dic):** `opt_bdt_all` (umbral 0,20) y
+  gemelo `opt_bdt_all_h1` (0,21) dentro de la beam slice; `opt_bdt_allout{,_h1}` fuera. Mismo rendimiento que el de
+  noviembre dentro (ROC 0,915/0,916) y definición físicamente correcta (C-not-B no es fondo; las capas se separan
+  después). Sustituye a `opt_bdt_final{,_h1}` (0,19/0,20) en todas las macros de B y C a partir de ahora.
