@@ -371,6 +371,23 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       double nKm = hK[0][s]->Integral();
       if(SidebandCount(*hAll[0][s], tK, tP, nKm, hP[0][s]->Integral(), nS, eS, c2, nd))
         printf("     MC contra sí mismo: N_K = %.1f +- %.1f (true %.0f: %+.1f %%, %+.2f sigma)\n", nS, eS, nKm, 100*(nS/nKm - 1), (nS - nKm)/eS); }
+    // dispersión esperada de la diferencia plantilla - bandas (2-dic): 300 réplicas Poisson del espectro de los PD (bin a
+    // bin), los dos métodos en cada una; la dispersión de la diferencia relativa es su fluctuación estadística con toda la
+    // estadística, y la diferencia observada se compara con ella
+    { TRandom3 rnd(4321); std::vector<double> dif, pt, ps; const double tru = hK[1][s]->Integral();
+      double nT0 = nK, nS0 = 0, eS0, c2; int nd; SidebandCount(*hAll[1][s], tK, tP, nK, par[1], nS0, eS0, c2, nd);
+      for(int it = 0; it < 300; it++){
+        TH1D r(*hAll[1][s]); for(int b = 1; b <= nb; b++)r.SetBinContent(b, rnd.Poisson(hAll[1][s]->GetBinContent(b)));
+        double nT, eT, pr2[5]; if(!Fit(r, tK, tP, nT, eT, pr2))continue;
+        double nS, eS; if(!SidebandCount(r, tK, tP, nT, pr2[1], nS, eS, c2, nd) || nS <= 0)continue;
+        dif.push_back(2*(nT - nS)/(nT + nS)); }
+      double m = 0, q = 0; for(double x : dif)m += x; m /= std::max<size_t>(1, dif.size()); for(double x : dif)q += (x - m)*(x - m); q = std::sqrt(q/std::max<size_t>(1, dif.size() - 1));
+      const double d0 = 2*(nT0 - nS0)/(nT0 + nS0);
+      // las réplicas fluctúan alrededor del espectro observado: su media es la diferencia observada (no sirve de
+      // referencia); su dispersión es la fluctuación estadística de la diferencia, que se compara con cero
+      printf("     diferencia plantilla - bandas (relativa a la media): observada %+.1f %%; fluctuación estadística (dispersión en %zu réplicas Poisson de los PD) %.1f %% -> %.2f sigma de cero\n",
+             100*d0, dif.size(), 100*q, q > 0 ? d0/q : 0.); (void)m;
+      (void)tru; }
     // comparación a nivel reconstruido (1-dic, decisión del usuario: B como datos frente a MC con el mismo procedimiento):
     // Y_reco = N_K / N_haz con calidad (y clase pi con piCut). PD: N_K del ajuste; MC: mu de K seleccionados (true), y
     // por modelo con el peso de producción del evento. Se compara la separación de los modelos aquí y en la verdad.

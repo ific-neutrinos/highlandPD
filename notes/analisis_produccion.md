@@ -590,3 +590,9 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   608; K 6 GeV 140+-15 / 127+-18 / 127; pi 7 GeV 223+-27 / 192+-38 / 185; K 7 GeV 46+-8 / 34+-13 / 38. Error 15-40 % mayor
   sin plantilla. Las dos encierran la verdad (plantilla de media +11 %, bandas -7 %); la diferencia (10-35 %) tiene su
   propia fluctuación (mismos datos): falta medir su dispersión esperada en subconjuntos antes de llamarla sistemático.
+- **Dispersión de la diferencia plantilla - bandas (2-dic; 300 réplicas Poisson bin a bin del espectro de los PD, los dos
+  métodos en cada una; `measB_sideband_{6,7}GeV.log`):** fluctuación estadística de la diferencia relativa: pi 6 GeV
+  11,3 %, K 6 GeV 23 %, pi 7 GeV 14 %, K 7 GeV 51 %. Diferencias observadas +18,5 / +9,4 / +14,8 / +30 %: 1,6 / 0,4 / 1,0 /
+  0,6 sigma de cero (pi 6 GeV 1,9 sigma frente a la diferencia en el MC contra sí mismo, -2,5 %). **Los dos métodos son
+  compatibles dentro de su fluctuación estadística.** En datos: la parte de la diferencia que supere esa fluctuación será
+  el sistemático de la forma del fondo (con el MC entero como plantilla a 7 GeV la fluctuación bajará).
