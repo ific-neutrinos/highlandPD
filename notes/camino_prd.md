@@ -147,3 +147,10 @@ elegida a mano (crítica del usuario al +-20 % del transporte y a las variantes 
   **Descartado (usuario):** el haz de K+ como control: las K+ del haz a 6-7 GeV no se paran (las que paran vienen de un
   K+ -> K+ y pasan por la misma selección). Quedan: muestras de control por variable (mu cósmicos que paran: Michel, parada,
   escala del p de rango) y la estabilidad frente al umbral / ajuste en intervalos de la salida del BDT.
+- **3 GeV como punto de control (decisión del usuario, 2-dic):** a 3 GeV todos los modelos coinciden (~3 %, Bertini);
+  si datos y MC coinciden ahí, queda comprobado en datos todo lo que no es producción (eficiencia, detector, transporte,
+  haz), y 6 y 7 GeV discriminan entre modelos. Forma: cociente doble (datos/MC a 6 o 7 GeV) / (datos/MC a 3 GeV), donde se
+  cancela lo común a las dos energías. Hay que demostrar qué es común (espectro de las K seleccionadas, eficiencia por
+  intervalo de momento de la K, beam slice, que depende del momento) o asignar la parte que no se cancela. Confirmar con
+  el MC de 3 GeV que los modelos coinciden con nuestros pesos. Estadística a 3 GeV: señal ~0,5 x la de 6 GeV por pi+,
+  ~284.000 disparos pi-like en 2018 (error parecido o algo mayor que a 7 GeV).
