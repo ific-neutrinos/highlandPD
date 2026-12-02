@@ -193,6 +193,7 @@ public:
     cand_hseg_n, cand_hseg_n5, cand_hseg_n10, cand_hseg_max, cand_hseg_maxrr, cand_hseg_med, cand_fmc_hseg_n, cand_fmc_hseg_n5, cand_fmc_hseg_n10, cand_fmc_hseg_max, cand_fmc_hseg_maxrr, cand_fmc_hseg_med,
     cand_fmc_prevtruepdg, cand_fmc_prevtrueismother, cand_fmc_prevchi2k, cand_fmc_prevdedx, cand_fmc_farn5, cand_fmc_farn10, cand_fmc_farhits10,
     cand_fmc_jnhits5, cand_fmc_jnhits10, cand_fmc_jnhits20, cand_fmc_jncharge5, cand_fmc_jncharge10, cand_fmc_jncharge20, cand_fmc_jnem10, cand_fmc_fardedx, cand_fmc_prevtrmean, cand_fmc_prevcnnem, cand_fmc_previstrack, cand_fmc_prevfarfaces, cand_fmc_farnhip5, cand_fmc_farnshw10, cand_fmc_faronbody,
+    cand_fmc_farn5c, cand_fmc_farn10c, cand_fmc_farnshw10c, cand_fmc_farntrk5c, cand_fmc_inlength, cand_fmc_intrmean, cand_fmc_inangle, cand_fmc_infaces,
     cand_truekc_nhe, cand_truekc_nhe5, cand_truekc_nhe10, cand_truekc_nqe5, cand_truekc_nqe10, cand_truekc_ncs5, cand_truekc_heangmax, cand_truekc_hekeatmax,
     cand_truekc_trnel, cand_truekc_trninel, cand_truekc_triel, cand_truekc_triinel, cand_truekc_trok,
     cand_fmc_truekchain,

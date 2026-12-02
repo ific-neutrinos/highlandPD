@@ -565,3 +565,11 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   (`muCandidateUtils.hxx:482`, `Type != kTrack`); fuera, la mayoría de vecinos son resúmenes. Arreglo: contar solo
   objetos completos (kShower / kTrack con hits) o usar los hits de alrededor (los no asociados también); nueva pasada.
   Pendiente: criterio reco de "traza cargada entrante que acaba en el vértice" (la otra mitad del techo).
+- **Variables nuevas de la unión para la pasada d01g (2-dic; `muCandidateUtils.hxx` en `ForcedMotherExtras`, ramas
+  `cand_fmc_farn5c/farn10c/farnshw10c/farntrk5c/inlength/intrmean/inangle/infaces`):** multiplicidad contando solo objetos
+  completos (con hits, trayectoria o hits de calorimetría; los de resumen inflaban la cuenta fuera de la beam slice) y
+  showers solo de Type kShower; traza entrante = traza completa más larga con un extremo a < 5 cm de la unión (longitud,
+  media truncada de dE/dx con `TruncMean`, ángulo con la K, distancia de su otro extremo a las caras). Regresión en local
+  (51 minitrees, 510 eventos comunes con `xs_local61d01e.root`): variables viejas idénticas en los 8.347 candidatos;
+  farn5c < farn5 en el 19 % de los 1.918 con extremo lejano; traza entrante en 219 (84,7 cm, 1,97 MeV/cm, 83 grados de
+  media). `measC_join.C` las lee (filas con AUC y árbol). Falta la pasada d01g en FNAL (con 3 GeV, decisión del usuario).

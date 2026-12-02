@@ -418,6 +418,15 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_fmc_farnhip5, "forced mother más cercana: partículas con un extremo a < 5 cm del extremo lejano y media truncada > 3,5 MeV/cm", ncand, N);
   AddVarMaxSizeVI (output(), cand_fmc_farnshw10, "forced mother más cercana: showers con un extremo a < 10 cm del extremo lejano", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_faronbody, "forced mother más cercana: distancia del extremo lejano al cuerpo de otra traza (a más de 5 cm de sus extremos; -1 si no hay a < 10 cm)", ncand, N);
+  // 2-dic (medida C): multiplicidad con objetos completos y traza entrante en la unión
+  AddVarMaxSizeVI (output(), cand_fmc_farn5c,     "forced mother más cercana: objetos completos (con hits o trayectoria) con un extremo a < 5 cm del extremo lejano", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farn10c,    "forced mother más cercana: objetos completos con un extremo a < 10 cm del extremo lejano", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farnshw10c, "forced mother más cercana: showers completos (Type kShower) con un extremo a < 10 cm del extremo lejano", ncand, N);
+  AddVarMaxSizeVI (output(), cand_fmc_farntrk5c,  "forced mother más cercana: trazas completas (o con traza forzada) con un extremo a < 5 cm del extremo lejano", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_inlength,   "forced mother más cercana: longitud de la traza entrante (la traza completa más larga con un extremo a < 5 cm del extremo lejano; -1 si no hay)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_intrmean,   "forced mother más cercana: media truncada de dE/dx de la traza entrante (MeV/cm)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_inangle,    "forced mother más cercana: ángulo entre la traza entrante (sentido de llegada) y la K (grados)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_infaces,    "forced mother más cercana: distancia del otro extremo de la traza entrante a las caras del volumen activo (negativa fuera)", ncand, N);
   AddVarMaxSizeVI (output(), cand_hseg_n, "ángulos locales con los hits del plano 2 (segmentos de 3 cm): pares de segmentos (-1 sin calcular: fuera de p 150-400)", ncand, N);
   AddVarMaxSizeVI (output(), cand_hseg_n5, "ángulos locales del candidato: pares con |ángulo| > 5 grados", ncand, N);
   AddVarMaxSizeVI (output(), cand_hseg_n10, "ángulos locales del candidato: pares con |ángulo| > 10 grados", ncand, N);
@@ -792,6 +801,9 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_fmc_prevtrmean, c.fmc.prevTrMean); output().FillVectorVar(cand_fmc_prevcnnem, c.fmc.prevCnnEM);
     output().FillVectorVar(cand_fmc_previstrack, c.fmc.prevIsTrack); output().FillVectorVar(cand_fmc_prevfarfaces, c.fmc.prevFarFaces);
     output().FillVectorVar(cand_fmc_farnhip5, c.fmc.farNHIP5); output().FillVectorVar(cand_fmc_farnshw10, c.fmc.farNShw10); output().FillVectorVar(cand_fmc_faronbody, c.fmc.farOnBody);
+    output().FillVectorVar(cand_fmc_farn5c, c.fmc.farN5c); output().FillVectorVar(cand_fmc_farn10c, c.fmc.farN10c); output().FillVectorVar(cand_fmc_farnshw10c, c.fmc.farNShw10c);
+    output().FillVectorVar(cand_fmc_farntrk5c, c.fmc.farNTrk5c); output().FillVectorVar(cand_fmc_inlength, c.fmc.inLength); output().FillVectorVar(cand_fmc_intrmean, c.fmc.inTrMean);
+    output().FillVectorVar(cand_fmc_inangle, c.fmc.inAngle); output().FillVectorVar(cand_fmc_infaces, c.fmc.inFaces);
     output().FillVectorVar(cand_hseg_n, c.hSeg.n); output().FillVectorVar(cand_hseg_n5, c.hSeg.n5); output().FillVectorVar(cand_hseg_n10, c.hSeg.n10);
     output().FillVectorVar(cand_hseg_max, c.hSeg.max); output().FillVectorVar(cand_hseg_maxrr, c.hSeg.maxRR); output().FillVectorVar(cand_hseg_med, c.hSeg.med);
     output().FillVectorVar(cand_fmc_hseg_n, c.fmcSeg.n); output().FillVectorVar(cand_fmc_hseg_n5, c.fmcSeg.n5); output().FillVectorVar(cand_fmc_hseg_n10, c.fmcSeg.n10);

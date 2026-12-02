@@ -43,6 +43,10 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   Int_t pop[N], jh5[N], jh10[N], jh20[N], jem[N], pIsT[N], nhip[N], nshw[N];
   Float_t onb[N], jq5[N], jq10[N], jq20[N], fdx[N], ptm[N], pcnn[N], pff[N];
   const bool d01f = t.GetBranch("cand_fmc_jnhits5");
+  // d01g (2-dic): multiplicidad con objetos completos y traza entrante
+  const bool d01g = t.GetBranch("cand_fmc_farn5c");
+  Int_t n5c[N], n10c[N], shc[N], tk5c[N]; Float_t inL[N], inT[N], inA[N], inF[N];
+  for(int j = 0; j < N; j++){ n5c[j] = n10c[j] = shc[j] = tk5c[j] = -1; inL[j] = inT[j] = inA[j] = -1; inF[j] = -999; }
   for(int j = 0; j < N; j++){ jh5[j] = jh10[j] = jh20[j] = jem[j] = pIsT[j] = nhip[j] = nshw[j] = -1; onb[j] = -1; jq5[j] = jq10[j] = jq20[j] = fdx[j] = ptm[j] = pcnn[j] = pff[j] = -1; pop[j] = 0; }
   t.SetBranchStatus("*", 0);
   auto I = [&](const char* b, void* a){ t.SetBranchStatus(b, 1); t.SetBranchAddress(b, a); };
@@ -55,6 +59,8 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   I("cand_hseg_n", hN); I("cand_hseg_n5", hN5); I("cand_hseg_n10", hN10); I("cand_hseg_max", hMax); I("cand_hseg_maxrr", hRR); I("cand_hseg_med", hMed);
   I("cand_fmc_hseg_n", kN); I("cand_fmc_hseg_n5", kN5); I("cand_fmc_hseg_n10", kN10); I("cand_fmc_hseg_max", kMax); I("cand_fmc_hseg_maxrr", kRR); I("cand_fmc_hseg_med", kMed);
   I("cand_pop", pop);
+  if(d01g){ I("cand_fmc_farn5c", n5c); I("cand_fmc_farn10c", n10c); I("cand_fmc_farnshw10c", shc); I("cand_fmc_farntrk5c", tk5c);
+    I("cand_fmc_inlength", inL); I("cand_fmc_intrmean", inT); I("cand_fmc_inangle", inA); I("cand_fmc_infaces", inF); }
   if(d01f){ I("cand_fmc_jnhits5", jh5); I("cand_fmc_jnhits10", jh10); I("cand_fmc_jnhits20", jh20); I("cand_fmc_jncharge5", jq5);
     I("cand_fmc_jncharge10", jq10); I("cand_fmc_jncharge20", jq20); I("cand_fmc_jnem10", jem); I("cand_fmc_fardedx", fdx);
     I("cand_fmc_prevtrmean", ptm); I("cand_fmc_prevcnnem", pcnn); I("cand_fmc_previstrack", pIsT); I("cand_fmc_prevfarfaces", pff);
@@ -62,6 +68,7 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   I("cand_truekc_nhe5", nhe5); I("cand_truekc_nqe5", nqe5); I("cand_truekc_nqe20", nqe20); I("cand_truekc_ncs5", ncs5); I("cand_truekc_npieces", npc);
 
   struct J { float pa, pl, pk, pe, b, v; int n5, n10, h10, qe, pdg, nqe20, mother;
+             int n5c, n10c, shc, tk5c; float inL, inT, inA, inF;
              int pop, jh5, jh10, jh20, jem, pIsT, nhip, nshw; float onb, jq5, jq10, jq20, fdx, ptm, pcnn, pff; };
   std::vector<J> join;                 // (I) uniones con otra partícula a > angJoin
   struct M { float max, rr, med; int n, n5, n10; };
@@ -84,6 +91,7 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
       nPrevOther++;
       if(fPA[j] <= angJoin){ nPrevOtherSmall++; continue; }
       join.push_back({fPA[j], fPL[j], fPK[j], fPE[j], fB[j], fV[j], fN5[j], fN10[j], fH10[j], npc[j] > 1 ? 1 : 0, fPPDG[j], nqe20[j], fPM[j] == 1 ? 1 : 0,
+                      n5c[j], n10c[j], shc[j], tk5c[j], inL[j], inT[j], inA[j], inF[j],
                       pop[j], jh5[j], jh10[j], jh20[j], jem[j], pIsT[j], nhip[j], nshw[j], onb[j], jq5[j], jq10[j], jq20[j], fdx[j], ptm[j], pcnn[j], pff[j]});
     }
   }
@@ -103,7 +111,9 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
     to.Branch("jnhits5", &x.jh5); to.Branch("jnhits10", &x.jh10); to.Branch("jnhits20", &x.jh20); to.Branch("jncharge5", &x.jq5);
     to.Branch("jncharge10", &x.jq10); to.Branch("jncharge20", &x.jq20); to.Branch("jnem10", &x.jem); to.Branch("fardedx", &x.fdx);
     to.Branch("prevtrmean", &x.ptm); to.Branch("prevcnnem", &x.pcnn); to.Branch("previstrack", &x.pIsT); to.Branch("prevfarfaces", &x.pff);
-    to.Branch("farnhip5", &x.nhip); to.Branch("farnshw10", &x.nshw); to.Branch("faronbody", &x.onb); to.Branch("idx", &ie);
+    to.Branch("farnhip5", &x.nhip); to.Branch("farnshw10", &x.nshw); to.Branch("faronbody", &x.onb);
+    to.Branch("farn5c", &x.n5c); to.Branch("farn10c", &x.n10c); to.Branch("farnshw10c", &x.shc); to.Branch("farntrk5c", &x.tk5c);
+    to.Branch("inlength", &x.inL); to.Branch("intrmean", &x.inT); to.Branch("inangle", &x.inA); to.Branch("infaces", &x.inF); to.Branch("idx", &ie);
     for(auto& y : join){ x = y; to.Fill(); ie++; }
     to.Write(); printf("árbol de uniones: %s (%zu)\n", outTree, join.size());
   }
@@ -150,6 +160,11 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
     row("farnhip5", [](const J& x){ return float(x.nhip); }, true);
     row("farnshw10", [](const J& x){ return float(x.nshw); }, true);
     row("faronbody", [](const J& x){ return x.onb; }, true);
+    if(d01g){ printf("    -- d01g: objetos completos y traza entrante --\n");
+      row("farn5c", [](const J& x){ return float(x.n5c); }, true); row("farn10c", [](const J& x){ return float(x.n10c); }, true);
+      row("farnshw10c", [](const J& x){ return float(x.shc); }, true); row("farntrk5c", [](const J& x){ return float(x.tk5c); }, true);
+      row("inlength (cm)", [](const J& x){ return x.inL; }, true); row("intrmean (MeV/cm)", [](const J& x){ return x.inT; }, true);
+      row("inangle (grados)", [](const J& x){ return x.inA; }, true); row("infaces (cm)", [](const J& x){ return x.inF; }, false); }
     for(int pp = 0; pp < 2; pp++){ int a = 0, b = 0; for(auto& x : join)if(x.pop == pp)(x.qe ? a : b)++;
       printf("    población %s: QE %d, vértice %d (QE %.1f %%)\n", pp ? "fuera" : "dentro", a, b, pct(a, a + b)); }
   }

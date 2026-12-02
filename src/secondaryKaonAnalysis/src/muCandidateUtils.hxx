@@ -324,6 +324,14 @@ namespace muCandUtils {
                    // sus extremos; la K sale de en medio de una traza; -1 si no hay a < 10 cm)
                    Int_t jnHits[3] = {-1, -1, -1}, jnEM10 = -1, prevIsTrack = -1, farNHIP5 = -1, farNShw10 = -1;
                    Float_t jnCharge[3] = {-1, -1, -1}, fardEdx = -1, prevTrMean = -1, prevCnnEM = -1, prevFarFaces = -999, farOnBody = -1;
+                   // 2-dic (medida C, enfoque ingenuo: el QE tiene 0-1 visibles y una K+ cargada que entra; la producción, mucha
+                   // actividad y el pi del haz o un K0L): multiplicidad contando solo objetos guardados completos (con hits o
+                   // trayectoria; los de resumen inflaban la cuenta fuera de la beam slice): trazas o showers con un extremo a
+                   // < 5 y < 10 cm, showers (Type kShower) a < 10 cm, trazas a < 5 cm; traza entrante = la traza completa más
+                   // larga (ni la K ni el mu) con un extremo a < 5 cm de la unión: longitud, media truncada de dE/dx (TruncMean),
+                   // ángulo con la dirección de la K en la unión, distancia de su otro extremo a las caras (negativa fuera)
+                   Int_t farN5c = -1, farN10c = -1, farNShw10c = -1, farNTrk5c = -1;
+                   Float_t inLength = -1, inTrMean = -1, inAngle = -1, inFaces = -999;
                    const AnaParticlePD* part = nullptr, *prevPart = nullptr;   // la partícula y su trozo anterior (no se guardan)
                    // extremo lejano (el inicio de la K) y sus distancias a la traza del primario de la beam slice y al vértice
                    // (27-nov, medida A: una K de la primera interacción empieza donde acaba el haz); -1 sin beam slice
@@ -499,6 +507,31 @@ namespace muCandUtils {
         m->prevChi2K = Chi2Trimmed(rb, 321, joinAtB, 0);
         double dA, dB; int nA, nB; EndsdEdx(rb, dA, dB, nA, nB); m->prevdEdx = joinAtB ? dB : dA;
       }
+      // 2-dic: multiplicidad con objetos completos y traza entrante
+      { m->farN5c = m->farN10c = m->farNShw10c = m->farNTrk5c = 0;
+        TVector3 ka, kb, kDir; const bool okK = Ends(m->part, ka, kb);
+        if(okK){ const bool farAtB = (kb - farP).Mag() < (ka - farP).Mag(); kDir = (farAtB ? ka - kb : kb - ka).Unit(); }   // de la unión hacia la parada
+        double bestL = -1;
+        for(const AnaParticlePD* r : parts){
+          if(r == m->part || r == self)continue;
+          const bool complete = !r->Hits[2].empty() || !r->TrjPoints.empty() || !CaloHits(r).empty();
+          if(!complete)continue;
+          TVector3 ra, rbp; if(!Ends(r, ra, rbp))continue;
+          const bool nearA = (ra - farP).Mag() <= (rbp - farP).Mag();
+          const double dd = std::min((ra - farP).Mag(), (rbp - farP).Mag());
+          if(dd < 5)m->farN5c++;
+          if(dd < 10){ m->farN10c++; if(r->Type == AnaParticlePD::kShower)m->farNShw10c++; }
+          const bool trk = r->Type == AnaParticlePD::kTrack || !r->ForcedTrack.empty();
+          if(dd >= 5 || !trk)continue;
+          m->farNTrk5c++;
+          const double L = (rbp - ra).Mag();
+          if(L <= bestL)continue;
+          bestL = L; m->inLength = L; m->inTrMean = TruncMean(r, false);
+          const TVector3 other = nearA ? rbp : ra, near = nearA ? ra : rbp;
+          m->inFaces = DistToFaces(other);
+          if(okK && L > 0){ const TVector3 rDir = (near - other).Unit();   // sentido de llegada a la unión
+            m->inAngle = std::acos(std::max(-1., std::min(1., rDir.Dot(kDir))))*180/M_PI; }
+        } }
       m->farN5 = m->farN10 = m->farHits10 = 0;
       for(const AnaParticlePD* r : parts){
         if(r == m->part || r == self)continue;
