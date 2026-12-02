@@ -142,5 +142,8 @@ elegida a mano (crítica del usuario al +-20 % del transporte y a las variantes 
   diferencia entre listas (comparten Bertini a esas energías): datos externos de K+ en núcleos (C, Si, Ca) y versiones de G4.
 - **Eficiencia (usuario):** demostrar que es igual en datos y MC, cuantificar la diferencia, o hacer la medida
   independiente de la eficiencia. Opciones en estudio: mu de K del haz de K+ (pico a 236 MeV/c, PID del haz) como muestra de
-  control de la eficiencia del BDT en datos frente a MC; mu cósmicos que paran para las variables del Michel; estabilidad de
+  control de la eficiencia del BDT en datos frente a MC (descartado, abajo); mu cósmicos que paran para las variables del Michel; estabilidad de
   datos/MC frente al umbral del BDT; reentrenar con todos los mu de K como señal (comentario del usuario del 1-dic).
+  **Descartado (usuario):** el haz de K+ como control: las K+ del haz a 6-7 GeV no se paran (las que paran vienen de un
+  K+ -> K+ y pasan por la misma selección). Quedan: muestras de control por variable (mu cósmicos que paran: Michel, parada,
+  escala del p de rango) y la estabilidad frente al umbral / ajuste en intervalos de la salida del BDT.
