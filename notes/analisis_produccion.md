@@ -573,3 +573,11 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   (51 minitrees, 510 eventos comunes con `xs_local61d01e.root`): variables viejas idénticas en los 8.347 candidatos;
   farn5c < farn5 en el 19 % de los 1.918 con extremo lejano; traza entrante en 219 (84,7 cm, 1,97 MeV/cm, 83 grados de
   media). `measC_join.C` las lee (filas con AUC y árbol). Falta la pasada d01g en FNAL (con 3 GeV, decisión del usuario).
+- **C, parejas esperadas en datos (2-dic; el usuario: en su tesis datos y MC dieron un número de parejas parecido):** con
+  el rendimiento del MC (6 GeV 2,17 por 1.000 eventos, 7 GeV 2,15) y los disparos de la tabla 3.2 de la tesis (6 GeV 690 k,
+  7 GeV 499 k, 3 GeV 520 k): 6 GeV ~1.500, 7 GeV ~1.070, 3 GeV ~500 (supone 0,45 x el rendimiento de 6 GeV, hasta tener el
+  MC), **total ~3.000 (~2.700 correctas)**; con 438 k disparos útiles a 6 GeV (pendiente), ~2.300. Prospectos (escalados de la
+  composición de 6 GeV): estadística ~4 % sin cortes, ~8 % con los de la unión; la precisión la marca el control del fondo
+  del vértice de producción (sin control en datos ~37 % con +-20 % en su tasa; con cortes y control en datos ~10-15 %):
+  integrada a > 20 grados ~12-18 % total, 2-3 intervalos de energía de la K a ~20-30 %.
+- **3 GeV (23698) acabado (2-dic):** el usuario lo recoge y hace el summarize; después, la pasada d01g (6, 7 y 3 GeV).
