@@ -495,3 +495,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   K+ que sobrevive / se destruye).
 - **K+ por protón (verdad, K+ parados en el volumen activo por p que llega al TPC):** 6 GeV 0,0149 +- 4 %, 7 GeV 0,0171 +- 6 %
   (+15 %, ~1,8 sigma). Con slice y calidad: 28.638 p a 6 GeV (262 mu de B), 9.520 a 7 GeV; seleccionados en el MC 21 y 8.
+- **Sistemáticos de B a nivel reconstruido (2-dic, `measB_syst.C` reescrito con la configuración nominal: k-fold, PD de
+  otro fichero, piCut = 1, fondo modo 2, PD/MC; logs `measB_syst_{6,7}GeV_d01f.log`).** El nominal reproduce measB_mock
+  (6 GeV N_K 595,1, PD/MC 0,985; 7 GeV 229,9, 1,035). Cambios de PD/MC (pi, 6 / 7 GeV): fondo plantilla x N +1,5 / -0,3 %,
+  alisada -4,2 / -10 %, exp(pol2) -6,3 / -12,9 %, exp(pol3) -14,5 / -16,7 %; rango 160-400 -5,4 / -0,7 %, 170-380 -6,7 /
+  +0,1 %; bins <= 1 %; Kpipi <= 1,6 %; escala del mu +-1 % -2,4 y -1,7 / -8,2 y -3,7 %; resolución +2 MeV/c +0,6 / +2,1 %;
+  BDT 0,15 / 0,23 (menos el cambio de la verdad) +2,0 y -4,0 / +1,3 y -17,1 %. Haz K: todo dominado por la estadística.
+  Ojo: el chi2 del nominal es malo (113/46 a 6 GeV) y las alisadas ajustan mejor (59/47), pero el 28-nov las alisadas y
+  exp(pol2) salieron sesgadas en los pulls de 10 trozos y el modo 2 no: las diferencias entre funciones de fondo no son
+  un sistemático tal cual. Pendiente: criterio (sesgo en trozos / Barlow) en vez de variaciones elegidas a mano.
