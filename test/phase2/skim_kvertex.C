@@ -37,7 +37,7 @@ namespace skv {
 int skim_kvertex(const char* input, int maxTop = 15){
   using namespace skv;
   skim::SkimReader r(input);
-  struct V { int qe, inAV, projPdg, nVis, nP, nN, nNuc; float projP, ang, keK; std::string top; };
+  struct V { int qe, inAV, projPdg, nVis, nP, nN, nNuc, beamVtx; float projP, ang, keK; std::string top; };
   std::vector<V> vs;
   const double act[6] = {-360., 360., 0., 607.5, 0., 695.};
   long nSig = 0, noParent = 0;
@@ -48,7 +48,7 @@ int skim_kvertex(const char* input, int maxTop = 15){
       nSig++;
       const int k = r.Parent(i); if(k < 0 || (*ev.t_pdg)[k] != 321){ noParent++; continue; }
       const int m = r.Parent(k); if(m < 0){ noParent++; continue; }   // la K del haz (sin madre guardada) se salta
-      V v{}; v.qe = (*ev.t_pdg)[m] == 321; v.projPdg = (*ev.t_pdg)[m]; v.projP = (*ev.t_pEnd)[m];
+      V v{}; v.qe = (*ev.t_pdg)[m] == 321; v.beamVtx = (m == ev.beamIdx); v.projPdg = (*ev.t_pdg)[m]; v.projP = (*ev.t_pEnd)[m];
       const float kx = (*ev.t_x)[k], ky = (*ev.t_y)[k], kz = (*ev.t_z)[k];
       v.inAV = kx > act[0] && kx < act[1] && ky > act[2] && ky < act[3] && kz > act[4] && kz < act[5];
       { const double c = (*ev.t_dxe)[m]*(*ev.t_dx)[k] + (*ev.t_dye)[m]*(*ev.t_dy)[k] + (*ev.t_dze)[m]*(*ev.t_dz)[k];
@@ -73,6 +73,22 @@ int skim_kvertex(const char* input, int maxTop = 15){
     }
   }
   printf("Signal muons: %ld; con K madre y vértice de origen guardado: %zu (sin madre de la K o K del haz: %ld)\n", nSig, vs.size(), noParent);
+  // techo en truth (2-dic): pureza de QE con cortes ingenuos sobre lo que se vería con una reconstrucción perfecta
+  { printf("\nTecho en truth (pureza de QE con cortes ingenuos; de partida %.1f %%):\n", 100.*std::count_if(vs.begin(), vs.end(), [](const V& v){ return v.qe; })/vs.size());
+    printf("  %-52s | eff QE | pureza QE\n", "corte");
+    auto row = [&](const char* name, std::function<bool(const V&)> f){ long a = 0, b = 0, nq = 0; for(auto& v : vs){ nq += v.qe; if(f(v))(v.qe ? a : b)++; }
+      printf("  %-52s | %5.1f %% | %5.1f %%\n", name, 100.*a/nq, 100.*a/std::max(1L, a + b)); };
+    row("ninguno", [](const V&){ return true; });
+    row("ángulo > 20 grados", [](const V& v){ return v.ang > 20; });
+    row("ángulo > 20 y no es el vértice del haz", [](const V& v){ return v.ang > 20 && !v.beamVtx; });
+    row("ángulo > 20 y <= 1 visible", [](const V& v){ return v.ang > 20 && v.nVis <= 1; });
+    row("ángulo > 20 y <= 2 visibles", [](const V& v){ return v.ang > 20 && v.nVis <= 2; });
+    row("ángulo > 20, <= 1 visible y no vértice del haz", [](const V& v){ return v.ang > 20 && v.nVis <= 1 && !v.beamVtx; });
+    row("ángulo > 20, <= 2 visibles y no vértice del haz", [](const V& v){ return v.ang > 20 && v.nVis <= 2 && !v.beamVtx; });
+    row("ángulo > 20, entrante cargado (no K0L/n) y no haz", [](const V& v){ return v.ang > 20 && !v.beamVtx && v.projPdg != 130 && v.projPdg != 310 && v.projPdg != 2112; });
+    row("ángulo > 20, <= 1 visible, entrante cargado, no haz", [](const V& v){ return v.ang > 20 && v.nVis <= 1 && !v.beamVtx && v.projPdg != 130 && v.projPdg != 310 && v.projPdg != 2112; });
+    long nb = 0, np = 0; for(auto& v : vs)if(!v.qe){ np++; nb += v.beamVtx; }
+    printf("  (producción en el vértice del haz: %.1f %%)\n", 100.*nb/np); }
   for(int qe = 1; qe >= 0; qe--){
     std::vector<V> c; for(auto& v : vs)if(v.qe == qe)c.push_back(v);
     printf("\n==================== %s: %zu (%.1f %%)\n", qe ? "QUASI-ELÁSTICO (madre de la K = K+)" : "VÉRTICE DE PRODUCCIÓN", c.size(), 100.*c.size()/vs.size());

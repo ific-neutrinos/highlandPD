@@ -554,3 +554,14 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   - Diferencias que se pueden usar en reco: multiplicidad de la actividad en el vértice; el QE tiene una traza entrante de K+
     (cargada, ~0,9 GeV/c, que acaba en el vértice), la producción un pi+ de alto momento (vértice del haz) o nada (K0L).
     (Lam y Sig cuentan aquí como visibles con el umbral genérico; el Lam es neutro y se ve por su desintegración.)
+- **C, pureza con cortes ingenuos (2-dic, enfoque del usuario: primero truth y cortes simples).**
+  **Techo en truth** (`skim_kvertex.C`, v1_00, vértice visto perfectamente; de partida 50 % QE): ángulo > 20 -> 87 % eff /
+  53 % pureza; + <= 1 visible -> 59 / 70 %; + entrante cargado (no K0L/n) y fuera del vértice del haz -> 84 / 70 %; **las
+  dos -> 59 % / 88 %**. Producción en el vértice del haz: solo 27 % (el resto, secundarias y K0L).
+  **Reco** (944 uniones > 20 grados de parejas correctas, 6 + 7 GeV; `measC_joincuts_d01f.log`): dentro de la beam slice
+  (de 47 %): farn5 <= 1 54 / 68 %; farn5 <= 2 y sin showers a 10 cm y no vértice del haz **58 / 75 %**; farn10 <= 1, sin
+  showers, no vértice **43 / 80 %**. **Fuera de la beam slice no funciona** (de 38 % a 43 % como mucho): `farNShw10` y
+  `farn5` cuentan los objetos guardados solo como resumen (Type desconocido, sin hits) como showers / vecinos
+  (`muCandidateUtils.hxx:482`, `Type != kTrack`); fuera, la mayoría de vecinos son resúmenes. Arreglo: contar solo
+  objetos completos (kShower / kTrack con hits) o usar los hits de alrededor (los no asociados también); nueva pasada.
+  Pendiente: criterio reco de "traza cargada entrante que acaba en el vértice" (la otra mitad del techo).
