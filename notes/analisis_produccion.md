@@ -533,3 +533,13 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   31, cósmicos que paran 0,7 frente a 3,1 y cargas de alrededor muy bajas: esos minitrees son anteriores a
   MuCandidateShowers, a los hits de la traza forzada y a las jerarquías completas de los candidatos (highlandAnalysis
   `249b8cd`, `d3e4678`, `aef13c4`...), así que no son comparables. **Primer control con la producción de datos.**
+- **C con la d01f (2-dic).** Referencia (BDT nuevo, las dos poblaciones, chi2 K de la madre < 10; logs
+  `measC_mock_d01f_{6,7}GeV_base.log`): 6 GeV MC 776 parejas (692 correctas, 89 %), 20 grados 136,9 +- 11,0 mb frente a 130,3
+  (+0,6 sigma), 10 y 30: +0,46 y +1,25 sigma; lo contado a 20 grados: vértice de producción 43,5 %, QE 31,8 %, incorrectas
+  12,7 %, señal 34,7 %. 7 GeV (mitades): 302 parejas MC (90 %), 20 grados 148,8 +- 20,9 frente a 135,3 (+0,65), señal 41 %.
+  **Clasificador de la unión con las variables nuevas** (`measC_join.C` con AUC por variable y `outTree`;
+  `measC_joinbdt.C`, BDT en dos mitades; 944 uniones > 20 grados de 6 + 7 GeV, QE 44 %; logs `measC_join_d01f_all.log`,
+  `measC_joinbdt_d01f_{nobeam,beam}.log`): mejores variables solas AUC 0,33-0,40 (en el sentido que separa, 0,60-0,67):
+  farn10, farn5, prevangle, jnhits5, jncharge5, prevcnnem, farnshw10 (el QE tiene menos actividad y menor ángulo); farvtx
+  0,65 (solo dentro). BDT combinado (validación cruzada): AUC 0,665 sin haz / 0,672 con haz; dentro 0,71, fuera 0,55-0,56.
+  Eff QE 55 % con pureza 61 % (de 44 %). **La unión QE / vértice de producción apenas se separa con la topología.**

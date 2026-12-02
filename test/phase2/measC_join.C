@@ -23,11 +23,13 @@
 #include <map>
 #include <vector>
 #include "TChain.h"
+#include "TFile.h"
+#include "TTree.h"
 #include "TObjArray.h"
 #include "TObjString.h"
 #include "TString.h"
 
-int measC_join(const char* files, double pMin = 205, double pMax = 240, double dMax = 5, double lMin = 5, double angJoin = 20, double prevMax = 3){
+int measC_join(const char* files, double pMin = 205, double pMax = 240, double dMax = 5, double lMin = 5, double angJoin = 20, double prevMax = 3, const char* outTree = ""){
   TChain t("ana");
   TObjArray* fl = TString(files).Tokenize(","); for(int i = 0; i < fl->GetEntries(); i++)t.Add(((TObjString*)fl->At(i))->GetString());
   if(!t.GetBranch("cand_hseg_max") || !t.GetBranch("cand_fmc_prevtrueismother")){ printf("ERROR: hace falta la d01e (cand_hseg_*, cand_fmc_prev*)\n"); return 1; }
@@ -37,6 +39,11 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   Int_t hN[N], hN5[N], hN10[N], kN[N], kN5[N], kN10[N], nhe5[N], nqe5[N], nqe20[N], ncs5[N], npc[N];
   Float_t pr[N], chi2mu[N], fD[N], fL[N], fPD[N], fPA[N], fPL[N], fPK[N], fPE[N], fB[N], fV[N], tAng[N], tLen[N];
   Float_t hMax[N], hRR[N], hMed[N], kMax[N], kRR[N], kMed[N];
+  // d01f (2-dic): variables de la unión sin haz y población
+  Int_t pop[N], jh5[N], jh10[N], jh20[N], jem[N], pIsT[N], nhip[N], nshw[N];
+  Float_t onb[N], jq5[N], jq10[N], jq20[N], fdx[N], ptm[N], pcnn[N], pff[N];
+  const bool d01f = t.GetBranch("cand_fmc_jnhits5");
+  for(int j = 0; j < N; j++){ jh5[j] = jh10[j] = jh20[j] = jem[j] = pIsT[j] = nhip[j] = nshw[j] = -1; onb[j] = -1; jq5[j] = jq10[j] = jq20[j] = fdx[j] = ptm[j] = pcnn[j] = pff[j] = -1; pop[j] = 0; }
   t.SetBranchStatus("*", 0);
   auto I = [&](const char* b, void* a){ t.SetBranchStatus(b, 1); t.SetBranchAddress(b, a); };
   I("ncand", &nc); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
@@ -47,9 +54,15 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   I("cand_truek_angmax", tAng); I("cand_truek_ntrj", tntrj); I("cand_truek_length", tLen);
   I("cand_hseg_n", hN); I("cand_hseg_n5", hN5); I("cand_hseg_n10", hN10); I("cand_hseg_max", hMax); I("cand_hseg_maxrr", hRR); I("cand_hseg_med", hMed);
   I("cand_fmc_hseg_n", kN); I("cand_fmc_hseg_n5", kN5); I("cand_fmc_hseg_n10", kN10); I("cand_fmc_hseg_max", kMax); I("cand_fmc_hseg_maxrr", kRR); I("cand_fmc_hseg_med", kMed);
+  I("cand_pop", pop);
+  if(d01f){ I("cand_fmc_jnhits5", jh5); I("cand_fmc_jnhits10", jh10); I("cand_fmc_jnhits20", jh20); I("cand_fmc_jncharge5", jq5);
+    I("cand_fmc_jncharge10", jq10); I("cand_fmc_jncharge20", jq20); I("cand_fmc_jnem10", jem); I("cand_fmc_fardedx", fdx);
+    I("cand_fmc_prevtrmean", ptm); I("cand_fmc_prevcnnem", pcnn); I("cand_fmc_previstrack", pIsT); I("cand_fmc_prevfarfaces", pff);
+    I("cand_fmc_farnhip5", nhip); I("cand_fmc_farnshw10", nshw); I("cand_fmc_faronbody", onb); }
   I("cand_truekc_nhe5", nhe5); I("cand_truekc_nqe5", nqe5); I("cand_truekc_nqe20", nqe20); I("cand_truekc_ncs5", ncs5); I("cand_truekc_npieces", npc);
 
-  struct J { float pa, pl, pk, pe, b, v; int n5, n10, h10, qe, pdg, nqe20, mother; };
+  struct J { float pa, pl, pk, pe, b, v; int n5, n10, h10, qe, pdg, nqe20, mother;
+             int pop, jh5, jh10, jh20, jem, pIsT, nhip, nshw; float onb, jq5, jq10, jq20, fdx, ptm, pcnn, pff; };
   std::vector<J> join;                 // (I) uniones con otra partícula a > angJoin
   struct M { float max, rr, med; int n, n5, n10; };
   std::vector<M> mu;                   // (II) signal muons con hseg
@@ -70,7 +83,8 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
       if(fPS[j] != 0)continue;
       nPrevOther++;
       if(fPA[j] <= angJoin){ nPrevOtherSmall++; continue; }
-      join.push_back({fPA[j], fPL[j], fPK[j], fPE[j], fB[j], fV[j], fN5[j], fN10[j], fH10[j], npc[j] > 1 ? 1 : 0, fPPDG[j], nqe20[j], fPM[j] == 1 ? 1 : 0});
+      join.push_back({fPA[j], fPL[j], fPK[j], fPE[j], fB[j], fV[j], fN5[j], fN10[j], fH10[j], npc[j] > 1 ? 1 : 0, fPPDG[j], nqe20[j], fPM[j] == 1 ? 1 : 0,
+                      pop[j], jh5[j], jh10[j], jh20[j], jem[j], pIsT[j], nhip[j], nshw[j], onb[j], jq5[j], jq10[j], jq20[j], fdx[j], ptm[j], pcnn[j], pff[j]});
     }
   }
   auto pct = [](double a, double b){ return b > 0 ? 100.*a/b : 0.; };
@@ -80,6 +94,19 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   printf("  con trozo anterior a < %.0f cm: %ld (misma K true %ld; otra partícula %ld, de ellas a <= %.0f grados %ld)\n", prevMax, nPrev, nPrevSame, nPrevOther, angJoin, nPrevOtherSmall);
 
   // ---------------- (I) clasificación de la unión ----------------
+  // árbol de las uniones (2-dic): para entrenar un clasificador QE / vértice (measC_joinbdt.C)
+  if(outTree[0]){
+    TFile fo(outTree, "RECREATE"); TTree to("join", "uniones > angJoin de las parejas correctas");
+    J x; Long64_t ie = 0;
+    to.Branch("qe", &x.qe); to.Branch("pop", &x.pop); to.Branch("prevangle", &x.pa); to.Branch("prevlength", &x.pl); to.Branch("farn5", &x.n5);
+    to.Branch("farn10", &x.n10); to.Branch("farhits10", &x.h10); to.Branch("farbeam", &x.b); to.Branch("farvtx", &x.v);
+    to.Branch("jnhits5", &x.jh5); to.Branch("jnhits10", &x.jh10); to.Branch("jnhits20", &x.jh20); to.Branch("jncharge5", &x.jq5);
+    to.Branch("jncharge10", &x.jq10); to.Branch("jncharge20", &x.jq20); to.Branch("jnem10", &x.jem); to.Branch("fardedx", &x.fdx);
+    to.Branch("prevtrmean", &x.ptm); to.Branch("prevcnnem", &x.pcnn); to.Branch("previstrack", &x.pIsT); to.Branch("prevfarfaces", &x.pff);
+    to.Branch("farnhip5", &x.nhip); to.Branch("farnshw10", &x.nshw); to.Branch("faronbody", &x.onb); to.Branch("idx", &ie);
+    for(auto& y : join){ x = y; to.Fill(); ie++; }
+    to.Write(); printf("árbol de uniones: %s (%zu)\n", outTree, join.size());
+  }
   int nQE = 0; for(auto& x : join)nQE += x.qe;
   const int nVX = join.size() - nQE;
   printf("\n(I) Uniones con otra partícula a > %.0f grados: %zu. Extremo lejano = vértice quasi-elástico (npieces > 1): %d (%.1f %%); vértice de producción: %d (%.1f %%)\n",
@@ -90,9 +117,12 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
     std::vector<std::pair<int, int>> v(m.begin(), m.end()); std::sort(v.begin(), v.end(), [](auto& a, auto& b){ return a.second > b.second; });
     printf("    PDG true del trozo anterior en el vértice de producción:"); for(size_t i = 0; i < std::min<size_t>(8, v.size()); i++)printf(" %d (%d)", v[i].first, v[i].second); printf("\n"); }
   printf("\n    Variable               | QE: 16 %% / mediana / 84 %%       | vértice: 16 %% / mediana / 84 %%\n");
+  // AUC (probabilidad de que un QE tenga un valor mayor que un vértice; 0,5 = no separa; lejos de 0,5 en cualquier sentido)
+  auto auc = [](const std::vector<float>& q, const std::vector<float>& v){ if(q.empty() || v.empty())return -1.;
+    double s = 0; for(float a : q)for(float b : v)s += a > b ? 1 : a == b ? 0.5 : 0; return s/(double(q.size())*v.size()); };
   auto row = [&](const char* name, std::function<float(const J&)> f, bool skipNeg){
     std::vector<float> q, v; for(auto& x : join){ const float y = f(x); if(skipNeg && y < 0)continue; (x.qe ? q : v).push_back(y); }
-    printf("    %-22s | %7.2f %7.2f %7.2f (%4zu)    | %7.2f %7.2f %7.2f (%4zu)\n", name, quant(q, .16), quant(q, .5), quant(q, .84), q.size(), quant(v, .16), quant(v, .5), quant(v, .84), v.size());
+    printf("    %-22s | %7.2f %7.2f %7.2f (%4zu)    | %7.2f %7.2f %7.2f (%4zu) | AUC %.2f\n", name, quant(q, .16), quant(q, .5), quant(q, .84), q.size(), quant(v, .16), quant(v, .5), quant(v, .84), v.size(), auc(q, v));
   };
   row("prevangle (grados)", [](const J& x){ return x.pa; }, true);
   row("prevlength (cm)", [](const J& x){ return x.pl; }, true);
@@ -103,6 +133,26 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
   row("farhits10", [](const J& x){ return float(x.h10); }, true);
   row("farbeam (cm)", [](const J& x){ return x.b; }, true);
   row("farvtx (cm)", [](const J& x){ return x.v; }, true);
+  if(d01f){
+    printf("    -- d01f: unión sin haz --\n");
+    row("jnhits5", [](const J& x){ return float(x.jh5); }, true);
+    row("jnhits10", [](const J& x){ return float(x.jh10); }, true);
+    row("jnhits20", [](const J& x){ return float(x.jh20); }, true);
+    row("jncharge5", [](const J& x){ return x.jq5; }, true);
+    row("jncharge10", [](const J& x){ return x.jq10; }, true);
+    row("jncharge20", [](const J& x){ return x.jq20; }, true);
+    row("jnem10", [](const J& x){ return float(x.jem); }, true);
+    row("fardedx (MeV/cm)", [](const J& x){ return x.fdx; }, true);
+    row("prevtrmean", [](const J& x){ return x.ptm; }, true);
+    row("prevcnnem", [](const J& x){ return x.pcnn; }, true);
+    row("previstrack", [](const J& x){ return float(x.pIsT); }, true);
+    row("prevfarfaces (cm)", [](const J& x){ return x.pff; }, true);
+    row("farnhip5", [](const J& x){ return float(x.nhip); }, true);
+    row("farnshw10", [](const J& x){ return float(x.nshw); }, true);
+    row("faronbody", [](const J& x){ return x.onb; }, true);
+    for(int pp = 0; pp < 2; pp++){ int a = 0, b = 0; for(auto& x : join)if(x.pop == pp)(x.qe ? a : b)++;
+      printf("    población %s: QE %d, vértice %d (QE %.1f %%)\n", pp ? "fuera" : "dentro", a, b, pct(a, a + b)); }
+  }
   // cortes sencillos: QE = trozo anterior tipo K que acaba en la unión y poca actividad
   printf("\n    Cortes (QE si se cumplen todos)                           |  eff QE | pureza QE | vértices que pasan\n");
   auto cut = [&](const char* name, std::function<bool(const J&)> f){
