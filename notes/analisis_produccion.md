@@ -453,3 +453,27 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   (fondo o señal) y adoptar el BDT con todos los signal muons.
 
 - **1-dic, factorización de B (revisión de la nota, comentarios V2 del usuario):** `measB_mock.C` separa r = p/eps. Señal de B = origen 0-3, K en el volumen activo y partícula del haz con final true a z > 0. Con calidad, BDT, 150-400 (MC entero, d01e, `measB_mock_d01e_factor.log`): e/mu/pi 650 mu de K = 613 señal + 20 cascada antes del TPC + 17 pileup (p = 0,943; eps = 613/4199 = 0,146); K 136 = 130 + 5 + 1 (p = 0,956, eps = 0,145); p del haz: 20 mu de K. c pasa a ser solo el sesgo de la calidad: 0,983 (pi+), 1,027 (K+) (antes 0,946 y 0,986, que mezclaban lo de antes del TPC). Resultado idéntico (0,07030, cierre -0,26 sigma).
+
+## 2-dic: verificaciones de 7 GeV (d01f, workflow 23620) y B a 6 y 7 GeV
+
+- Ficheros en local: `xs_7GeV_0_d01f.root` (136.430 eventos) y `xs_7GeV_1_d01f.root` (136.410); d01f a 6 GeV juntada en
+  `xs_v100to105d01f.root` y `xs_v106to109d01f.root` (sin ficheros saltados por el pool). Macro `test/phase2/check7GeV.C`
+  (logs `check7GeV_{0,1}_d01f.log`, referencia `xs_v106to109d01f.root`).
+- `beam_nominal_mom` = 7 en todos. `beam_mom` en fracción del nominal (ya visto el 1-dic; no se usa).
+- **Haz true distinto de 6 GeV** (la definición de 7 GeV no es `gen_datadriven`): p de pi+ 7,007 rms 0,58 (6 GeV: 0,37);
+  posición x -4,4 (-5,8) cm, dirección x -0,201 (-0,184) con el doble de dispersión; composición pi 69,8 %, e 11,0 %,
+  K 4,3 %, p 9,3 % (6 GeV: 66,3 / 14,5 / 3,6 / 9,6).
+- **Beam slice: pi+ 52,0 % frente a 63,5 %**, igual en todos los intervalos de z final true (unos -11 puntos); la calidad
+  SCE dentro de la slice es la misma (59,6 % frente a 59,7 %). Sin explicar (¿generador del haz, versión de la reco?).
+- mu de B true por pi+ que llega al TPC: 0,0495 (6 GeV 0,0458); por K+ 0,161 (0,184).
+- Selección (clase e/mu/pi): eficiencia BDT/preselección 0,34-0,36 (6 GeV 0,36), eficiencia total 0,13 (0,15), pureza
+  0,19 (0,20); variables del BDT con las mismas medias y formas. El BDT de 6 GeV vale a 7 GeV.
+- Modelos (`measB_models_7GeV_d01f.log`): pi+ nominal 0,0785 +- 1,1 %; BERT 10.6 +17,0 %, FTFP_BERT 11.2 -21,0 %, FTF 10.6
+  +0,1 % (el nominal ya es FTF puro a 7 GeV: comprobación de los pesos); K+ todos < 2 %. 6 GeV d01f: +13,7 / -19,9 %.
+- **B (`measB_mock`, nominal: k-fold, fondo modelo 2; logs `measB_mock_d01f_{6,7}GeV_picut{0,1}.log`, resultados en
+  `measB_results_d01f_6v7.txt`).** 7 GeV: MC = `xs_7GeV_0`, PD = `xs_7GeV_1` (el BDT no vio ningún evento: la paridad vale).
+  - Cantidad publicada pi+: 7 GeV 0,0802 +- 14,9 % frente a verdad 0,0792 (+0,08 sigma); 6 GeV d01f 0,0693 +- 9,8 % frente a
+    0,0721 (-0,40 sigma). c = 0,965 (6 GeV 0,982); pileup en la pureza 4,4 % (2,5 %).
+  - Nivel reconstruido (piCut = 1): 7 GeV PD/MC = 1,035 +- 0,162, modelos BERT +19,1 %, FTFP_BERT 11.2 -26,6 %; 6 GeV d01f
+    PD/MC = 0,985 +- 0,093, +13,2 / -24,9 %.
+  - Haz K+ a 7 GeV: 0,303 +- 25 % frente a 0,245 (+0,75 sigma), con 35 mu de K en el MC (estadística pobre).
