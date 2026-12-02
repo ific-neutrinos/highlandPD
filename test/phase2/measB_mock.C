@@ -38,6 +38,8 @@
 #include "TTree.h"
 #include "TH1D.h"
 #include "TF1.h"
+#include "TFitResult.h"
+#include "TMatrixDSym.h"
 #include "TMatrixD.h"
 #include "TVectorD.h"
 #include "TMVA/Reader.h"
@@ -107,6 +109,42 @@ namespace mbm {
     gLastChi2 = c2; gLastNdf = nd - f.GetNumberFreeParameters();
     return st == 0;
   }
+  // Comprobación sin plantilla de fondo (2-dic-2026): el fondo es una exp(pol3) ajustada SOLO en las bandas laterales
+  // [x0, kSbW0) y [kSbW1, x1); N_K = (cuentas en la ventana - fondo extrapolado - K->pipi en la ventana) / fracción de mu de K
+  // en la ventana. La cola de los mu de K y el pico de K->pipi en las bandas se descuentan con sus formas (tK, tP del MC,
+  // normalizadas) y se itera. Del MC solo se usan las formas de los dos picos, no la del fondo.
+  const double kSbW0 = 200, kSbW1 = 250;
+  bool SidebandCount(const TH1D& hD, const TH1D& tK, const TH1D& tP, double nK0, double nP0, double& nK, double& eK, double& chi2, int& ndf){
+    auto inWin = [](double x){ return x >= kSbW0 && x < kSbW1; };
+    double fK = 0, fP = 0; for(int b = 1; b <= nb; b++)if(inWin(tK.GetBinCenter(b))){ fK += tK.GetBinContent(b); fP += tP.GetBinContent(b); }
+    nK = nK0; const double nP = nP0; eK = 0;
+    TF1 g("gsb", "exp([0] + [1]*(x-150)/100 + [2]*pow((x-150)/100,2) + [3]*pow((x-150)/100,3))", x0, x1);
+    for(int it = 0; it < 6; it++){
+      TH1D sb(hD); sb.Reset();   // bandas laterales menos la cola de los picos
+      for(int b = 1; b <= nb; b++){ const double x = hD.GetBinCenter(b); if(inWin(x))continue;
+        const double v = hD.GetBinContent(b) - nK*tK.GetBinContent(b) - nP*tP.GetBinContent(b);
+        sb.SetBinContent(b, std::max(0., v)); sb.SetBinError(b, std::sqrt(std::max(1., hD.GetBinContent(b)))); }
+      g.SetParameters(std::log(std::max(1., sb.GetBinContent(1))), -1, 0, 0);
+      TFitResultPtr fr = sb.Fit(&g, "QNR0S");
+      double nWin = 0, bWin = 0; for(int b = 1; b <= nb; b++){ const double x = hD.GetBinCenter(b); if(!inWin(x))continue; nWin += hD.GetBinContent(b); bWin += g.Eval(x); }
+      const double nNew = (nWin - bWin - nP*fP)/fK;
+      // error: Poisson de la ventana y extrapolación del fondo con la matriz de covarianza del ajuste (gradiente numérico de
+      // la integral en la ventana respecto a los cuatro parámetros: los del polinomio están muy correlacionados)
+      double eB2 = 0;
+      if(fr.Get() && fr->Status() == 0){
+        double grad[4];
+        for(int k = 0; k < 4; k++){ TF1 h(g); const double d = 1e-4*std::max(1., std::fabs(g.GetParameter(k))); h.SetParameter(k, g.GetParameter(k) + d); double bb = 0;
+          for(int b = 1; b <= nb; b++){ const double x = hD.GetBinCenter(b); if(inWin(x))bb += h.Eval(x); } grad[k] = (bb - bWin)/d; }
+        const TMatrixDSym cov = fr->GetCovarianceMatrix();
+        for(int k = 0; k < 4; k++)for(int l = 0; l < 4; l++)eB2 += grad[k]*cov(k, l)*grad[l]; }
+      eK = std::sqrt(nWin + eB2)/fK;
+      chi2 = 0; ndf = -4; for(int b = 1; b <= nb; b++){ const double x = hD.GetBinCenter(b); if(inWin(x))continue; const double m = g.Eval(x) + nNew*tK.GetBinContent(b) + nP*tP.GetBinContent(b);
+        if(m > 0){ chi2 += std::pow(hD.GetBinContent(b) - m, 2)/m; ndf++; } }
+      const bool conv = std::fabs(nNew - nK) < 0.01; nK = nNew; if(conv)break;
+    }
+    return std::isfinite(nK);
+  }
+
 }
 
 int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0, const char* kfoldRef = "", int piCut = 0, int freeScale = 0){
@@ -325,6 +363,14 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       lf->AddEntry(d, "pseudo-data", "lep"); lf->AddEntry(fK, Form("fit: kaon muons (%.0f #pm %.0f)", nK, eK), "f"); lf->AddEntry(fP, "fit: #pi^{+} of K^{+}#rightarrow#pi^{+}#pi^{0}", "f");
       lf->AddEntry(fB, gBkgMode == 0 ? "fit: exp(pol2)" : gBkgMode <= 2 ? "fit: other bkg. (sim. shape)" : "fit: other bkg. (smoothed sim.)", "f"); lf->AddEntry(tr, Form("true kaon muons (%.0f)", hK[1][s]->Integral()), "l"); lf->Draw(); }
     printf("   ajuste PD: N_K = %.1f +- %.1f (true %.0f: %+.1f %%)%s\n", nK, eK, hK[1][s]->Integral(), 100*(nK/hK[1][s]->Integral() - 1), ok ? "" : " (ajuste no convergió)");
+    // comprobación sin plantilla de fondo: PD y el MC contra sí mismo
+    { double nS, eS, c2; int nd;
+      if(SidebandCount(*hAll[1][s], tK, tP, nK, par[1], nS, eS, c2, nd))
+        printf("   SIN PLANTILLA DE FONDO (exp(pol3) en las bandas %.0f-%.0f y %.0f-%.0f): PD N_K = %.1f +- %.1f (true %.0f: %+.1f %%, %+.2f sigma); plantilla/bandas = %.3f; chi2/ndf bandas %.1f/%d\n",
+               x0, kSbW0, kSbW1, x1, nS, eS, hK[1][s]->Integral(), 100*(nS/hK[1][s]->Integral() - 1), (nS - hK[1][s]->Integral())/eS, nK/nS, c2, nd);
+      double nKm = hK[0][s]->Integral();
+      if(SidebandCount(*hAll[0][s], tK, tP, nKm, hP[0][s]->Integral(), nS, eS, c2, nd))
+        printf("     MC contra sí mismo: N_K = %.1f +- %.1f (true %.0f: %+.1f %%, %+.2f sigma)\n", nS, eS, nKm, 100*(nS/nKm - 1), (nS - nKm)/eS); }
     // comparación a nivel reconstruido (1-dic, decisión del usuario: B como datos frente a MC con el mismo procedimiento):
     // Y_reco = N_K / N_haz con calidad (y clase pi con piCut). PD: N_K del ajuste; MC: mu de K seleccionados (true), y
     // por modelo con el peso de producción del evento. Se compara la separación de los modelos aquí y en la verdad.

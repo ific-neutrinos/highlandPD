@@ -581,3 +581,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   del vértice de producción (sin control en datos ~37 % con +-20 % en su tasa; con cortes y control en datos ~10-15 %):
   integrada a > 20 grados ~12-18 % total, 2-3 intervalos de energía de la K a ~20-30 %.
 - **3 GeV (23698) acabado (2-dic):** el usuario lo recoge y hace el summarize; después, la pasada d01g (6, 7 y 3 GeV).
+- **B, comprobación sin plantilla de fondo (2-dic, pregunta del usuario: ¿se sostiene ajustar formas del MC?;
+  `measB_mock.C`, `SidebandCount`, se imprime tras el ajuste nominal; logs `measB_sideband_{6,7}GeV.log`).** Fondo =
+  exp(pol3) ajustada solo en 150-200 y 250-400 MeV/c; N_K = exceso en la ventana 200-250 / fracción de mu de K en ella (forma
+  del MC); la cola de los picos en las bandas se descuenta con sus formas (K->pipi con el N del ajuste nominal) e itera; error
+  Poisson + extrapolación con la covarianza del ajuste. MC contra sí mismo: +2,5 % (pi 6 GeV), +2,3 % (pi 7 GeV), +8,8 %
+  (K 6), +33 % (K 7, 34 mu): sin sesgo apreciable. Pseudo-datos (plantilla / bandas / verdad): pi 6 GeV 582+-53 / 484+-62 /
+  608; K 6 GeV 140+-15 / 127+-18 / 127; pi 7 GeV 223+-27 / 192+-38 / 185; K 7 GeV 46+-8 / 34+-13 / 38. Error 15-40 % mayor
+  sin plantilla. Las dos encierran la verdad (plantilla de media +11 %, bandas -7 %); la diferencia (10-35 %) tiene su
+  propia fluctuación (mismos datos): falta medir su dispersión esperada en subconjuntos antes de llamarla sistemático.
