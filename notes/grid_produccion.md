@@ -152,3 +152,9 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   proyectar hay que contar los disparos de datos igual (eventos con disparo de haz en los ficheros reco) y restar solo las
   pérdidas exclusivas de datos (runs malos, HV inestable, BI ausente o incoherente). Cerrarlo contando en los minitrees de
   datos (fracción que pasa cada paso en datos y MC). Hasta entonces la nota sigue con 438.420.
+
+- **3 GeV v1_00 (2-dic): workflow 23698** (lanzado por el usuario con el tarball del 1-dic, que ya lleva las listas de
+  3 GeV; `BEAM_MOM` del nombre de la lista). Al acabar: `collect.sh 23698 mc <fecha>_3GeV`, `summarize.sh`, comprobar
+  `beam_nominal_mom = 3`, análisis d01f y `measB_models` (¿coinciden los modelos con la cascada?). Plan del usuario:
+  3 GeV a medida que esté en disco; después, módulo ampliado para datos (BI con todas las trazas, TOF, triggers, fibras;
+  resumen de trazas de la cara frontal; truth del pileup) y datos de 6 y 7 GeV.
