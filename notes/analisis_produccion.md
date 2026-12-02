@@ -504,3 +504,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   Ojo: el chi2 del nominal es malo (113/46 a 6 GeV) y las alisadas ajustan mejor (59/47), pero el 28-nov las alisadas y
   exp(pol2) salieron sesgadas en los pulls de 10 trozos y el modo 2 no: las diferencias entre funciones de fondo no son
   un sistemático tal cual. Pendiente: criterio (sesgo en trozos / Barlow) en vez de variaciones elegidas a mano.
+- **Escala del momento de rango libre en el ajuste (2-dic, `measB_mock.C` último argumento `freeScale = 1`; BDT nuevo
+  `opt_bdt_all` 0,20/0,21, piCut = 1; logs `measB_mock_bdtall_{6,7}GeV_{fix,free,free_shift101}.log`).** Formas del mu de K y
+  del pi de K->pi pi0 en p/s (interpolación lineal, jacobiano 1/s); prueba con `MEASB_PDSHIFT` (momento de los PD x factor).
+  6 GeV: s = 1,0016 +- 0,0027; con los PD x 1,01, s = 1,0139 +- 0,0028 (recupera el 1 %: +1,22 +- 0,39 %); error de N_K
+  52,0 -> 52,9 (+2 %); N_K 578,6 / 582,3 / 602,5 (verdad 608-609). 7 GeV: s = 0,9930 +- 0,0030 (misma simulación: -2,3 sigma,
+  el error no lleva la estadística de la plantilla del mu de K, 222 mu); con x 1,01, 1,0067 (+1,37 +- 0,42 %). Pulls (10
+  trozos) igual que con s fija (6 GeV -0,01/1,12 fija, 7 GeV +0,07/1,12 libre). Coste en el error ~2 %: **el +-1 % de escala
+  deja de ser un sistemático a mano; la escala la mide el pico en los datos.** Con el BDT nuevo, 6 GeV PD/MC = 0,954 +- 0,094
+  (s fija), 7 GeV 1,017 +- 0,148.

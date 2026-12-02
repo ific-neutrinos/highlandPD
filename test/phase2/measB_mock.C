@@ -18,6 +18,9 @@
 // z > 0) = R x c / BR, con c = [mu de B con la K parada en el volumen activo por pi+ que llega al TPC] / [mu de B por pi+
 // con calidad], del MC (corrige el sesgo de la calidad del haz y la extrapolación), y BR(K+ -> mu+ nu) = 0,6356.
 //
+// freeScale (2-dic): último argumento = 1 deja libre la escala del momento de rango en el ajuste (formas del mu de K y del
+// pi de K->pi pi0 en p/s); s la fija el pico de 236 MeV/c de los propios datos y su error entra en el de N_K.
+//
 // piCut (1-dic, decisión del usuario: B como comparación datos/MC con el mismo procedimiento): último argumento = 1 reduce
 // el haz e/mu/pi a la clase pi reconstruida; NIVEL RECONSTRUIDO = N_K / partículas, y cambio de cada modelo ahí y en la verdad.
 //
@@ -48,6 +51,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <map>
 #include <tuple>
@@ -60,6 +64,9 @@ namespace mbm {
   // normalizada a 1 (gTB): 1 N x plantilla, 2 N x plantilla x (1 + a u); con la plantilla alisada (exp(pol3) ajustado al
   // resto del MC, gTBs): 3 N, 4 N (1 + a u). u = (p - 150)/100.
   int gBkgMode = 0; const TH1D* gTB = nullptr; TH1D* gTBs = nullptr; double gLastChi2 = 0; int gLastNdf = 0;
+  // escala del momento de rango libre (2-dic): las formas del mu de K y del pi de K->pi pi0 se evalúan en p/s (interpolación
+  // lineal de la plantilla, jacobiano 1/s); s la fijan los datos con el pico de 236 MeV/c (autocalibración)
+  bool gFreeScale = false; double gLastScale = 1, gLastScaleErr = 0;
   const char* kBkgName[5] = {"exp(pol2) libre", "plantilla del MC x N", "plantilla del MC x N (1 + a u)", "plantilla alisada x N", "plantilla alisada x N (1 + a u)"};
   void MakeTemplates(const TH1D& bMC){   // bMC: resto del MC (sin normalizar)
     static TH1D tb, tbs; tb = bMC; tb.SetDirectory(nullptr); if(tb.Integral() > 0)tb.Scale(1./tb.Integral()); gTB = &tb;
@@ -72,6 +79,9 @@ namespace mbm {
   bool Fit(const TH1D& hD, const TH1D& tK, const TH1D& tP, double& nK, double& eK, double* par = nullptr){
     std::function<double(double*, double*)> fn = [&tK, &tP](double* x, double* p) -> double {
       const int b = std::min(nb, std::max(1, int((x[0] - x0)/5) + 1)); const double u = (x[0] - x0)/100;
+      const double sc = p[5];
+      const double vK = sc == 1 ? tK.GetBinContent(b) : std::max(0., const_cast<TH1D&>(tK).Interpolate(x[0]/sc))/sc;
+      const double vP = sc == 1 ? tP.GetBinContent(b) : std::max(0., const_cast<TH1D&>(tP).Interpolate(x[0]/sc))/sc;
       double bk;
       switch(gBkgMode){
         case 1: bk = p[2]*gTB->GetBinContent(b); break;
@@ -80,14 +90,16 @@ namespace mbm {
         case 4: bk = p[2]*gTBs->GetBinContent(b)*(1 + p[3]*u); break;
         default: bk = std::exp(p[2] + p[3]*u + p[4]*u*u);
       }
-      return p[0]*tK.GetBinContent(b) + p[1]*tP.GetBinContent(b) + bk; };
-    TF1 f("fmock", fn, x0, x1, 5);
+      return p[0]*vK + p[1]*vP + bk; };
+    TF1 f("fmock", fn, x0, x1, 6);
     const double tot = std::max(1., hD.Integral());
     if(gBkgMode == 0)f.SetParameters(0.2*tot, 0.02*tot, std::log(hD.GetBinContent(1) + 1), -1, 0);
     else{ f.SetParameters(0.2*tot, 0.02*tot, 0.78*tot, 0, 0); f.SetParLimits(2, 0, 3*tot); f.FixParameter(4, 0);
           if(gBkgMode == 1 || gBkgMode == 3)f.FixParameter(3, 0); else f.SetParLimits(3, -0.9, 2); }
     f.SetParLimits(0, 0, 2*tot); f.SetParLimits(1, 0, 2*tot);
+    if(gFreeScale){ f.SetParameter(5, 1); f.SetParLimits(5, 0.95, 1.05); } else f.FixParameter(5, 1);
     TH1D h(hD); const int st = h.Fit(&f, "LQNR0");
+    gLastScale = f.GetParameter(5); gLastScaleErr = gFreeScale ? f.GetParError(5) : 0;
     nK = f.GetParameter(0); eK = f.GetParError(0);
     if(par)for(int i = 0; i < 5; i++)par[i] = f.GetParameter(i);
     // chi2 de Pearson con la predicción (bins con predicción > 0) y grados de libertad
@@ -97,8 +109,11 @@ namespace mbm {
   }
 }
 
-int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0, const char* kfoldRef = "", int piCut = 0){
-  mbm::gBkgMode = bkgMode;
+int measB_mock(const char* xs, const char* weights, double cut = 0.19, double emCut = 0.8, double zMu = 480, const char* fig = "", const char* resFile = "", double pBeam = 6, const char* pdFile = "", const char* weights2 = "", double cut2 = 0.20, int bkgMode = 0, const char* kfoldRef = "", int piCut = 0, int freeScale = 0){
+  mbm::gBkgMode = bkgMode; mbm::gFreeScale = freeScale;
+  // prueba (2-dic): MEASB_PDSHIFT = factor aplicado al momento de rango de los pseudo-datos (comprueba que la escala libre lo recupera)
+  const double kPDShift = getenv("MEASB_PDSHIFT") ? atof(getenv("MEASB_PDSHIFT")) : 1.;
+  if(kPDShift != 1)printf("PRUEBA: momento de rango de los pseudo-datos x %.4f\n", kPDShift);
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
   FILE* res = resFile[0] ? fopen(resFile, "a") : nullptr;
@@ -225,6 +240,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     nB[role][sp] += nbt; if(role)nBSub[k][sp] += nbt;
     }
     for(int j = 0; j < nc; j++){
+      if(role == 1 && kPDShift != 1)pr[j] *= kPDShift;   // prueba de la escala libre (MEASB_PDSHIFT)
       if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
       buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
       buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
@@ -264,6 +280,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     { TH1D bMC(*hAll[0][s]); bMC.Add(hK[0][s], -1); bMC.Add(hP[0][s], -1); MakeTemplates(bMC); }
     double nK, eK, par[5]; const bool ok = Fit(*hAll[1][s], tK, tP, nK, eK, par);
     printf("   fondo del ajuste: %s; chi2/ndf = %.1f/%d\n", kBkgName[gBkgMode], gLastChi2, gLastNdf);
+    if(gFreeScale)printf("   escala del momento de rango (libre): s = %.4f +- %.4f\n", gLastScale, gLastScaleErr);
     // error por la estadística de las plantillas del MC (28-nov): 300 réplicas Poisson de las formas del MC (resto, mu de
     // K, pi de Kpi2), reajuste de los PD; la dispersión de N_K va en cuadratura con el error del ajuste
     double eTpl = 0;
