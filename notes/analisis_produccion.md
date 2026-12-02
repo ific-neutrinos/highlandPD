@@ -486,3 +486,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   iguales, 14,7/15,0), y sin slice hay casi el doble de candidatos del haz (25-28 frente a 14-15). Reparto: ~6-7 puntos
   del momento, ~4-5 de la actividad. Para datos de 7 GeV: repesar el MC al espectro de momento de los datos y comparar
   la actividad del haz (ncand, fracción con slice). Sin separar todavía pileup del haz de secundarias de la interacción.
+- **Transporte de las K+ con toda la d01f (2-dic, `measB_transport.C`, logs `measB_transport_{6,7}GeV_d01f.log`):**
+  sigma_inel x 1,2 -> B pi+ -1,2 % (6 y 7 GeV), K+ -1,3 % (6) / -0,2 % (7); x 0,8 -> +1,4 % / +0,8 %; sigma_el x 0,5-2 ->
+  pi+ <= 0,2 %, K+ <= 2 %. **Sistemático del transporte en B ~1 %** (frente a 9-15 % de estadística). La estimación del
+  1-dic (+5 % pi+, +18 % K+ con 26 mu locales) era una fluctuación. Consecuencia: el haz de K+ no constriñe el transporte
+  (igual de insensible); vale como control de la cadena (K+ delantera a ~5,5 GeV, que los pesos de producción no varían).
+  Limitación del peso: escala solo las secciones eficaces totales (no la cinemática del quasi-elástico ni el reparto
+  K+ que sobrevive / se destruye).
+- **K+ por protón (verdad, K+ parados en el volumen activo por p que llega al TPC):** 6 GeV 0,0149 +- 4 %, 7 GeV 0,0171 +- 6 %
+  (+15 %, ~1,8 sigma). Con slice y calidad: 28.638 p a 6 GeV (262 mu de B), 9.520 a 7 GeV; seleccionados en el MC 21 y 8.
