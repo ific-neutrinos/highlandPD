@@ -513,3 +513,11 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   trozos) igual que con s fija (6 GeV -0,01/1,12 fija, 7 GeV +0,07/1,12 libre). Coste en el error ~2 %: **el +-1 % de escala
   deja de ser un sistemático a mano; la escala la mide el pico en los datos.** Con el BDT nuevo, 6 GeV PD/MC = 0,954 +- 0,094
   (s fija), 7 GeV 1,017 +- 0,148.
+- **`measB_data.C` (2-dic): la medida B en datos con un comando.** Incluye measB_mock.C (mismo ajuste y plantillas). MC:
+  k-fold por clave, especie true; datos: sin truth, especie por la instrumentación (`beam_species`: 0 e/mu/pi, 1 K, 2 p,
+  3 ambigua, -1 sin información; comprobado en `BeamSpecies`), BDT por paridad; escala libre y fondo modo 2 por defecto;
+  **a ciegas por defecto** (sin N_K, Y_reco ni cociente; sí s, chi2, recuentos del haz, bandas laterales 150-190 y
+  260-400 frente al MC escalado, Y_reco del MC y de cada modelo). Pruebas: con pseudo-datos y especie true
+  (`speciesTrue = 1`, sin ciegas) reproduce measB_mock (N_K 582,3, s 1,0016; bandas 1,000 y 1,011); con los 4 minitrees
+  de datos de la prueba del 18-20 nov (run 5770, 98 eventos, `../data/xs_data_test.root`) corre de principio a fin con
+  la instrumentación (e/mu/pi 80, K 7, p 11). Logs `measB_data_test_{pd6,data}.log`.
