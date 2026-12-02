@@ -13,30 +13,33 @@
 #include "TLine.h"
 #include "TStyle.h"
 #include "TGraphAsymmErrors.h"
+#include "THStack.h"
 #include <string>
 
 void technote_beam_figs(const char* f6, const char* f7, const char* outDir = "figs/"){
   gStyle->SetOptStat(0);
-  // ---- (1) variables de la clase del primario
+  // ---- (1) variables de la clase del primario: apiladas por partícula true del haz (pi+ abajo), escala log, con el corte
   { TFile f(f6); TTree* t = (TTree*)f.Get("ana");
     const char* base = "beam_truespecies == 0 && hasslice && beam_quality_sce == 1";
-    const char* sp[3] = {"beam_truepdg == 211", "beam_truepdg == -13", "beam_truepdg == -11"};
-    const char* nm[3] = {"#pi^{+}", "#mu^{+}", "e^{+}"};
-    const int col[3] = {kAzure + 2, kOrange + 7, kGreen + 2};
+    const char* sp[4] = {"beam_truepdg == 211", "beam_truepdg == -13", "beam_truepdg == -11", "beam_truepdg != 211 && beam_truepdg != -13 && beam_truepdg != -11"};
+    const char* nm[4] = {"#pi^{+}", "#mu^{+}", "e^{+}", "other"};
+    const int col[4] = {kAzure - 9, kOrange + 1, kGreen - 6, kGray};
     TCanvas c("c1", "", 1300, 520); c.Divide(2, 1);
-    TH1D* hc[3]; TH1D* hz[3];
-    for(int i = 0; i < 3; i++){
-      hc[i] = new TH1D(Form("hc%d", i), ";EM score of the CNN (primary of the beam slice);fraction", 50, 0, 1);
-      hz[i] = new TH1D(Form("hz%d", i), ";z of the end of the beam track, extended (cm);fraction", 70, 0, 700);
+    THStack* st[2] = {new THStack("stc", ";EM score of the CNN (primary of the beam slice);beam particles / 0.02"),
+                      new THStack("stz", ";z of the end of the beam track, extended (cm);beam particles / 10 cm")};
+    TLegend* lg = new TLegend(0.40, 0.70, 0.62, 0.88); lg->SetBorderSize(0); lg->SetFillStyle(0);
+    for(int i = 0; i < 4; i++){
+      TH1D* hc = new TH1D(Form("hc%d", i), "", 50, 0, 1); TH1D* hz = new TH1D(Form("hz%d", i), "", 70, 0, 700);
       t->Draw(Form("seltrk_CNNscore[1]>>hc%d", i), Form("%s && %s", base, sp[i]), "goff");
-      t->Draw(Form("(beam_reach[2] > -900 ? beam_reach[2] : seltrk_endpos[2])>>hz%d", i), Form("%s && %s", base, sp[i]), "goff");
-      for(TH1D* h : {hc[i], hz[i]}){ if(h->Integral() > 0)h->Scale(1./h->Integral()); h->SetLineColor(col[i]); h->SetLineWidth(2); }
+      t->Draw(Form("(beam_reach[2] > -900 ? beam_reach[2] : seltrk_endpos[2])>>hz%d", i), Form("%s && %s && seltrk_CNNscore[1] <= 0.8", base, sp[i]), "goff");
+      for(TH1D* h : {hc, hz}){ h->SetDirectory(nullptr); h->SetFillColor(col[i]); h->SetLineColor(col[i]); }
+      st[0]->Add(hc); st[1]->Add(hz); lg->AddEntry(hc, nm[i], "f");
     }
     for(int p = 0; p < 2; p++){
-      c.cd(p + 1); gPad->SetLogy(); TH1D** h = p ? hz : hc;
-      h[0]->SetMinimum(1e-4); h[0]->SetMaximum(2); h[0]->Draw("hist"); h[1]->Draw("hist same"); h[2]->Draw("hist same");
-      TLine* l = new TLine(p ? 550 : 0.8, 1e-4, p ? 550 : 0.8, 2); l->SetLineStyle(2); l->Draw();
-      if(!p){ TLegend* lg = new TLegend(0.35, 0.72, 0.65, 0.88); lg->SetBorderSize(0); for(int i = 0; i < 3; i++)lg->AddEntry(h[i], nm[i], "l"); lg->Draw(); }
+      c.cd(p + 1); gPad->SetLogy(); gPad->SetLeftMargin(0.13);
+      st[p]->SetMinimum(1); st[p]->SetMaximum(20*st[p]->GetMaximum()); st[p]->Draw("hist");
+      TLine* l = new TLine(p ? 550 : 0.8, 1, p ? 550 : 0.8, 20*st[p]->GetMaximum()); l->SetLineStyle(2); l->SetLineWidth(2); l->Draw();
+      if(!p)lg->Draw();
     }
     c.SaveAs((std::string(outDir) + "beam_class.pdf").c_str()); c.SaveAs((std::string(outDir) + "beam_class.png").c_str());
   }
