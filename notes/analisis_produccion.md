@@ -543,3 +543,14 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   farn10, farn5, prevangle, jnhits5, jncharge5, prevcnnem, farnshw10 (el QE tiene menos actividad y menor ángulo); farvtx
   0,65 (solo dentro). BDT combinado (validación cruzada): AUC 0,665 sin haz / 0,672 con haz; dentro 0,71, fuera 0,55-0,56.
   Eff QE 55 % con pureza 61 % (de 44 %). **La unión QE / vértice de producción apenas se separa con la topología.**
+- **C, forma del vértice donde nace la K que para (truth, 2-dic; `skim_kvertex.C` sobre `truth_skim_v100d01.root`, log
+  `skim_kvertex_v100d01.log`; todas las K de signal muons, 4.699):** QE (madre K+) 50,4 %, producción 49,6 %.
+  - **QE:** K+ entrante de 0,91 GeV/c (mediana; 16-84 %: 0,43-2,30), K saliente de 94 MeV; ángulo mediana 54 grados (87 % > 20).
+    **Muy limpio:** nada visible además de la K 40 %, un p 20 %, pp 4 %; 0-1 visibles 67 %; >= 5 visibles 8 %.
+  - **Producción:** proyectil pi+ 67 % (4,5 GeV/c mediana: casi siempre el pi del haz), **K0L 26 %**, pi- 4 %, p 2 %; K de
+    147 MeV; ángulo mediana 39 grados (79 % > 20). **Mucha actividad:** >= 5 visibles 38 %, 0-1 visibles 28 %; hiperones
+    (Lam, Sig: producción asociada pi+ n -> K+ Lam). Nada visible 12,7 % (probablemente K0L -> K+ por intercambio de carga:
+    entrante invisible; por mirar).
+  - Diferencias que se pueden usar en reco: multiplicidad de la actividad en el vértice; el QE tiene una traza entrante de K+
+    (cargada, ~0,9 GeV/c, que acaba en el vértice), la producción un pi+ de alto momento (vértice del haz) o nada (K0L).
+    (Lam y Sig cuentan aquí como visibles con el umbral genérico; el Lam es neutro y se ve por su desintegración.)
