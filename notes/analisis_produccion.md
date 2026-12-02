@@ -521,3 +521,15 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   (`speciesTrue = 1`, sin ciegas) reproduce measB_mock (N_K 582,3, s 1,0016; bandas 1,000 y 1,011); con los 4 minitrees
   de datos de la prueba del 18-20 nov (run 5770, 98 eventos, `../data/xs_data_test.root`) corre de principio a fin con
   la instrumentación (e/mu/pi 80, K 7, p 11). Logs `measB_data_test_{pd6,data}.log`.
+- **`dataMC_controls.C` (2-dic): controles datos/MC del primer día.** (1) Haz: grupos (datos por la instrumentación, MC
+  por la verdad), beam slice y calidad por grupo, momento de la instrumentación (corrige el MC de 7 GeV en fracción del
+  nominal), slice frente al momento, candidatos por evento. (2) **Mu cósmicos que paran como muestra de control:**
+  candidatos con `cand_pop = 1`, `cand_clearcosmic = 1`, preselección y `cand_savemode = 2` (94 % mu cósmicos en el MC,
+  ~3,1 por evento): las 10 entradas del BDT, p de rango, chi2 y salida del BDT. (3) Candidatos de la beam slice en las
+  bandas laterales (150-190, 260-400). Medias y figura normalizada de cada variable (3 páginas). Pruebas: MC frente a
+  pseudo-datos (6 GeV) coincide al 0,1-0,5 % en todo (`dataMC_controls_test_mcmc.log`); 6 frente a 7 GeV
+  (`_6v7.log`): candidatos por evento 31,4 / 34,8, slice frente al momento como el 2-dic, cósmicos +5 % (0,3 % en
+  as_mean5). Con los 98 eventos de datos de la prueba del 18-20 nov corre, pero salen candidatos por evento 13 frente a
+  31, cósmicos que paran 0,7 frente a 3,1 y cargas de alrededor muy bajas: esos minitrees son anteriores a
+  MuCandidateShowers, a los hits de la traza forzada y a las jerarquías completas de los candidatos (highlandAnalysis
+  `249b8cd`, `d3e4678`, `aef13c4`...), así que no son comparables. **Primer control con la producción de datos.**
