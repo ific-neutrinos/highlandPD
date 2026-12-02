@@ -477,3 +477,12 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   - Nivel reconstruido (piCut = 1): 7 GeV PD/MC = 1,035 +- 0,162, modelos BERT +19,1 %, FTFP_BERT 11.2 -26,6 %; 6 GeV d01f
     PD/MC = 0,985 +- 0,093, +13,2 / -24,9 %.
   - Haz K+ a 7 GeV: 0,303 +- 25 % frente a 0,245 (+0,75 sigma), con 35 mu de K en el MC (estadística pobre).
+- **Figura de B con 6 y 7 GeV:** `figs/measB_result_d01f_6v7.png` (`measB_result.C` con `models = "0,5"`, fichero
+  `measB_results_d01f_6v7_picut0.txt`: solo las líneas de piCut = 0; las de piCut = 1 no valen para la cantidad corregida).
+- **Bajada de la beam slice a 7 GeV, entendida (2-dic):** (1) la slice depende del momento true del pi+, igual en las dos
+  muestras (~-5 puntos por 0,5 GeV/c; con ncand < 50 y a igual momento coinciden a ~1 punto: 6,00-6,25 63,0/64,1 %,
+  6,25-6,50 60,8/59,6 %, 6,50-6,75 57,7/57,5 %); (2) a igual momento el MC de 7 GeV tiene más actividad del haz
+  (ncand >= 50 18-20 % frente a 11-14 %; candidatos de origen haz 21,0 frente a 18,6 por evento a 6,25-6,75; cósmicos
+  iguales, 14,7/15,0), y sin slice hay casi el doble de candidatos del haz (25-28 frente a 14-15). Reparto: ~6-7 puntos
+  del momento, ~4-5 de la actividad. Para datos de 7 GeV: repesar el MC al espectro de momento de los datos y comparar
+  la actividad del haz (ncand, fracción con slice). Sin separar todavía pileup del haz de secundarias de la interacción.
