@@ -128,3 +128,19 @@ e/mu en la clase pi) y pileup/antes del TPC (5,7 %). El rendimiento corregido (K
 queda como comprobación; el número con sentido fuera de la simulación completa es el de A. Pseudo-datos (d01e):
 PD/MC = 1,003 +- 0,095; modelos tras la selección BERT +13,8 % (verdad +13,6), FTFP_BERT 11.2 -25,1 % (-20,0).
 `measB_mock.C` con piCut = 1 (logs `measB_mock_d01e_reco_picut.log`, `_group.log`).
+
+## Sistemáticos de B: esquema (2-dic, decisiones del usuario)
+
+Punto de partida: B compara Y_reco = N_K / N_haz (clase pi con calidad) entre datos y MC con cada modelo de producción.
+La producción de K+ (pesos de modelos) es lo que se pone a prueba; sistemático = lo que hace diferir datos y MC por otro
+motivo. Cada uno con un método de medida (control en datos, datos externos o diferencia de modelos), nunca una variación
+elegida a mano (crítica del usuario al +-20 % del transporte y a las variantes de `measB_syst`).
+- De acuerdo (usuario): extracción de N_K (fondo, escala y resolución del mu), eficiencia de la selección, denominador
+  (composición, espectro de momento, slice y calidad), mu de K que no son señal (pileup, antes del TPC), estadística del MC.
+- **Transporte:** parámetro de ruido común a todos los modelos (las K nacen < 3 GeV: Bertini en todas las listas), así que
+  no cambia la comparación entre modelos pero sí datos/MC (~1 % por 20 % de sigma_inel). Su tamaño no puede salir de la
+  diferencia entre listas (comparten Bertini a esas energías): datos externos de K+ en núcleos (C, Si, Ca) y versiones de G4.
+- **Eficiencia (usuario):** demostrar que es igual en datos y MC, cuantificar la diferencia, o hacer la medida
+  independiente de la eficiencia. Opciones en estudio: mu de K del haz de K+ (pico a 236 MeV/c, PID del haz) como muestra de
+  control de la eficiencia del BDT en datos frente a MC; mu cósmicos que paran para las variables del Michel; estabilidad de
+  datos/MC frente al umbral del BDT; reentrenar con todos los mu de K como señal (comentario del usuario del 1-dic).
