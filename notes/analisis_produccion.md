@@ -700,6 +700,6 @@ disparos útiles). 3. Traza del haz (inicio frente a la BI, longitud, final, dE/
 fuera de la slice, cósmicos, trazas por la cara frontal). 5. **Selección corte a corte (usuario: "plots de la selección
 por corte normal")**: para cada corte de la cadena de `secondaryKaonProductionXSSelection` (rama 0: población, caras
 > 35 cm, vértice > 15 cm, chi2_mu < 6, dE/dx en la parada > 3, huecos, hits de Michel (CNN) >= 2; rama 1: además
-IsClearCosmic, eje < 80 cm, chi2_p > 80), la variable tras los cortes anteriores y N-1, datos frente al MC apilado por
-categoría (señal abajo); también la preselección y las entradas del BDT, y cósmicos que paran y bandas laterales.
+IsClearCosmic, eje < 80 cm, chi2_p > 80), una única gráfica por corte (usuario): la variable tras los cortes anteriores, MC apilado
+por categoría (señal abajo) normalizado a los datos, y los datos encima; también la preselección y las entradas del BDT, y cósmicos que paran y bandas laterales.
 Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al final. En todo: estabilidad por run.
