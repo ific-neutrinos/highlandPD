@@ -50,6 +50,13 @@ acumula aquí para una versión siguiente (`d02`) antes de los bloques que quede
   `MCTruth` y guardarlas sin recursión si no están (Generation -999, Origin 4, como los ancestros; `KOrigin` no
   cambia). Flag propuesto `SaveBeamPileupPrimaries`. Coste estimado ~1 % (350 B por partícula). Da la tasa de pileup
   por trigger, cuántas entran en el TPC, su composición, momento y tiempo: el modelo del fondo de pileup de la medida B.
+- **Ventana de la BI (comprobado el 3-dic en `BeamEvent_module.cc` de duneprototypes v09_56_00d00, en cvmfs):** el módulo
+  baja de IFBeam el spill entero (todos los triggers generales con su tiempo, fibras, TOF, Cherenkov), elige el trigger que
+  casa con el del TPC y **solo guarda en el producto `ProtoDUNEBeamEvent` ese trigger**: fibras de los XBPF de ese trigger,
+  los TOF de ese trigger, Cherenkov a +-500 ns. Ventana de ns a < 1 us frente al pileup del TPC a -1/+3 ms: **con la BI de
+  los ficheros reco no se puede reidentificar el pileup** (las "varias trazas" de la BI son partículas en coincidencia con
+  el mismo trigger). Lo único que tendría los otros triggers es IFBeam (spill completo, solo los que dispararon el trigger
+  del haz y fuera del tiempo muerto): habría que volver a consultar la base de datos; descartado (usuario, 3-dic).
 - **Instrumentación del haz con varias partículas (datos).** `FillBeamInfo` guarda `nTracks`, `nMomenta`, `nFibers[3]`,
   un TOF (`GetTOF`), los PDG compatibles y solo la traza 0 y el momento 0. Falta: todas las trazas del haz (inicio,
   final, dirección), todos los momentos, todos los TOF (y canales) y los tiempos de los Cherenkov si hay varios, para
