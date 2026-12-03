@@ -267,6 +267,18 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   componentes normalizadas con colas de +-10-20 sigma); posición, longitud, hits, dE/dx, codos, no. **Con |nd| < 3 en x, y, z
   (dirección normalizada, sin SCE) además de la calidad: queda el 88,5 % del haz que entra y el 21,8 % del que no:
   contaminación 3,4 -> 0,85 %.** Siguiente: medir la contaminación en datos (ajuste de plantillas de la dirección).
+- **Primario del haz datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_beamvars.C`, log `files/minitrees/data/dataMC_beamvars_6GeV_d01g.log`,
+  figuras `figs_dataMC/bv_*`, `bv_grid1/2.png`; slice+calidad, 5 < p_BI < 7, tracks):**
+  - **Rotura en los huecos entre APAs:** el primario acaba en z 215-240 (sin SCE) en el 12,6 % del MC y el 6,9 % de los datos
+    (e/mu/pi; p: 8,2 / 5,1 %): **el MC rompe ~2 veces más en el primer hueco.** Más allá de 240: datos 20,3 %, MC 9,6 %.
+  - **Los datos penetran más**, también con los trozos empalmados (`beam_reach`): > 240 cm 35,8 % frente a 27,3 % (e/mu/pi) y
+    22,7 % frente a 17,0 % (p); atraviesa todo (> 650) 14,9 % frente a 9,4 % (e/mu/pi; en MC el 72 % de esos son mu+, 11 % del
+    e/mu/pi del MC). Con p también: no es solo el contenido de mu. Por separar: reconstrucción (rotura, empalme) frente a física
+    (sección eficaz, mu en el haz). Afecta a dónde se producen las K y a qué cae dentro o fuera de la slice.
+  - dE/dx truncado: medianas iguales (pi 2,38 / 2,39; p 2,15 / 2,18), cola alta algo menor en datos (84 %: 3,36 / 3,54).
+  - Trozos empalmados > 0 (42 / 44 %) y codo > 10 grados (13 / 13 %): iguales. Showers: 3,2 / 3,6 %.
+  - BI con más de una traza: datos 7,7 % (pi 7,9 %, p 6,6 %); **MC siempre 1 (la BI no se emula): no sirve de control
+    del pileup tal cual.**
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
