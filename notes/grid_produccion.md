@@ -162,8 +162,10 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
 ## Datos (3-dic): listas de runs
 
 - Runs de la hoja de runs del usuario (Google Sheets, columna f = momento) cruzados con los `protodune-sp_runset_<run>_reco2_v09_30_00_v0`
-  procesados (lista del usuario). Sin definiciones nuevas (idea del usuario): `make_filelist.sh` por run con N = 1000000
-  (toda la definición del run: no crea ninguna) y se juntan las URLs; el prestage, con la definición de cada run.
+  procesados (lista del usuario). **6 y 7 GeV: las definiciones del usuario** (`miagarc_protodune-sp_runset_{6,7}GeV_reco2_v09_30_00_v0`,
+  `make_filelist.sh` con N = 1000000). **3 GeV, sin definición:** `make_filelist.sh` por run (N = 1000000: toda la
+  definición del run, no crea ninguna), se juntan las URLs y el prestage se hace con la definición de cada run. Las listas de
+  runs de 6 y 7 GeV de abajo son las de la hoja: falta confirmar que coinciden con las definiciones (`samweb describe-definition`).
   - **3 GeV:** 5777 5778 5779 5780 5783 5784 5785 5786 5788 5791 5792 5794 5796 5797 (14 runs, 568.227 triggers; 5778 "half cosmics").
   - **6 GeV:** 5758 5759 5760 5762 5765 5766 5768 5769 5770 5771 5772 5773 5774 5775 5776 (15 runs, 701.922 triggers; todos
     los de la hoja).
