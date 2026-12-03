@@ -202,6 +202,13 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   El módulo (igual en la tesis) llena `PDGs` con `fBeamlineUtils.GetPID(beamEvent, NominalBeamMom)`: con los Cherenkov
   inválidos queda vacío. El creador de minitrees de la tesis (`CreateMiniTreeCandidates.cxx:100-107`) exigía un hadrón en
   `PDGs` y si no tiraba el evento: en la tesis los runs como el 5759 no entraron. Es parte de por qué 320.100 es cota inferior.
+- **Recuento por run de los datos de 6 GeV (3-dic, `test/phase2/data_runs.C`, log `files/minitrees/data/data_runs_6GeV_d01g.log`):**
+  15 runs, 653.509 eventos en `ana` (de ~1,25 M procesados: los que faltan son triggers sin `IsGoodBeamlineTrigger`, ~49 %,
+  guardados por el módulo sin bunch para la normalización). **Runs 5758, 5759 y 5760 (160.145 eventos): Cherenkov con estado -1
+  en todos los eventos, `beam_species` = -1.** Resto: e/mu/pi 83,6 %, K 5,4 %, p 11,0 %, estable run a run. Slice ~72-74 %,
+  slice+calidad ~35 %, p_BI > 0 en el 96,7 %. Con slice: 475.205; con slice y especie 357.140 (tesis: 320.100, que tiraba los
+  tres runs sin Cherenkov; la diferencia que queda, ~10 %, de otros cortes del módulo de la tesis); con slice, calidad y especie
+  171.175. Momento medio del haz algo distinto por run (6,54 en el 5759, 6,47 en el 5771, ~6,1-6,2 el resto): paso 2.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
