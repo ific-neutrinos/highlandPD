@@ -238,6 +238,12 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   normalizado como la posición (con la dirección corregida por SCE sería mejor: hoy no está en el microtree).
   Usuario: la cola en z por encima del MC es casi seguro el SCE; el bulto en y, algo de la BI o de la geometría.
   Pendiente: bulto en y; decidir el corte del ángulo.
+- **Momento de la BI datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_beammom.C`, log `files/minitrees/data/dataMC_beammom_6GeV_d01g.log`,
+  figuras `figs_dataMC/bm_*`):** el MC está generado con el momento en [5, 7] GeV/c (caja; `beam_mom` emulado 4,9-8,3);
+  en datos el 3,6 % de los eventos cae fuera de [5, 7] (< 4: 0,6 %, 4-5: 0,8 %, 7-8: 1,4 %, > 8: 0,8 %, mediana 9,5 y cola hasta
+  > 20: momentos mal reconstruidos), igual con slice y con calidad. **Propuesta: cortar 5 < p_BI < 7 en datos** (fase del MC).
+  Núcleo gaussiano: datos 6,032 +- 0,431, MC 5,995 +- 0,427 (todos); con slice+calidad 6,014 / 5,971: **datos +0,04 GeV/c
+  (+0,6-0,7 %)**, anchura igual. Por run, núcleo 6,025-6,042 (estable; las medias de 6,5 de `data_runs.C` eran la cola > 8).
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
