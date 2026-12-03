@@ -198,6 +198,9 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
 - **Instrumentación del haz en datos (3-dic):** en el run 5759 los dos Cherenkov tienen estado -1 en todos los eventos (presiones
   normales): `beam_species` = -1 (solo 68 de 160.213 eventos de la parte 0 con especie); en el 5770 bien. Mirar run por run.
   El usuario usó todos los runs en la tesis (solo partículas con beam slice).
+  El módulo (igual en la tesis) llena `PDGs` con `fBeamlineUtils.GetPID(beamEvent, NominalBeamMom)`: con los Cherenkov
+  inválidos queda vacío. El creador de minitrees de la tesis (`CreateMiniTreeCandidates.cxx:100-107`) exigía un hadrón en
+  `PDGs` y si no tiraba el evento: en la tesis los runs como el 5759 no entraron. Es parte de por qué 320.100 es cota inferior.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
