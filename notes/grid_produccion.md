@@ -229,7 +229,15 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   cada muestra (restar el desplazamiento medio, como en la posición).
   **Bulto en y a +5 sigma en datos** (oculto antes por la leyenda): 11,9 % de las slices en datos frente a 3,6 % en MC, y ~448 cm
   (24 cm sobre el haz), z ~9,5 cm, cos > 0,95 solo en el 26 %; estable por run (10-13 %, sube algo con el run). Sin explicar.
-  Pendiente: qué son las colas de más en datos (> 40 grados, bulto en y, cola en z) y el ángulo normalizado por muestra.
+  **Dirección normalizada a cada muestra (3-dic, figuras `bq_angn_*`, `bq_nd*`):** componentes d = seltrk_dir - BI (sin SCE),
+  mediana y sigma del núcleo por muestra: datos (-0,052, -0,158, -0,061) / (0,017, 0,040, 0,016); MC (-0,048, -0,099, -0,037) /
+  (0,0075, 0,0127, 0,0048): en datos desplazamiento ~3 grados en y y núcleo 2-3 veces más ancho. Restar solo el desplazamiento
+  no basta (mediana 2,2 frente a 0,6 grados; cos > 0,95 igual que antes: la diferencia en ese corte son colas > 18 grados,
+  9 % frente a 3 %). **Normalizando también la anchura, |(d_i - m_i)/s_i| < 3 en x, y, z, con la posición buena: datos 0,819,
+  MC 0,810 (cociente 1,01)**, y las distribuciones normalizadas casi iguales. Candidato a corte del ángulo de la calidad,
+  normalizado como la posición (con la dirección corregida por SCE sería mejor: hoy no está en el microtree).
+  Usuario: la cola en z por encima del MC es casi seguro el SCE; el bulto en y, algo de la BI o de la geometría.
+  Pendiente: bulto en y; decidir el corte del ángulo.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.

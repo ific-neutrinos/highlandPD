@@ -47,6 +47,32 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
   const std::string pos = "abs(nx)<3 && abs(ny)<3 && abs(nz)<3";
   d->SetAlias("ang", "acos(beam_cos_bi)*57.2958"); m->SetAlias("ang", "acos(beam_cos_bi)*57.2958");
   const double angCut = std::acos(0.95)*57.2958;   // 18,19 grados
+  // ángulo normalizado a cada muestra: desplazamiento medio (mediana) de la dirección del primario respecto a la de la
+  // instrumentación, por componente, en los eventos con la posición buena y diferencia pequeña (núcleo); se resta y se
+  // recalcula el ángulo. Con la dirección del primario sin SCE (seltrk_dir = DirectionStart): el desplazamiento medio absorbe
+  // también la corrección media de SCE. Además, las componentes normalizadas (d_i - m_i)/s_i con la sigma del núcleo.
+  double off[2][3], sig[2][3];
+  for(int s = 0; s < 2; s++){
+    TChain* t = s == 0 ? d : m;
+    for(int i = 0; i < 3; i++){
+      const std::string core = cut + " && " + pos + Form(" && seltrk_dir[%d]>-2 && beam_enddir[%d]>-2 && abs(seltrk_dir[%d]-beam_enddir[%d])<0.25", i, i, i, i);
+      t->Draw(Form("seltrk_dir[%d]-beam_enddir[%d]>>hoff(1000,-0.25,0.25)", i, i), core.c_str(), "goff");
+      TH1* h = (TH1*)gDirectory->Get("hoff");
+      double q[3] = {.16, .5, .84}, x[3]; h->GetQuantiles(3, x, q);
+      off[s][i] = x[1]; sig[s][i] = (x[2] - x[0])/2; delete h;
+    }
+    const char* u[3] = {"ux", "uy", "uz"};
+    for(int i = 0; i < 3; i++){
+      t->SetAlias(u[i], Form("(seltrk_dir[%d]-(%g))", i, off[s][i]));
+      t->SetAlias(Form("nd%c", "xyz"[i]), Form("(seltrk_dir[%d]-beam_enddir[%d]-(%g))/%g", i, i, off[s][i], sig[s][i]));
+    }
+    t->SetAlias("cosn", "(ux*beam_enddir[0]+uy*beam_enddir[1]+uz*beam_enddir[2])/sqrt(ux*ux+uy*uy+uz*uz)");
+    t->SetAlias("angn", "acos(TMath::Min(1.,cosn))*57.2958");
+    printf("%s: desplazamiento (mediana) de seltrk_dir - BI: %.4f %.4f %.4f; sigma del núcleo %.4f %.4f %.4f\n", s == 0 ? "datos" : "MC",
+           off[s][0], off[s][1], off[s][2], sig[s][0], sig[s][1], sig[s][2]);
+  }
+  const std::string okdir = "seltrk_dir[0]>-2 && beam_enddir[0]>-2";
+
   struct V { std::string name, var, title; int nb; double x0, x1; double lo, hi; bool logy; std::string extra = ""; std::string leg = "r"; };
   std::vector<V> vs = {
     {"nx", "nx", "(x_{start} - #mu_{x})/#sigma_{x}", 80, -10, 10, -3, 3, true},
@@ -59,6 +85,10 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
     {"ang_pos", "ang", "angle(primary, BI) [deg], good start position", 80, 0, 20, -999, angCut, false, pos},
     {"ang_pos_log", "ang", "angle(primary, BI) [deg], good start position", 90, 0, 180, -999, angCut, true, pos},
     {"ang_log", "ang", "angle(primary, BI) [deg]", 90, 0, 180, -999, angCut, true},
+    {"angn_pos", "angn", "angle(primary - offset, BI) [deg], good start position", 80, 0, 20, -999, angCut, false, pos + " && " + okdir},
+    {"angn_pos_log", "angn", "angle(primary - offset, BI) [deg], good start position", 90, 0, 180, -999, angCut, true, pos + " && " + okdir},
+    {"ndx_pos", "ndx", "(d_{x} - #mu)/#sigma, good start position", 80, -10, 10, -3, 3, true, pos + " && " + okdir},
+    {"ndy_pos", "ndy", "(d_{y} - #mu)/#sigma, good start position", 80, -10, 10, -3, 3, true, pos + " && " + okdir},
   };
   for(auto& v : vs){
     if(std::string(only) != "" && v.name.rfind(only, 0) != 0)continue;
@@ -88,11 +118,11 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
   }
   // ángulo con la posición buena: cuantiles y fracción que pasa cada corte en grados
   printf("Con la posición buena: ángulo primario-BI (grados)\n");
-  for(TChain* t : {d, m}){
-    t->Draw("ang>>hang(3600,0,180)", (cut + " && " + pos).c_str(), "goff");
+  for(std::string av : {"ang", "angn"})for(TChain* t : {d, m}){
+    t->Draw((av + ">>hang(3600,0,180)").c_str(), (cut + " && " + pos + " && " + okdir).c_str(), "goff");
     TH1* h = (TH1*)gDirectory->Get("hang");
     double q[6] = {.25, .5, .68, .9, .95, .99}, x[6]; h->GetQuantiles(6, x, q);
-    printf("  %-5s cuantiles 25/50/68/90/95/99 %%: %.2f %.2f %.2f %.2f %.2f %.1f | pasa < 5/10/18,2/30 grados:", t == d ? "datos" : "MC",
+    printf("  %-4s %-5s cuantiles 25/50/68/90/95/99 %%: %.2f %.2f %.2f %.2f %.2f %.1f | pasa < 5/10/18,2/30 grados:", av.c_str(), t == d ? "datos" : "MC",
            x[0], x[1], x[2], x[3], x[4], x[5]);
     for(double a : {5., 10., angCut, 30.})printf(" %.3f", h->Integral(1, h->FindBin(a - 1e-6))/h->Integral(0, h->GetNbinsX() + 1));
     printf("\n");
