@@ -186,6 +186,18 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   FermiGrid, `BEAM_MOM=6`). Tarball nuevo `/cvmfs/fifeuser1.opensciencegrid.org/sw/dune/e47fe8b1905031ffa86abc4df7684bbe503744f2`
   (mismo código que d01; lleva las listas de datos de 3, 6 y 7 GeV y las de MC de 3 GeV v1_00-v1_02). Al acabar:
   `collect.sh 23725 data 20261203_6GeV`, `summarize.sh`, lista de minitrees y pasada del análisis.
+- **Análisis d01g de los datos de 6 GeV (3-dic): NO se pudo correr del todo.** 4 partes x 3 trozos en dunegpvm01-04
+  (`/exp/dune/data/users/miagarc/xs/xs_data_6GeV_part<k>_d01g*`). Los 12 trozos se colgaron entre las 12:10 y las 12:57 CST,
+  cerca del final de su lista (p. ej. entrada 105.294 de 106.910): bucle infinito de highland cuando la TChain no puede abrir
+  un fichero (fallo transitorio de xrootd/dCache; los ficheros se leen bien después). Detalle y arreglo en
+  `../highland/highland.todo`. Rescate: `gdb -p <pid> -batch -ex "set var anaUtils::breakLoop = true"` -> cierra el .root con
+  lo procesado. Partes 0, 1 y 2 cerradas y juntadas (`xs_data_6GeV_part{0,1,2}_d01g.root`; parte 0 en local: 160.213 eventos en
+  `ana`). Parte 3: trozos 00 y 02 cerrados; **el 01 seguía colgado en la gpvm04** (entrada ~103.000 de 106.025). **Pendiente:**
+  lista de los minitrees no procesados (~1,5-3 % por trozo, del máximo de `entry` de cada trozo) y correrlos aparte; arreglar el
+  bucle en highland antes de correr 7 y 3 GeV.
+- **Instrumentación del haz en datos (3-dic):** en el run 5759 los dos Cherenkov tienen estado -1 en todos los eventos (presiones
+  normales): `beam_species` = -1 (solo 68 de 160.213 eventos de la parte 0 con especie); en el 5770 bien. Mirar run por run.
+  El usuario usó todos los runs en la tesis (solo partículas con beam slice).
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
