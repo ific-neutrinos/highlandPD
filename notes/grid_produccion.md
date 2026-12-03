@@ -186,3 +186,7 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   FermiGrid, `BEAM_MOM=6`). Tarball nuevo `/cvmfs/fifeuser1.opensciencegrid.org/sw/dune/e47fe8b1905031ffa86abc4df7684bbe503744f2`
   (mismo código que d01; lleva las listas de datos de 3, 6 y 7 GeV y las de MC de 3 GeV v1_00-v1_02). Al acabar:
   `collect.sh 23725 data 20261203_6GeV`, `summarize.sh`, lista de minitrees y pasada del análisis.
+- **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
+  con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
+  Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
+  Por comprobar con el 23725: misma reco (v09_30) que la tesis y fracción de slice en datos frente al MC.
