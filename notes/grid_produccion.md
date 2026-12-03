@@ -270,7 +270,8 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
 - **Primario del haz datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_beamvars.C`, log `files/minitrees/data/dataMC_beamvars_6GeV_d01g.log`,
   figuras `figs_dataMC/bv_*`, `bv_grid1/2.png`; slice+calidad, 5 < p_BI < 7, tracks):**
   - **Rotura en los huecos entre APAs:** el primario acaba en z 215-240 (sin SCE) en el 12,6 % del MC y el 6,9 % de los datos
-    (e/mu/pi; p: 8,2 / 5,1 %): **el MC rompe ~2 veces más en el primer hueco.** Más allá de 240: datos 20,3 %, MC 9,6 %.
+    (e/mu/pi; p: 8,2 / 5,1 %): **el MC rompe ~2 veces más en el primer hueco** (conocido: mismo factor 2 en la nota técnica
+    de la tesis del usuario). Más allá de 240: datos 20,3 %, MC 9,6 %.
   - **Los datos penetran más**, también con los trozos empalmados (`beam_reach`): > 240 cm 35,8 % frente a 27,3 % (e/mu/pi) y
     22,7 % frente a 17,0 % (p); atraviesa todo (> 650) 14,9 % frente a 9,4 % (e/mu/pi; en MC el 72 % de esos son mu+, 11 % del
     e/mu/pi del MC). Con p también: no es solo el contenido de mu. Por separar: reconstrucción (rotura, empalme) frente a física
