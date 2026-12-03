@@ -703,3 +703,19 @@ por corte normal")**: para cada corte de la cadena de `secondaryKaonProductionXS
 IsClearCosmic, eje < 80 cm, chi2_p > 80), una única gráfica por corte (usuario): la variable tras los cortes anteriores, MC apilado
 por categoría (señal abajo) normalizado a los datos, y los datos encima; también la preselección y las entradas del BDT, y cósmicos que paran y bandas laterales.
 Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al final. En todo: estabilidad por run.
+
+## Instrumentación del haz en el análisis (3-dic)
+
+- `beam_species` (datos) = `BeamSpecies(beam->PDGs)`; `PDGs` = `ProtoDUNEBeamlineUtils::GetPID(beamEvent, NominalBeamMom)` de
+  protoduneana (en el módulo, `CreateHighlandMiniTree_module.cc:1079`; `GetPIDCandidates_CERNCalib`). En el MC la BI no se
+  emula: `PDGs` = PDG true. Lógica (CKov0 = alta presión, CKov1 = baja presión):
+  - **6 y 7 GeV:** (baja 1, alta 1) e/mu/pi; (baja 0, alta 1) K; (0, 0) p. Sin TOF. Un pi con la de baja presión
+    ineficiente cae en K: la pureza de la etiqueta K hay que estimarla en datos (el MC no la emula).
+  - **3 GeV: (baja 1, alta 1) e; (0, 1) mu/pi; (0, 0) p Y K a la vez -> `beam_species` = 3 (ambigua).** Sin TOF: K y p
+    no se separan. **Para el haz de K a 3 GeV hay que separar con el TOF** (`beam->TOF`, guardado en el minitree):
+    ~3 ns entre p y K a 3 GeV/c en ~28,6 m (comprobar la distancia y la resolución con los datos). Las proyecciones de
+    3 GeV con 15.600 triggers de K (tabla de la tesis) suponen esa separación.
+  - Si algún Cherenkov tiene estado -1: sin especie (-1).
+- **Modo de trigger (hadrónico / todo):** pendiente de saber qué runs (no lo apunté de la hoja). En datos se ve run a run
+  (fracción de e en el grupo e/mu/pi, `bi_trigger`). B se normaliza por partícula contada en datos, así que no sesga Y
+  por especie, pero cambia la composición del grupo e/mu/pi (f_pi): usar piCut (clase pi reconstruida) o f_pi por modo.
