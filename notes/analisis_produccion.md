@@ -716,6 +716,10 @@ Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al fi
     ~3 ns entre p y K a 3 GeV/c en ~28,6 m (comprobar la distancia y la resolución con los datos). Las proyecciones de
     3 GeV con 15.600 triggers de K (tabla de la tesis) suponen esa separación.
   - Si algún Cherenkov tiene estado -1: sin especie (-1).
-- **Modo de trigger (hadrónico / todo):** pendiente de saber qué runs (no lo apunté de la hoja). En datos se ve run a run
+- **Modo de trigger (hadrónico / todo), de la hoja del usuario (copia del 3-dic):** solo dos comentarios, en los runs
+  de 1 GeV: 5809 "All particle from now on, including electrons" y 5842 "Triggering only on hadrons from now on". Los de
+  6 (5758-5776) y 3 GeV (5777-5797) son anteriores a 5809 y los de 7 GeV 5141-5204 también; 5815 (7 GeV) cae entre 5809 y
+  5842 (todas las partículas). La hoja no dice el modo de antes de 5809. Las columnas por especie de la hoja son el total
+  por fracciones fijas (6 GeV: pi 56,2 %, e 28,1 %, p 10 %, K 4 % en todos los runs): no miden nada por run. En datos se ve run a run
   (fracción de e en el grupo e/mu/pi, `bi_trigger`). B se normaliza por partícula contada en datos, así que no sesga Y
   por especie, pero cambia la composición del grupo e/mu/pi (f_pi): usar piCut (clase pi reconstruida) o f_pi por modo.
