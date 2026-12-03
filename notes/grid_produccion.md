@@ -191,3 +191,7 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
   **Cota inferior** (usuario: el módulo de la tesis cortaba por muchas cosas del análisis). Cota superior: los 701.922 triggers
   con la fracción de slice del MC, ~465.000 -> k ~ 1,9. Error de B a 6 GeV entre ~7,6 y ~6,3 %. El número, de los minitrees del 23725.
+- **Persistent (3-dic):** ~2,0 TB usados de 5 TB (proyecto d01 1.764 GB; `pdsp/mc/20261119big`, `20261120v100`, `20261124v100s`
+  268 GB, módulos anteriores a d01, prescindibles). Viene ~1,7 TB (datos 3/6/7 GeV, MC 3 GeV): cabe. **Borrar en /pnfs:
+  pendiente de confirmar la forma correcta en FNAL** (rm por NFS frente a `ifdh rm`/`gfal-rm` con token; no hay documentación
+  de DUNE encontrada). Sin prisa (usuario: "lo dejamos estar").
