@@ -692,3 +692,14 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   - **Conclusión:** la diferencia de truth (K lenta) afecta como mucho a ~0,31 x 0,38 ~ 12 % de los QE y en reco se pierde
     por la actividad del vértice. No se persigue más; las variables `in*` de la d01g no se usan. La selección de C se queda
     con la multiplicidad y el vértice del haz dentro de la beam slice (55 / 74 %; 41 / 79 % más estricta).
+
+## Plan de datos/MC a 6 GeV (3-dic, usuario: entender el acuerdo poco a poco)
+
+1. Producción (ficheros, eventos por run, marcados). 2. Haz (especie por la BI, momento, slice y calidad por especie,
+disparos útiles). 3. Traza del haz (inicio frente a la BI, longitud, final, dE/dx, clase pi). 4. Actividad (objetos en y
+fuera de la slice, cósmicos, trazas por la cara frontal). 5. **Selección corte a corte (usuario: "plots de la selección
+por corte normal")**: para cada corte de la cadena de `secondaryKaonProductionXSSelection` (rama 0: población, caras
+> 35 cm, vértice > 15 cm, chi2_mu < 6, dE/dx en la parada > 3, huecos, hits de Michel (CNN) >= 2; rama 1: además
+IsClearCosmic, eje < 80 cm, chi2_p > 80), la variable tras los cortes anteriores y N-1, datos frente al MC apilado por
+categoría (señal abajo); también la preselección y las entradas del BDT, y cósmicos que paran y bandas laterales.
+Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al final. En todo: estabilidad por run.
