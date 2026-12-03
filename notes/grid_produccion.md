@@ -158,3 +158,17 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   `beam_nominal_mom = 3`, análisis d01f y `measB_models` (¿coinciden los modelos con la cascada?). Plan del usuario:
   3 GeV a medida que esté en disco; después, módulo ampliado para datos (BI con todas las trazas, TOF, triggers, fibras;
   resumen de trazas de la cara frontal; truth del pileup) y datos de 6 y 7 GeV.
+
+## Datos (3-dic): listas de runs
+
+- Runs de la hoja de runs del usuario (Google Sheets, columna f = momento) cruzados con los `protodune-sp_runset_<run>_reco2_v09_30_00_v0`
+  procesados (lista del usuario). Sin definiciones nuevas (idea del usuario): `make_filelist.sh` por run con N = 1000000
+  (toda la definición del run: no crea ninguna) y se juntan las URLs; el prestage, con la definición de cada run.
+  - **3 GeV:** 5777 5778 5779 5780 5783 5784 5785 5786 5788 5791 5792 5794 5796 5797 (14 runs, 568.227 triggers; 5778 "half cosmics").
+  - **6 GeV:** 5758 5759 5760 5762 5765 5766 5768 5769 5770 5771 5772 5773 5774 5775 5776 (15 runs, 701.922 triggers; todos
+    los de la hoja).
+  - **7 GeV:** 5204 5205 5209 5211 5212 5213 5815 (7 runs, 216.544 triggers). **Los 13 primeros runs de 7 GeV (5141-5203,
+    332.171 triggers) no están en la reco2 v09_30**: 7 GeV queda con el 40 % de los triggers de la hoja (la proyección de B a
+    7 GeV de la tabla 3.2 de la tesis, ~499 k, baja a ~217 k). **5205-5211 con el cátodo a 150 kV y 5212-5213 a 130 kV**
+    (el MC es a 180 kV: otro campo, recombinación, SCE y velocidad de deriva); solo 5204 y 5815 a 180 kV (63.750 triggers).
+- Nombre de las listas: `filelist_data_<p>GeV_runs.txt` (`submit.sh` saca el momento con `_<N>GeV_`: `..._3GeV.txt` no vale).
