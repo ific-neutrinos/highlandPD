@@ -309,3 +309,12 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   1,068 (faces ... michel); fuera: 0,920 0,984 1,037 1,060 1,079 1,066 1,158 (clearcosmic ... michel). Eficiencia de cada
   corte datos/MC casi igual salvo el **Michel: 0,399 / 0,384 dentro y 0,422 / 0,389 fuera** (más en datos; mirar: detección
   de Michel o más mu que paran). Huecos: el MC tiene más candidatos con un extremo a < 5 cm (rotura 2x conocida).
+- **Salida del BDT datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_controls.C` con MC `xs_v100to105d01f.root` y datos
+  `files/minitrees/data/xs_data_6GeV_d01g.root` (las 4 partes juntadas), log `data/dataMC_controls_6GeV_d01g.log`, figuras
+  `figs_dataMC/dataMC_controls_6GeV.pdf`, `ctrl_bdt.png`; a ciegas: solo cósmicos que paran y bandas laterales 150-190 y
+  260-400 MeV/c):** forma de la salida del BDT muy parecida en las dos muestras (medias -0,133 / -0,123 en cósmicos,
+  -0,225 / -0,209 en bandas). Entradas: dE/dx calibrado igual (dedx_stop -0,6 / -3,3 %), Michel algo más en datos (+5-10 % en
+  cósmicos), **variables de carga ~10-18 % más bajas en datos** (ar_charge10 -17,6 / -14,5 %, as_mean5 -9,6 / -14,7 %,
+  intpeak -12,5 / -3,9 %; el análisis corre con `ApplydEdxCorrection = 0`): escala de carga sin calibrar entre datos y MC.
+  Cósmicos claros que paran por evento 2,22 datos / 3,08 MC. Pendiente: fracción sobre el umbral (0,20) en las dos muestras,
+  y calibrar o normalizar las variables de carga (siguiente pasada: correcciones de calibración y SCE activadas).
