@@ -633,3 +633,19 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
     a vértice 1,81 MeV/cm (una K de ~0,9 GeV/c está cerca del mínimo de ionización: no se distingue de un pi por dE/dx).
     Para el techo de truth (entrante cargado y no vértice del haz, 84 / 70 %) haría falta otra cosa: que la entrante no sea
     el trozo anterior y que su otro extremo no venga del vértice del haz, o el ángulo entre entrante y K.
+- **C, ¿sirve identificar la partícula que llega a la unión? (3-dic, cerrado: NO).** Primero truth (`skim_kincoming.C`,
+  log `skim_kincoming_v100d01.log`; vértice en el AV y ángulo > 20: 3.758 K, QE 53 %), después reco con las salidas que ya
+  había (`measC_join.C` guarda ahora en el árbol `prevtruepdg`, `prevismother`, `prevchi2k`, `prevdedx`).
+  - **Truth:** el proyectil del QE es una K+ de 0,90 GeV/c (16-84 %: 0,42-2,2) que empieza dentro del AV en el 90 % de los
+    casos; la producción fuera del vértice del haz viene de pi+ (52 %, 4,2 GeV/c) o K0L (39 %). Techos con información perfecta
+    del proyectil: no vértice del haz + proyectil cargado 96 / 71 %; + empieza dentro del AV 82 / 79 %; **+ beta*gamma < 1,2
+    (K lenta, dE/dx por encima del MIP) 28 / 100 %**: es lo único que separa de verdad (ningún proyectil de producción es lento).
+    **Pero la K que entra solo está reconstruida en el 46 %** (50 % de las que recorren > 5 cm en el AV); 16 % en la slice.
+  - **Reco:** el trozo pegado es la K que entra en 165 de 430 QE (38 %); el resto, p (110), pi (81), g/e, otros del vértice.
+    En la producción: pi+ 197, p 179, pi- 84, g/e 84. **dE/dx del trozo en la unión:** cuando es la K que entra, mediana 2,8,
+    > 3 MeV/cm en el 41 % (como el 31 % de K lentas en truth), pero los trozos de la producción tienen igual o más (pi+
+    mediana 3,3 y percentil 84 en 10 MeV/cm, p 3,8): la carga del vértice contamina la media de los últimos cm. prevdedx > 3:
+    eff 40 %, pureza 42 % (de 43 %): no separa.
+  - **Conclusión:** la diferencia de truth (K lenta) afecta como mucho a ~0,31 x 0,38 ~ 12 % de los QE y en reco se pierde
+    por la actividad del vértice. No se persigue más; las variables `in*` de la d01g no se usan. La selección de C se queda
+    con la multiplicidad y el vértice del haz dentro de la beam slice (55 / 74 %; 41 / 79 % más estricta).

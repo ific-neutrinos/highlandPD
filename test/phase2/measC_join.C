@@ -114,6 +114,7 @@ int measC_join(const char* files, double pMin = 205, double pMax = 240, double d
     to.Branch("farnhip5", &x.nhip); to.Branch("farnshw10", &x.nshw); to.Branch("faronbody", &x.onb);
     to.Branch("farn5c", &x.n5c); to.Branch("farn10c", &x.n10c); to.Branch("farnshw10c", &x.shc); to.Branch("farntrk5c", &x.tk5c);
     to.Branch("inlength", &x.inL); to.Branch("intrmean", &x.inT); to.Branch("inangle", &x.inA); to.Branch("infaces", &x.inF); to.Branch("idx", &ie);
+    to.Branch("prevtruepdg", &x.pdg); to.Branch("prevismother", &x.mother); to.Branch("prevchi2k", &x.pk); to.Branch("prevdedx", &x.pe);   // 3-dic
     for(auto& y : join){ x = y; to.Fill(); ie++; }
     to.Write(); printf("árbol de uniones: %s (%zu)\n", outTree, join.size());
   }
