@@ -22,7 +22,7 @@ namespace dmq {
   }
 }
 
-int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* outdir = "figs", int species = -2){
+int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* outdir = "figs", int species = -2, const char* only = ""){
   using namespace dmq;
   TChain* d = new TChain("ana"); Add(d, dataFiles); Aliases(d, pd); d->SetAlias("spc", "beam_species");
   TChain* m = new TChain("ana"); Add(m, mcFiles);   Aliases(m, pm); m->SetAlias("spc", "beam_truespecies");
@@ -31,6 +31,8 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
   draw.ChangeToProtoDUNEStyle();
   draw.SetStackFillStyle(1001);
   draw.SetLegendPos("r");
+  draw.SetLegendSize(0.16, -999);   // leyenda estrecha: que no tape la figura
+  draw.SetLegendEntryHeight(0.032);
   gStyle->SetOptStat(0);
   TCanvas* cv = new TCanvas("cv_bq", "", 900, 650);
   cv->cd();
@@ -41,25 +43,36 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
   const std::string cutD = cut, cutM = cut;
   const std::string tag = species < 0 ? "" : Form("_sp%d", species);
 
-  struct V { std::string name, var, title; int nb; double x0, x1; double lo, hi; bool logy; };
+  // ángulo primario-instrumentación en grados; "pos": con la posición buena (|n| < 3 en x, y, z), para ver el ángulo solo
+  const std::string pos = "abs(nx)<3 && abs(ny)<3 && abs(nz)<3";
+  d->SetAlias("ang", "acos(beam_cos_bi)*57.2958"); m->SetAlias("ang", "acos(beam_cos_bi)*57.2958");
+  const double angCut = std::acos(0.95)*57.2958;   // 18,19 grados
+  struct V { std::string name, var, title; int nb; double x0, x1; double lo, hi; bool logy; std::string extra = ""; std::string leg = "r"; };
   std::vector<V> vs = {
     {"nx", "nx", "(x_{start} - #mu_{x})/#sigma_{x}", 80, -10, 10, -3, 3, true},
     {"ny", "ny", "(y_{start} - #mu_{y})/#sigma_{y}", 80, -10, 10, -3, 3, true},
     {"nz", "nz", "(z_{start} - #mu_{z})/#sigma_{z}", 80, -10, 10, -3, 3, true},
-    {"cos", "beam_cos_bi", "cos(primary, BI)", 100, 0.8, 1.0, 0.95, -999, true},
+    {"cos", "beam_cos_bi", "cos(primary, BI)", 100, 0.8, 1.0, 0.95, -999, true, "", "l"},
     {"x", "beam_start_sce[0]", "x_{start} (SCE corrected) [cm]", 80, -60, 0, -999, -999, false},
     {"y", "beam_start_sce[1]", "y_{start} (SCE corrected) [cm]", 80, 395, 455, -999, -999, false},
     {"z", "beam_start_sce[2]", "z_{start} (SCE corrected) [cm]", 80, -5, 15, -999, -999, true},
+    {"ang_pos", "ang", "angle(primary, BI) [deg], good start position", 80, 0, 20, -999, angCut, false, pos},
+    {"ang_pos_log", "ang", "angle(primary, BI) [deg], good start position", 90, 0, 180, -999, angCut, true, pos},
+    {"ang_log", "ang", "angle(primary, BI) [deg]", 90, 0, 180, -999, angCut, true},
   };
   for(auto& v : vs){
+    if(std::string(only) != "" && v.name.rfind(only, 0) != 0)continue;
+    const std::string cutV = v.extra.empty() ? cut : cut + " && " + v.extra;
     draw.SetTitleX(v.title);
+    draw.SetLegendPos(v.leg);
     if(v.logy){ draw.SetMinY(0.5); draw.SetLogY(true); } else { draw.SetLogY(false); draw.SetMinY(0); }
     // datos = tree1 (puntos), MC = tree2 (apilado por categoría), MC normalizado al área de los datos
-    draw.Draw(d, m, v.var, v.nb, v.x0, v.x1, "beamparticle", cut, "", "AREA UNDER OVER");
+    draw.Draw(d, m, v.var, v.nb, v.x0, v.x1, "beamparticle", cutV, "", "AREA UNDER OVER IGNOREEMPTY");
     if(v.lo > -998 && v.hi > -998)draw.DrawCutLinesVertical(v.lo, v.hi, true);
     else if(v.lo > -998)draw.DrawCutLineVertical(v.lo, true, "r");
+    else if(v.hi > -998)draw.DrawCutLineVertical(v.hi, true, "l");
     TLatex tt; tt.SetNDC(); tt.SetTextSize(0.04);
-    tt.DrawLatex(0.15, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, beam slice%s", species < 0 ? "" : species == 0 ? ", BI e/#mu/#pi" : species == 1 ? ", BI K" : ", BI p"));
+    tt.DrawLatex(0.15, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, beam slice%s%s", v.extra.empty() ? "" : ", good position", species < 0 ? "" : species == 0 ? ", BI e/#mu/#pi" : species == 1 ? ", BI K" : ", BI p"));
     gPad->RedrawAxis(); gPad->Update();
     if(waitplots && !gROOT->IsBatch())gPad->WaitPrimitive();
     const TString pdf = Form("%s/bq_%s%s.pdf", outdir, v.name.c_str(), tag.c_str());
@@ -72,6 +85,18 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
   for(std::string x : {"abs(nx)<3", "abs(ny)<3", "abs(nz)<3", "beam_cos_bi>0.95", "abs(nx)<3&&abs(ny)<3&&abs(nz)<3&&beam_cos_bi>0.95", "beam_quality_sce==1"}){
     const double a = F(d, cutD, x), b = F(m, cutM, x);
     printf("  %-55s %.3f  %.3f  %.3f\n", x.c_str(), a, b, a/b);
+  }
+  // ángulo con la posición buena: cuantiles y fracción que pasa cada corte en grados
+  printf("Con la posición buena: ángulo primario-BI (grados)\n");
+  for(TChain* t : {d, m}){
+    t->Draw("ang>>hang(3600,0,180)", (cut + " && " + pos).c_str(), "goff");
+    TH1* h = (TH1*)gDirectory->Get("hang");
+    double q[6] = {.25, .5, .68, .9, .95, .99}, x[6]; h->GetQuantiles(6, x, q);
+    printf("  %-5s cuantiles 25/50/68/90/95/99 %%: %.2f %.2f %.2f %.2f %.2f %.1f | pasa < 5/10/18,2/30 grados:", t == d ? "datos" : "MC",
+           x[0], x[1], x[2], x[3], x[4], x[5]);
+    for(double a : {5., 10., angCut, 30.})printf(" %.3f", h->Integral(1, h->FindBin(a - 1e-6))/h->Integral(0, h->GetNbinsX() + 1));
+    printf("\n");
+    delete h;
   }
   return 0;
 }

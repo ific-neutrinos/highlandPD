@@ -222,7 +222,14 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   normalizado a sí mismo: con la posición buena, ángulo primario-BI mediana 3,4 grados en datos frente a 0,6 en MC (90 %: 8,9 y
   4,0); cos > 0,95 guarda el 88,8 % en datos y el 96,7 % en MC; > 40 grados 7,4 % frente a 1,6 %. Colas (MC truth): haz que
   acaba antes del TPC (14-20 %) o en los primeros 30 cm (29-42 %): interacción temprana con un hijo como primario.
-  Pendiente: qué son las colas de más en datos (> 40 grados, ny), y si el corte del coseno debe normalizarse por muestra.
+  **Ángulo (posición buena): en datos el pico está en ~3 grados (anillo), en MC en ~0,6**: desalineamiento fijo TPC-BI en
+  datos, no peor resolución. Con la dirección sin SCE (`seltrk_dir - beam_enddir`, medianas datos/MC): x -0,049/-0,047,
+  y -0,146/-0,099, z -0,061/-0,037: ~2,7 grados de más en datos, sobre todo en y. Igual en pi, K y p. Corte en grados con la
+  posición buena (datos/MC): < 5: 0,68/0,91; < 10: 0,87/0,95; < 18,2 (cos 0,95): 0,91/0,97. Propuesta: normalizar el ángulo a
+  cada muestra (restar el desplazamiento medio, como en la posición).
+  **Bulto en y a +5 sigma en datos** (oculto antes por la leyenda): 11,9 % de las slices en datos frente a 3,6 % en MC, y ~448 cm
+  (24 cm sobre el haz), z ~9,5 cm, cos > 0,95 solo en el 26 %; estable por run (10-13 %, sube algo con el run). Sin explicar.
+  Pendiente: qué son las colas de más en datos (> 40 grados, bulto en y, cola en z) y el ángulo normalizado por muestra.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
