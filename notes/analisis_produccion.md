@@ -620,3 +620,16 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   ~0,45-0,50 (~830-870 en 150-400), error del ajuste ~9-10 %; haz K ~300-430 en la ventana, pureza ~0,9, error ~6 %.**
   Cota superior: si a 3 GeV solo vale la misma fracción de disparos que se supuso a 6 GeV (438 k de ~690 k = 0,64), x 0,64 en
   las cuentas y x 1,25 en los errores (~12 % y ~8 %). Los datos tienen el doble de K en el haz que el MC (3,0 % frente a 1,5 %).
+- **C, tabla de pureza de la unión con la d01g (3-dic; `measC_joincuts.C` nueva, lee el árbol de `measC_join.C`; logs
+  `measC_join_d01g_all.log`, `measC_joincuts_d01g.log`; 6 GeV sin v101, 7 GeV y 3 GeV v1_00):** 1.006 uniones > 20 grados,
+  QE 42,7 % (dentro 45,2 %, fuera 37,2 %). La macro reproduce la tabla de la d01f.
+  - **Dentro:** los cortes de siempre igual que con la d01f: farn5 <= 2, farnshw10 == 0, no vértice del haz 55 / 74 %;
+    farn10 <= 1 + lo mismo 41 / 79 %. Las versiones "c" (solo objetos completos) separan algo **peor** dentro (p. ej.
+    farn10c <= 1 46 / 72,5 % frente a farn10 <= 1 45 / 76 %): los objetos de resumen cerca de la unión llevaban información.
+  - **Fuera:** con las "c" la eficiencia vuelve (farn5c <= 1 87 %, antes 10-55 %), pero **la pureza no pasa de ~44 %** (de
+    37 %): fuera la topología de la unión no separa; lo de ayer no era solo culpa de los resúmenes.
+  - **Traza entrante: no sirve tal como está definida.** Dentro el 99,4 % la tiene: es el propio trozo anterior (la traza
+    más larga con un extremo a < 5 cm de la unión). `inangle` (AUC 0,35) repite `prevangle` (0,38); `intrmean` QE 1,83 frente
+    a vértice 1,81 MeV/cm (una K de ~0,9 GeV/c está cerca del mínimo de ionización: no se distingue de un pi por dE/dx).
+    Para el techo de truth (entrante cargado y no vértice del haz, 84 / 70 %) haría falta otra cosa: que la entrante no sea
+    el trozo anterior y que su otro extremo no venga del vértice del haz, o el ángulo entre entrante y K.
