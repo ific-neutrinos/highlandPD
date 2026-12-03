@@ -634,6 +634,17 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   del TPC en los seleccionados); pulls en 10 trozos media -0,21 anchura 0,94. Nivel reconstruido (piCut 1, clase pi): PD/MC
   0,765 +- 0,255. Haz K+: 0,50 +- 35 % frente a 0,367 (+0,76 sigma; 17 mu de K en el MC, pulls anchura 3: sin estadística).
   Con v1_00 sola la estadística de 3 GeV es ~30 %: hacen falta v1_01 (23719) y v1_02 (prestage en marcha).
+- **3 GeV con v1_00 + v1_01 (3-dic, tarde; `xs_3GeV_v100v101_{0,1}_d01g.root` = hadd de las mitades, 102.680 eventos cada
+  una; logs `measB_models_3GeV_v100v101_d01g.log`, `check3GeV_v100v101_{0,1}_d01g.log`,
+  `measB_mock_d01g_3GeV_v100v101_picut{0,1}.log`, `measB_results_d01g_3GeV_v100v101.txt`).** v1_01 en FNAL: un minitree
+  roto por mitad (sin árbol config), saltado. (1) **Modelos (pi+, 2,0 % stat):** BERT 10.6 -2,3 %, FTFP_BERT 11.2 +0,1 %,
+  INCL 10.6 +4,6 % (INCL 11.2 +8,4 %, no se usa); K+ todos < 0,1 %: **punto de control confirmado**. (2) Haz y BDT igual
+  que con v1_00 (slice pi 90,6 %, medias del BDT iguales); preselección/true e/mu/pi 0,54 (881/1630; 6 GeV 0,42),
+  BDT/presel 0,38. (3) **B (piCut 0):** pi+ 0,0433 +- 18,8 % frente a 0,0348 (+24 %, +1,0 sigma; pulls media +0,34,
+  anchura 1,18); nivel reco PD/MC 0,99 +- 0,19; c = 1,044, p = 0,975 (cascada antes del TPC 2,5 %, sin pileup); chi2/ndf
+  de la plantilla 141/46 (malo, como a 6 GeV); sin plantilla -19 % (-0,8 sigma). K+: 0,332 +- 28 % frente a 0,369
+  (-0,4 sigma; pulls rotos con piCut 0 por falta de estadística, bien con piCut 1). Ventana 205-240: pi pureza 0,47
+  (126 mu de K por mitad), K 0,87-0,93.
 - **Estadística esperada en datos a 3 GeV (3-dic, `measB_mock_d01g_3GeV_picut0_win.log`; `measB_mock` imprime ahora las
   cuentas de la ventana 205-240):** por mitad de v1_00 (51.750 disparos de MC), e/mu/pi: ventana 141 (MC) / 145 (PD), mu de K
   73 / 61, pureza 0,52 / 0,42; en 150-400 mu de K 88 / 92 (pureza 0,17). Haz K: ventana 17 / 23, mu de K 15 / 21 (pureza
