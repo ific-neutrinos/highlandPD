@@ -259,6 +259,14 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   shower caen en el bulto el 32 % en datos y el 11 % en MC (tracks: 5,5 % y 1,7 %); primarios shower en total 24 % datos,
   21 % MC (MC: 49 % e+, 43 % pi+). **No se pierde nada por el corte en y:** de los eventos del bulto, solo 263 en datos
   (0,1 % de la muestra con calidad; MC 308) pasarían los cortes en x, z y ángulo; el resto lo quitan esos cortes igualmente.
+- **Contaminación de la muestra con calidad (3-dic, MC truth, 6 GeV):** matched 84,3 %, not matched 15,7 %, cósmicos 0,04 %.
+  De los not matched, 12,3 % son haz que **sí entra** en el TPC (z final true >= 0, repartido en z, también > 70 cm) con un
+  hijo como primario (verdad del primario = el que más hits pone; mismo pdg que el haz en el 8,3 %): válidos para el
+  denominador de B. **La contaminación que importa para B es el haz que acaba antes del TPC: 3,4 %** (pi+ 3,4 %, K+ 6,0 %,
+  p 4,1 %, e+ 1,0 %, mu+ 0). Separación en truth (pi+): solo la dirección separa (ángulo mediana 5,0 grados frente a 0,5;
+  componentes normalizadas con colas de +-10-20 sigma); posición, longitud, hits, dE/dx, codos, no. **Con |nd| < 3 en x, y, z
+  (dirección normalizada, sin SCE) además de la calidad: queda el 88,5 % del haz que entra y el 21,8 % del que no:
+  contaminación 3,4 -> 0,85 %.** Siguiente: medir la contaminación en datos (ajuste de plantillas de la dirección).
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
