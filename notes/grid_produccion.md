@@ -192,9 +192,10 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   un fichero (fallo transitorio de xrootd/dCache; los ficheros se leen bien después). Detalle y arreglo en
   `../highland/highland.todo`. Rescate: `gdb -p <pid> -batch -ex "set var anaUtils::breakLoop = true"` -> cierra el .root con
   lo procesado. Partes 0, 1 y 2 cerradas y juntadas (`xs_data_6GeV_part{0,1,2}_d01g.root`; parte 0 en local: 160.213 eventos en
-  `ana`). Parte 3: trozos 00 y 02 cerrados; **el 01 seguía colgado en la gpvm04** (entrada ~103.000 de 106.025). **Pendiente:**
-  lista de los minitrees no procesados (~1,5-3 % por trozo, del máximo de `entry` de cada trozo) y correrlos aparte; arreglar el
-  bucle en highland antes de correr 7 y 3 GeV.
+  `ana`). Parte 3 rescatada también (16:30). Causa confirmada en los logs: `Pool unavailable [1010]` (pool de dCache caída): la
+  TChain se salta los ficheros que no abre y el bucle se cuelga al llegar al final. **105 de 9.529 minitrees (1,1 %) sin leer**;
+  el resto completo. Lista: `files/minitrees/data/lista_missing_6GeV_d01g.txt` (local; URLs xrootd). Pendiente: correrlos
+  aparte (`xs_data_6GeV_missing_d01g.root`) y arreglar el bucle en highland antes de correr 7 y 3 GeV.
 - **Instrumentación del haz en datos (3-dic):** en el run 5759 los dos Cherenkov tienen estado -1 en todos los eventos (presiones
   normales): `beam_species` = -1 (solo 68 de 160.213 eventos de la parte 0 con especie); en el 5770 bien. Mirar run por run.
   El usuario usó todos los runs en la tesis (solo partículas con beam slice).
