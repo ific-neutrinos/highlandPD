@@ -734,3 +734,7 @@ Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al fi
 - Variables de la instrumentación que el microtree no tiene y hacen falta para el paso 2 de datos/MC: TOF, estado y
   presión de los Cherenkov, número de trazas y momentos de la BI.
 - Arreglo del bucle infinito de highland (`../highland/highland.todo`) antes de lanzarla.
+- **Por hacer (datos/MC, 3-dic): medir en datos la contaminación de haz que acaba antes del TPC en la muestra con calidad**
+  (MC 3,4 % en pi+; con el corte de dirección normalizada 0,85 %), con un ajuste de plantillas de la dirección normalizada
+  (haz que entra / haz que acaba antes). Es un sistemático de p y c de B (en MC/pseudo-datos coincidía por construcción).
+  Aparcado por el usuario: primero la exploración datos/MC entera. Detalle en `grid_produccion.md`.
