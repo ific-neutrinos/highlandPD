@@ -252,6 +252,13 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   haz), cósmico (1). MC v1_00: pasan la calidad el 78 % de los matched, el 28 % de los not matched y el 0,2 % de los cósmicos
   (pureza de la muestra con calidad ~84 % de matched). Las colas de posición y ángulo son sobre todo not matched y cósmicos;
   el bulto en y a +5 sigma de los datos está donde el MC tiene not matched y cósmicos, pero con ~3 veces más eventos.
+- **Bulto en y a +5 sigma (3-dic, entendido):** la BI dice que la partícula entró en el sitio normal (y 423, igual que el
+  núcleo); el 65 % de los primarios del bulto son **showers** (sin final; MC 64 %), con muchos hits (mediana 3.900) y ~180 cm.
+  En los eventos mirados (5770, 98748 y 99057) el primario es un shower cuyo inicio sale ~20 cm por encima de la entrada del
+  haz, mientras una hija track empieza justo en la entrada: **el inicio del shower está mal colocado.** De los primarios
+  shower caen en el bulto el 32 % en datos y el 11 % en MC (tracks: 5,5 % y 1,7 %); primarios shower en total 24 % datos,
+  21 % MC (MC: 49 % e+, 43 % pi+). **No se pierde nada por el corte en y:** de los eventos del bulto, solo 263 en datos
+  (0,1 % de la muestra con calidad; MC 308) pasarían los cortes en x, z y ángulo; el resto lo quitan esos cortes igualmente.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
