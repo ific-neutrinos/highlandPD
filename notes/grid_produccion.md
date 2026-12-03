@@ -209,6 +209,12 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   slice+calidad ~35 %, p_BI > 0 en el 96,7 %. Con slice: 475.205; con slice y especie 357.140 (tesis: 320.100, que tiraba los
   tres runs sin Cherenkov; la diferencia que queda, ~10 %, de otros cortes del módulo de la tesis); con slice, calidad y especie
   171.175. Momento medio del haz algo distinto por run (6,54 en el 5759, 6,47 en el 5771, ~6,1-6,2 el resto): paso 2.
+- **Recuentos datos/MC a 6 GeV (3-dic, `test/phase2/data_mc_counts.C`, log `files/minitrees/data/data_mc_counts_6GeV_d01g.log`;
+  MC v1_00-v1_09 d01g; especie: datos BI, MC verdad):** slice datos/MC 1,096 (más slices en datos), slice+calidad 0,971;
+  calidad dentro de la slice 0,885 (e/mu/pi 0,865, K 0,903, p 0,925). Patrón igual en las tres especies. p_BI > 0 en el
+  96,7 % de los datos (MC 100 %). Candidatos a mu por evento (slice+calidad): datos 25,5, MC 28,7. Siguiente: variables de la
+  calidad (`beam_start_sce`, `beam_cos_bi`) frente a los cortes (medias y sigmas distintas en datos y MC,
+  `pdUtils.parameters.dat`, 6 GeV: datos x -28,6/4,83, y 424,6/4,88, z 0,96/1,19; MC -30,1/4,06, 423,0/3,92, 0,0/0,20).
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
