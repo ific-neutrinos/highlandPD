@@ -177,3 +177,8 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   tal cual; solo 3 GeV se hace por runs. (Los runs 5141-5203 sí tienen reco2 v09_30: la lista de runsets que pasó el usuario
   no los traía.)
 - Nombre de las listas: `filelist_data_<p>GeV_runs.txt` (`submit.sh` saca el momento con `_<N>GeV_`: `..._3GeV.txt` no vale).
+- **Listas de datos hechas (3-dic):** 6 GeV 9.554 de 9.725 (-1,8 %; 5759 -6,4 %, 5762 -5 %, 5765 -4 %, resto < 3 %), **en disco**;
+  7 GeV 4.841 de 4.843, **en cinta** (prestage con la definición del usuario); 3 GeV 6.961 de 6.984, **en cinta** (prestage
+  run a run). Los que faltan son `virtual` en SAM (en pnfs no están o son de 4 bytes; vivos en MetaCat): perdidos, no se
+  persiguen (usuario). **Run 5791 (3 GeV): la reco2 tiene 22.694 eventos frente a 46.488 triggers de haz en la hoja** (los
+  demás runs tienen más eventos que triggers, por los cósmicos): procesado solo en parte. Los disparos se cuentan en los minitrees.
