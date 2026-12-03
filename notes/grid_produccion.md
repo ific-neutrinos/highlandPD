@@ -302,3 +302,10 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   candidatos de fuera con un extremo a < 10 cm de un hueco 2,39 / 2,32 (iguales); la diferencia está lejos de los huecos
   (17,1 / 20,3) y en los cortos (< 30 cm: 10,5 / 11,9): actividad de cósmicos mayor en el MC. **Tras los cortes desaparece:**
   fuera con cand_level >= 2: 2,07 / 2,10; >= 3: 0,085 / 0,082.
+- **Selección manual corte a corte datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_selection.C`, log
+  `files/minitrees/data/dataMC_selection_6GeV_d01g.log`, figuras `figs_dataMC/sel_{in,out}_*_candmu`, `sel_{in,out}_grid.png`;
+  eventos con calidad del haz, 5 < p_BI < 7, BI e/mu/pi; a ciegas: sin la ventana de p de rango).** Acuerdo muy bueno
+  (usuario: "FABULOSO"). Candidatos por evento datos/MC tras cada corte, dentro de la slice: 1,010 1,015 1,006 1,016 1,030
+  1,068 (faces ... michel); fuera: 0,920 0,984 1,037 1,060 1,079 1,066 1,158 (clearcosmic ... michel). Eficiencia de cada
+  corte datos/MC casi igual salvo el **Michel: 0,399 / 0,384 dentro y 0,422 / 0,389 fuera** (más en datos; mirar: detección
+  de Michel o más mu que paran). Huecos: el MC tiene más candidatos con un extremo a < 5 cm (rotura 2x conocida).
