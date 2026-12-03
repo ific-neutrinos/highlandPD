@@ -276,6 +276,11 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
     22,7 % frente a 17,0 % (p); atraviesa todo (> 650) 14,9 % frente a 9,4 % (e/mu/pi; en MC el 72 % de esos son mu+, 11 % del
     e/mu/pi del MC). Con p también: no es solo el contenido de mu. Por separar: reconstrucción (rotura, empalme) frente a física
     (sección eficaz, mu en el haz). Afecta a dónde se producen las K y a qué cae dentro o fuera de la slice.
+  - **Con la longitud en vez de z** (usuario: ¿orientación del haz?): la diferencia se mantiene; la orientación va al revés
+    (dir z mediana datos 0,901, MC 0,926: misma longitud, menos z en datos). Longitud empalmada > 100 / 200 / 300 / 500 cm:
+    e/mu/pi datos 0,662 / 0,423 / 0,273 / 0,166, MC 0,649 / 0,381 / 0,204 / 0,108; p datos 0,590 / 0,296 / 0,128 / 0,021,
+    MC 0,583 / 0,267 / 0,097 / 0,013. Por debajo de ~200 cm casi iguales; la diferencia crece pasado el primer hueco (z 230,
+    ~250 cm de longitud): apunta a reconstrucción (el empalme no recupera toda la rotura del MC) más que a la sección eficaz.
   - dE/dx truncado: medianas iguales (pi 2,38 / 2,39; p 2,15 / 2,18), cola alta algo menor en datos (84 %: 3,36 / 3,54).
   - Trozos empalmados > 0 (42 / 44 %) y codo > 10 grados (13 / 13 %): iguales. Showers: 3,2 / 3,6 %.
   - BI con más de una traza: datos 7,7 % (pi 7,9 %, p 6,6 %); **MC siempre 1 (la BI no se emula): no sirve de control
