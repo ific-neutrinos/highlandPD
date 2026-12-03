@@ -4,7 +4,9 @@
 // respecto a sí misma), y el coseno entre la dirección del primario y la de la instrumentación (beam_cos_bi). Corte:
 // |x-mx|/sx < 3, |y-my|/sy < 3, |z-mz|/sz < 3 y cos > 0,95 (pdUtils.parameters.dat, 6 GeV).
 // Figuras: x, y, z en cm (cada muestra con su escala) y normalizados (x-m)/s con los parámetros de cada muestra, y el coseno.
-// Datos (puntos) frente a MC apilado por la partícula del haz (beamparticle), MC normalizado al área de los datos.
+// Datos (puntos) frente a MC apilado por categ (por defecto beamorigin: el primario de la slice es el haz que disparó,
+// otra cosa del haz (hijos de interacciones antes del TPC, pileup del haz) o un cósmico; o beamparticle), MC normalizado
+// al área de los datos.
 //
 //   root -l 'test/phase2/dataMC_beamquality.C("data/xs_data_6GeV_part0_d01g.root,...", "mc/xs_v100d01_d01g.root,...", "figs")'
 // species: -2 todas; 0 e/mu/pi, 1 K, 2 p (datos: instrumentación; MC: verdad).
@@ -22,7 +24,7 @@ namespace dmq {
   }
 }
 
-int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* outdir = "figs", int species = -2, const char* only = ""){
+int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* outdir = "figs", int species = -2, const char* only = "", const char* categ = "beamorigin"){
   using namespace dmq;
   TChain* d = new TChain("ana"); Add(d, dataFiles); Aliases(d, pd); d->SetAlias("spc", "beam_species");
   TChain* m = new TChain("ana"); Add(m, mcFiles);   Aliases(m, pm); m->SetAlias("spc", "beam_truespecies");
@@ -97,7 +99,7 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
     draw.SetLegendPos(v.leg);
     if(v.logy){ draw.SetMinY(0.5); draw.SetLogY(true); } else { draw.SetLogY(false); draw.SetMinY(0); }
     // datos = tree1 (puntos), MC = tree2 (apilado por categoría), MC normalizado al área de los datos
-    draw.Draw(d, m, v.var, v.nb, v.x0, v.x1, "beamparticle", cutV, "", "AREA UNDER OVER IGNOREEMPTY");
+    draw.Draw(d, m, v.var, v.nb, v.x0, v.x1, categ, cutV, "", "AREA UNDER OVER IGNOREEMPTY");
     if(v.lo > -998 && v.hi > -998)draw.DrawCutLinesVertical(v.lo, v.hi, true);
     else if(v.lo > -998)draw.DrawCutLineVertical(v.lo, true, "r");
     else if(v.hi > -998)draw.DrawCutLineVertical(v.hi, true, "l");
@@ -105,7 +107,7 @@ int dataMC_beamquality(const char* dataFiles, const char* mcFiles, const char* o
     tt.DrawLatex(0.15, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, beam slice%s%s", v.extra.empty() ? "" : ", good position", species < 0 ? "" : species == 0 ? ", BI e/#mu/#pi" : species == 1 ? ", BI K" : ", BI p"));
     gPad->RedrawAxis(); gPad->Update();
     if(waitplots && !gROOT->IsBatch())gPad->WaitPrimitive();
-    const TString pdf = Form("%s/bq_%s%s.pdf", outdir, v.name.c_str(), tag.c_str());
+    const TString pdf = Form("%s/bq_%s%s_%s.pdf", outdir, v.name.c_str(), tag.c_str(), categ);
     cv->Print(pdf);
     cv->Print(TString(pdf).ReplaceAll(".pdf", ".png"));
   }

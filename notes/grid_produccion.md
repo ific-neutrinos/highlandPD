@@ -244,6 +244,14 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   > 20: momentos mal reconstruidos), igual con slice y con calidad. **Propuesta: cortar 5 < p_BI < 7 en datos** (fase del MC).
   Núcleo gaussiano: datos 6,032 +- 0,431, MC 5,995 +- 0,427 (todos); con slice+calidad 6,014 / 5,971: **datos +0,04 GeV/c
   (+0,6-0,7 %)**, anchura igual. Por run, núcleo 6,025-6,042 (estable; las medias de 6,5 de `data_runs.C` eran la cola > 8).
+  Usuario: el desplazamiento importa si el rendimiento de K depende del momento (sistemático). MC (pi+ con slice+calidad,
+  candidatos señal de B, haz acaba en z > 0) en intervalos de 0,25 GeV/c entre 5 y 7: pendiente relativa -0,034 +- 0,034 por
+  GeV/c -> +0,040 GeV/c da -0,13 +- 0,14 % en B (despreciable frente al 8 % estadístico a 6 GeV; repetir con 3 y 7 GeV).
+- **Categoría `beamorigin` para la calidad (3-dic, figuras `figs_dataMC/bq_*_beamorigin`, `bqo_grid.png`):** primario de la
+  slice = haz que disparó (0, matched), otra cosa del haz (2, not matched: hijos de interacciones antes del TPC o pileup del
+  haz), cósmico (1). MC v1_00: pasan la calidad el 78 % de los matched, el 28 % de los not matched y el 0,2 % de los cósmicos
+  (pureza de la muestra con calidad ~84 % de matched). Las colas de posición y ángulo son sobre todo not matched y cósmicos;
+  el bulto en y a +5 sigma de los datos está donde el MC tiene not matched y cósmicos, pero con ~3 veces más eventos.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
