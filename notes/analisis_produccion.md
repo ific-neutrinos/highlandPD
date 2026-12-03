@@ -4,6 +4,12 @@ Movido de CLAUDE.md el 23-nov-2026 (sin cambios de texto).
 
 ## Estado para retomar (24-nov-2026)
 
+- **3-dic: eficiencia de B frente al momento del haz (grupo e/mu/pi, con slice y calidad del haz; logs `check3GeV_0_d01g.log`,
+  `check7GeV_{0,1}_d01f.log`, la línea de 6 GeV es la de referencia).** Preselección/señal true: 3 GeV 0,510 (225/441), 6 GeV
+  0,418 (1614/3858), 7 GeV 0,385/0,354; BDT/preselección casi constante (0,378, 0,361, 0,338/0,360); total 0,193, 0,151,
+  0,130/0,127. El denominador ya exige slice y calidad (measB_mock.C): la diferencia NO es la fracción de beam slice
+  (lo dije mal al usuario) sino la reconstrucción y preselección del mu (más actividad a más momento). Para el cociente doble:
+  el MC tiene que reproducir esa tendencia; comprobarlo en datos.
 - **3-dic: fondo de mu de K de B en truth (`skim_kmubkg.C`, `skim_kmubkg_v100d01.log`; v1_00, mu reconstruido en la beam
   slice, sin calidad del haz ni BDT).** Señal 837, cascada antes del TPC 83, pileup 85. (1) **Pileup:** dt no pequeño
   (69 % entre 0,1 y 1 ms, 24 % entre 10 y 100 us; mediana -25 us); desplazamiento en x esperado mediana 35 cm (medido 44 cm),
