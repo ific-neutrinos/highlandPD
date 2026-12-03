@@ -294,3 +294,11 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   268 GB, módulos anteriores a d01, prescindibles). Viene ~1,7 TB (datos 3/6/7 GeV, MC 3 GeV): cabe. **Borrar en /pnfs:
   pendiente de confirmar la forma correcta en FNAL** (rm por NFS frente a `ifdh rm`/`gfal-rm` con token; no hay documentación
   de DUNE encontrada). Sin prisa (usuario: "lo dejamos estar").
+- **Candidatos por evento datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_ncand.C`, log `files/minitrees/data/dataMC_ncand_6GeV_d01g.log`,
+  figura `figs_dataMC/nc_grid.png`; slice+calidad, 5 < p_BI < 7):** **dentro de la slice, iguales** (pi: 5,77 / 5,82; p: 6,58 /
+  6,50; también nivel a nivel de la cadena de cortes, dentro del 1-4 %; forma algo distinta a pocos candidatos: el MC tiene
+  más eventos de mu+ con 1-3). **Fuera, el MC tiene un 14 % más** (pi 19,5 / 22,6; p 20,5 / 23,4; antes de la preselección
+  66,8 / 69,5), con una distribución más ancha; estable por run en datos (19,0-20,4). **No son las roturas en los huecos:**
+  candidatos de fuera con un extremo a < 10 cm de un hueco 2,39 / 2,32 (iguales); la diferencia está lejos de los huecos
+  (17,1 / 20,3) y en los cortos (< 30 cm: 10,5 / 11,9): actividad de cósmicos mayor en el MC. **Tras los cortes desaparece:**
+  fuera con cand_level >= 2: 2,07 / 2,10; >= 3: 0,085 / 0,082.
