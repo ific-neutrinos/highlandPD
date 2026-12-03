@@ -723,3 +723,14 @@ Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al fi
   por fracciones fijas (6 GeV: pi 56,2 %, e 28,1 %, p 10 %, K 4 % en todos los runs): no miden nada por run. En datos se ve run a run
   (fracción de e en el grupo e/mu/pi, `bi_trigger`). B se normaliza por partícula contada en datos, así que no sesga Y
   por especie, pero cambia la composición del grupo e/mu/pi (f_pi): usar piCut (clase pi reconstruida) o f_pi por modo.
+
+## Para la siguiente pasada del análisis (lista abierta, 3-dic)
+
+- **Todo con SCE corregido siempre que se pueda** (usuario, 3-dic). En concreto: guardar en el microtree la dirección de
+  inicio del primario de la beam slice corregida por SCE (la que usa `beam_cos_bi`, hoy solo el coseno), para el corte del
+  ángulo de la calidad normalizado a cada muestra (media y anchura por componente, como la posición; ver
+  `grid_produccion.md`, calidad del haz). Revisar qué otras variables del microtree salen sin corregir (`seltrk_*`
+  del `standardPDTree`).
+- Variables de la instrumentación que el microtree no tiene y hacen falta para el paso 2 de datos/MC: TOF, estado y
+  presión de los Cherenkov, número de trazas y momentos de la BI.
+- Arreglo del bucle infinito de highland (`../highland/highland.todo`) antes de lanzarla.
