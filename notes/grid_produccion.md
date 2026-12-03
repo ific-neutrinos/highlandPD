@@ -182,3 +182,7 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   run a run). Los que faltan son `virtual` en SAM (en pnfs no están o son de 4 bytes; vivos en MetaCat): perdidos, no se
   persiguen (usuario). **Run 5791 (3 GeV): la reco2 tiene 22.694 eventos frente a 46.488 triggers de haz en la hoja** (los
   demás runs tienen más eventos que triggers, por los cósmicos): procesado solo en parte. Los disparos se cuentan en los minitrees.
+- **Datos de 6 GeV lanzados (3-dic): workflow 23725** (`filelist_data_6GeV_runs.txt`, 9.554 ficheros, 1.911 trabajos x 5,
+  FermiGrid, `BEAM_MOM=6`). Tarball nuevo `/cvmfs/fifeuser1.opensciencegrid.org/sw/dune/e47fe8b1905031ffa86abc4df7684bbe503744f2`
+  (mismo código que d01; lleva las listas de datos de 3, 6 y 7 GeV y las de MC de 3 GeV v1_00-v1_02). Al acabar:
+  `collect.sh 23725 data 20261203_6GeV`, `summarize.sh`, lista de minitrees y pasada del análisis.
