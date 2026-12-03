@@ -315,6 +315,11 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     tK.Scale(1./nKspecMC); if(tP.Integral() > 0)tP.Scale(1./tP.Integral());
     printf("\n== haz %s: partículas con calidad MC %.0f / PD %.0f; mu de B true MC %.0f / PD %.0f; mu de K en el espectro MC %.0f / PD %.0f; r = %.3f\n",
            sn[s], nBeam[0][s], nBeam[1][s], nB[0][s], nB[1][s], nKspecMC, hK[1][s]->Integral(), r);
+    { // cuentas en la ventana del pico 205-240 (bins de 5 MeV/c): total, mu de K, pi de K->pipi, pureza (3-dic)
+      const int b0 = hAll[0][s]->FindBin(205.01), b1 = hAll[0][s]->FindBin(239.99);
+      for(int r = 0; r < 2; r++){ const double a = hAll[r][s]->Integral(b0, b1), k = hK[r][s]->Integral(b0, b1), p = hP[r][s]->Integral(b0, b1);
+        printf("   ventana 205-240 (%s): total %.0f, mu de K %.0f, pi de K->pipi %.0f, resto %.0f; pureza mu de K %.3f; en 150-400: total %.0f, mu de K %.0f (pureza %.3f)\n",
+               r ? "PD" : "MC", a, k, p, a - k - p, k/std::max(1., a), hAll[r][s]->Integral(), hK[r][s]->Integral(), hK[r][s]->Integral()/std::max(1., hAll[r][s]->Integral())); } }
     { TH1D bMC(*hAll[0][s]); bMC.Add(hK[0][s], -1); bMC.Add(hP[0][s], -1); MakeTemplates(bMC); }
     double nK, eK, par[5]; const bool ok = Fit(*hAll[1][s], tK, tP, nK, eK, par);
     printf("   fondo del ajuste: %s; chi2/ndf = %.1f/%d\n", kBkgName[gBkgMode], gLastChi2, gLastNdf);

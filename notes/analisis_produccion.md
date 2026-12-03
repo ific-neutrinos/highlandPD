@@ -612,3 +612,11 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   del TPC en los seleccionados); pulls en 10 trozos media -0,21 anchura 0,94. Nivel reconstruido (piCut 1, clase pi): PD/MC
   0,765 +- 0,255. Haz K+: 0,50 +- 35 % frente a 0,367 (+0,76 sigma; 17 mu de K en el MC, pulls anchura 3: sin estadística).
   Con v1_00 sola la estadística de 3 GeV es ~30 %: hacen falta v1_01 (23719) y v1_02 (prestage en marcha).
+- **Estadística esperada en datos a 3 GeV (3-dic, `measB_mock_d01g_3GeV_picut0_win.log`; `measB_mock` imprime ahora las
+  cuentas de la ventana 205-240):** por mitad de v1_00 (51.750 disparos de MC), e/mu/pi: ventana 141 (MC) / 145 (PD), mu de K
+  73 / 61, pureza 0,52 / 0,42; en 150-400 mu de K 88 / 92 (pureza 0,17). Haz K: ventana 17 / 23, mu de K 15 / 21 (pureza
+  0,88-0,91). Escala a datos con la tabla 3.2 de la tesis por grupo: e/mu/pi 397,3 k (284,1 pi-like + 113,2 e) frente a
+  41.800 en la mitad (x 9,5); K 15,6 k frente a 767 (x 20). **Datos: e/mu/pi ~600-700 mu de K en la ventana con pureza
+  ~0,45-0,50 (~830-870 en 150-400), error del ajuste ~9-10 %; haz K ~300-430 en la ventana, pureza ~0,9, error ~6 %.**
+  Cota superior: si a 3 GeV solo vale la misma fracción de disparos que se supuso a 6 GeV (438 k de ~690 k = 0,64), x 0,64 en
+  las cuentas y x 1,25 en los errores (~12 % y ~8 %). Los datos tienen el doble de K en el haz que el MC (3,0 % frente a 1,5 %).
