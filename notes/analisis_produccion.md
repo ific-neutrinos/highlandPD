@@ -596,3 +596,19 @@ Nota: las secciones fechadas "28-nov" de esta nota y del CLAUDE.md son del viern
   0,6 sigma de cero (pi 6 GeV 1,9 sigma frente a la diferencia en el MC contra sí mismo, -2,5 %). **Los dos métodos son
   compatibles dentro de su fluctuación estadística.** En datos: la parte de la diferencia que supere esa fluctuación será
   el sistemático de la forma del fondo (con el MC entero como plantilla a 7 GeV la fluctuación bajará).
+
+## 3-dic: 3 GeV v1_00 con la d01g (workflow 23698)
+
+- Ficheros en local: `xs_3GeV_v100_0_d01g.root` y `_1` (51.750 eventos cada uno). Logs `check3GeV_{0,1}_d01g.log`,
+  `measB_models_3GeV_d01g.log`, `measB_mock_d01g_3GeV_picut{0,1}.log` (BDT nominal `opt_bdt_all` 0,20 / `_h1` 0,21, MC = `_0`,
+  PD = `_1`, fondo modo 2, sin k-fold); resultados en `measB_results_d01g_3GeV.txt` (dos líneas por piCut; vale la de piCut 0).
+- `beam_nominal_mom` = 3 en todos. Haz: pi+ 62,0 %, p 17,0 %, e 11,1 %, mu 7,7 %, K+ 1,5 % (6 GeV: K 3,6 %). **Beam slice
+  pi+ 90,7 %** (6 GeV 63,5 %, 7 GeV 52 %: sigue la tendencia con el momento y la actividad del haz); calidad 58,6 % (37,9 %).
+- mu de B true por pi+ que llega al TPC 0,0242 (6 GeV 0,0458); por K+ 0,252 (0,184). Selección e/mu/pi: eff BDT/presel 0,378
+  (0,362), eff total 0,193, pureza 0,160 (0,203). Medias de las variables del BDT como a 6 GeV: el BDT vale a 3 GeV.
+- **Modelos (cascada, verdad, pi+):** BERT 10.6 -2,4 %, FTFP_BERT 11.2 +0,3 %, INCL 10.6 +3,4 % (stat 2,7 %). **Los modelos
+  coinciden a 3 GeV: punto de control confirmado** (6 GeV +13,7 / -20 %). K+: todos < 0,1 %.
+- **B (piCut 0):** pi+ 0,0309 +- 30,5 % frente a verdad 0,0338 (-0,31 sigma); c = 1,033, p = 1 (sin pileup ni cascada antes
+  del TPC en los seleccionados); pulls en 10 trozos media -0,21 anchura 0,94. Nivel reconstruido (piCut 1, clase pi): PD/MC
+  0,765 +- 0,255. Haz K+: 0,50 +- 35 % frente a 0,367 (+0,76 sigma; 17 mu de K en el MC, pulls anchura 3: sin estadística).
+  Con v1_00 sola la estadística de 3 GeV es ~30 %: hacen falta v1_01 (23719) y v1_02 (prestage en marcha).
