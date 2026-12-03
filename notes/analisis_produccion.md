@@ -4,6 +4,16 @@ Movido de CLAUDE.md el 23-nov-2026 (sin cambios de texto).
 
 ## Estado para retomar (24-nov-2026)
 
+- **3-dic, tarde: K+ como proyectil en Geant4 11.2 (`tools/g4models` de la nota, `kaonprod_kplus_summary.txt`, technote
+  `1a11aac`; el `IsApplicable` de Hadr09 no dejaba kaones a BERT: arreglado).** K+ lentas (T < 500 MeV) por colisión
+  inelástica: 3 GeV/c BERT 0,284, FTFP 0,064; 6 GeV/c BERT 0,230, FTFP 0,044, FTFP_BERT 11.2 0,075; 7 GeV/c BERT 0,222,
+  FTFP_BERT 11.2 = FTFP 0,043. **Factor 3-5 entre BERT y FTF.** En todas las listas los kaones usan BERT por debajo de la
+  transición: a 3 GeV dispersión 0 entre listas (pero sin garantía de que BERT acierte). El MC (10.6) da 0,184/0,25 mu de K
+  por K+ a 6/3 GeV (cociente 0,74, como BERT 0,81; FTFP_BERT 11.2 daría ~0,26): parece BERT a 6 GeV en la 10.6, por
+  confirmar (correr 10.6 en FNAL con K+). Consecuencia: el rendimiento absoluto del haz de K NO es un control limpio de la
+  eficiencia (la física de K+ lenta es incierta en un factor de varios); los cocientes dentro de la muestra sí
+  (BDT/preselección, escala y resolución del momento). A cambio, el haz de K a 6-7 GeV discriminaría 10.6 (BERT) frente a
+  11.2 (FTF) mucho más que el de pi (+14/-20 %): medida de física en sí. Pendiente: pesos por modelo con K+ proyectil.
 - **3-dic: K -> K -> mu del haz de K como control (`measB_kbeam_clean.C`, logs `measB_kbeam_clean_{3,6,7}GeV.log`; señal =
   signal muon con KOrigin 3; sin BDT ni variables de la K; slice, calidad, preselección, ventana 205-240).** Solo con
   cortes del lado del mu no sale limpio: pureza de K->K->mu 0,19 -> 0,47 a 3 GeV (70 -> 31 en v1_00 entero; datos con
