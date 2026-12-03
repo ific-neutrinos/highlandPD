@@ -215,6 +215,14 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   96,7 % de los datos (MC 100 %). Candidatos a mu por evento (slice+calidad): datos 25,5, MC 28,7. Siguiente: variables de la
   calidad (`beam_start_sce`, `beam_cos_bi`) frente a los cortes (medias y sigmas distintas en datos y MC,
   `pdUtils.parameters.dat`, 6 GeV: datos x -28,6/4,83, y 424,6/4,88, z 0,96/1,19; MC -30,1/4,06, 423,0/3,92, 0,0/0,20).
+- **Calidad del haz datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_beamquality.C`, figuras `files/minitrees/figs_dataMC/bq_*`):**
+  medias y sigmas de los parámetros bien centradas en nuestros datos y MC (ajuste gaussiano del núcleo: datos x -28,9/4,6,
+  y 424,7/5,0, z 0,93/1,21; MC -30,1/4,1, 423,0/3,95, -0,02/0,21): la normalización a sí mismos funciona en la posición.
+  Pasan (dentro de la slice, datos/MC): |nx|<3 0,987, |ny|<3 0,860, |nz|<3 1,026, **cos > 0,95 0,818**. El coseno NO está
+  normalizado a sí mismo: con la posición buena, ángulo primario-BI mediana 3,4 grados en datos frente a 0,6 en MC (90 %: 8,9 y
+  4,0); cos > 0,95 guarda el 88,8 % en datos y el 96,7 % en MC; > 40 grados 7,4 % frente a 1,6 %. Colas (MC truth): haz que
+  acaba antes del TPC (14-20 %) o en los primeros 30 cm (29-42 %): interacción temprana con un hijo como primario.
+  Pendiente: qué son las colas de más en datos (> 40 grados, ny), y si el corte del coseno debe normalizarse por muestra.
 - **Eventos con beam slice en datos a 6 GeV (usuario, 3-dic, de su tesis): 320.100.** MC v1_00-v1_05: 366.460 eventos x 66,3 %
   con slice = ~243.000 -> **k = 1,32** (antes 1,196 con los 438.420 supuestos; ~1,29 quitando el 1,8 % de ficheros perdidos).
   Equivale a ~483.000 disparos "como los del MC" (69 % de los 701.922 de la hoja). Error de B a 6 GeV ~8 -> ~7,6 %.
