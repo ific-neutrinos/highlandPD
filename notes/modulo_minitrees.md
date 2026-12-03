@@ -29,6 +29,13 @@ Plan en `phase2.md` (raíz del repo, sin seguir por git a propósito). Ramas `ph
 - Tras `GetEntry` hay que llamar a `CopyVectorsIntoArrays()` y `RedoLinks()`, como `MiniTreeConverter::GetSpill`.
 - `Clone()` de un spill **no clona la truth**: el clon comparte `TrueParticles` y `TrueVertices` con el original (`isClone = true`) y solo el original la borra. Hay que borrar el clon antes que el original. Antes el módulo nunca borraba el original y perdía la truth en cada evento.
 - Las clases de `pdDataClasses` no tienen `ClassDef`: ROOT las versiona por checksum, así que añadir o quitar miembros no rompe la lectura de ficheros antiguos.
+  **Comprobado el 3-dic** (miembros de prueba `vector<double>` e `int` añadidos a `AnaBeamPD`, después revertido): (1) código
+  nuevo leyendo minitrees antiguos (10 de MC, 4 de datos): las 386 hojas de la salida de `secondaryKaonProductionXS`
+  idénticas, sin avisos nuevos; los miembros nuevos quedan con el valor del constructor. (2) minitree escrito con las clases
+  nuevas (`CreateMiniTreeKaon`) leído con el código de antes: idéntico a leerlo con el nuevo (los miembros desconocidos se
+  saltan). Condiciones: solo **añadir** miembros (no renombrar ni cambiar el tipo de los que hay), inicializarlos en el
+  constructor con un valor que signifique "no disponible" (los minitrees de MC no los tendrán) y copiarlos en el
+  constructor de copia.
 
 
 ## Pendiente para la próxima versión del módulo (después de `d01`; lista abierta, 25-nov-2026)
