@@ -4,6 +4,13 @@ Movido de CLAUDE.md el 23-nov-2026 (sin cambios de texto).
 
 ## Estado para retomar (24-nov-2026)
 
+- **3-dic: K -> K -> mu del haz de K como control (`measB_kbeam_clean.C`, logs `measB_kbeam_clean_{3,6,7}GeV.log`; señal =
+  signal muon con KOrigin 3; sin BDT ni variables de la K; slice, calidad, preselección, ventana 205-240).** Solo con
+  cortes del lado del mu no sale limpio: pureza de K->K->mu 0,19 -> 0,47 a 3 GeV (70 -> 31 en v1_00 entero; datos con
+  15.600 triggers de K: 714 -> 316), 0,08 -> 0,24 a 6 GeV, 0,05 -> 0,18 a 7 GeV (cinco cortes al 80 %). `ar_nmichel10` no
+  separa (0 siempre), `michel_own` poco; `cnn_michel`, `dedx_stop` y `ar_charge10` sí. La madre forzada es la K true en
+  el 34-52 %. Uso: (1) escala y resolución del momento con el BDT (pureza ~0,9 a 3 GeV, el sesgo de las variables de la K
+  no importa para el pico); (2) lado de la K: sin muestra limpia, haría falta restar el fondo por bandas laterales.
 - **3-dic: eficiencia de B frente al momento del haz (grupo e/mu/pi, con slice y calidad del haz; logs `check3GeV_0_d01g.log`,
   `check7GeV_{0,1}_d01f.log`, la línea de 6 GeV es la de referencia).** Preselección/señal true: 3 GeV 0,510 (225/441), 6 GeV
   0,418 (1614/3858), 7 GeV 0,385/0,354; BDT/preselección casi constante (0,378, 0,361, 0,338/0,360); total 0,193, 0,151,
