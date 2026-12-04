@@ -327,6 +327,20 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   1,068 (faces ... michel); fuera: 0,920 0,984 1,037 1,060 1,079 1,066 1,158 (clearcosmic ... michel). Eficiencia de cada
   corte datos/MC casi igual salvo el **Michel: 0,399 / 0,384 dentro y 0,422 / 0,389 fuera** (más en datos; mirar: detección
   de Michel o más mu que paran). Huecos: el MC tiene más candidatos con un extremo a < 5 cm (rotura 2x conocida).
+- **Selección corte a corte SIN cortes del haz (4-dic, `dataMC_selection.C` por defecto, MC v1_00-v1_09 d01g, logs
+  `data/dataMC_selection_6GeV_d01g_pop{0,1}.log`, figuras `plots/dataMC/sel_{in,out}_*_candmu.png`, `sel_{in,out}_grid.png`;
+  las de antes con `_bq`).** Candidatos por evento datos/MC, dentro: 1,004 (antes de caras) 0,996 1,019 0,998 1,008 1,028 1,043
+  (tras el Michel); ~3 veces más candidatos que con calidad (30.704 en datos al final). Eficiencias por corte casi iguales;
+  Michel 0,381 / 0,375 dentro y 0,339 / 0,312 fuera (más en datos, como con calidad). Fuera: 0,801 antes de clearcosmic,
+  0,71-0,83 después (con calidad 0,86-1,16): **la normalización por evento fuera es peor sin calidad** (por mirar: mezcla de
+  eventos sin calidad en datos, actividad de cósmicos). chi2 = -1 (sin hits buenos): dentro 3,9 % / 3,3 %, fuera 27,9 % /
+  22,6 %. Formas: buenas; **caras: el pico del inicio del primario por la cara frontal está ~5 cm más adentro en datos**
+  (datos en 30-35 cm, MC en 25-30) y por debajo de 25 cm hay más datos que MC (MC: cósmicos); huecos: rotura 2x del MC conocida;
+  Michel: cola de 3-15 hits más alta en datos.
+- **Salida del BDT SIN cortes del haz (4-dic, `dataMC_bdtscore.C` por defecto, MC v1_00-v1_05 d01g, logs
+  `data/dataMC_bdtscore_6GeV_d01g_{a,b}.log`):** fracción con BDT > 0,20 en las bandas laterales: datos 0,0123 +- 0,0002, MC
+  0,0118 (con calidad 0,0117 / 0,0115); primer bin 25 % más MC (77.419 / 101.593 en (a)); datos 5-8 % por encima entre -0,2 y
+  0,1. Mismo patrón que con calidad (carga en ADC).
 - **Salida del BDT datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_controls.C` con MC `xs_v100to105d01f.root` y datos
   `files/minitrees/data/xs_data_6GeV_d01g.root` (las 4 partes juntadas), log `data/dataMC_controls_6GeV_d01g.log`, figuras
   `figs_dataMC/dataMC_controls_6GeV.pdf`, `ctrl_bdt.png`; a ciegas: solo cósmicos que paran y bandas laterales 150-190 y
