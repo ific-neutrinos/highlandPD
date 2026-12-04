@@ -203,7 +203,7 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   (`while :; do justin get-token ...; sleep 1800; done`). Ficheros por run en la lista: 5777 969, 5778 206, 5779 795,
   5780 441, 5783 66, 5784 508, 5785 665, 5786 1.430, 5788 76, 5791 168, 5792 11, 5794 785, 5796 512, 5797 329 (6.961).
   Lección: prestages largos con samweb, siempre con renovación del token.
-- **3 GeV MC `v1_02` (workflow 23728): acabado (4-dic), collect en marcha por el usuario.** Entra en la siguiente pasada del análisis.
+- **3 GeV MC `v1_02` (workflow 23728): acabado y recogido (4-dic)** en `pdsp/mc/20261203_3GeV_02`: 20.519 ficheros movidos, 8 sin mover (ya existían: reintentos); `summarize.sh`: 10.259/10.260 bien (1 fallo, status 20), 102.590 eventos (10,0 por fichero), 14,5 s/evento, VmHWM máx. 5,21 GB, 1,22 MB/evento. Entra en la siguiente pasada del análisis.
 - **Análisis d01g de los datos de 6 GeV (3-dic): NO se pudo correr del todo.** 4 partes x 3 trozos en dunegpvm01-04
   (`/exp/dune/data/users/miagarc/xs/xs_data_6GeV_part<k>_d01g*`). Los 12 trozos se colgaron entre las 12:10 y las 12:57 CST,
   cerca del final de su lista (p. ej. entrada 105.294 de 106.910): bucle infinito de highland cuando la TChain no puede abrir
