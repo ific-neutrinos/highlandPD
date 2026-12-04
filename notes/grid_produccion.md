@@ -341,6 +341,15 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   `data/dataMC_bdtscore_6GeV_d01g_{a,b}.log`):** fracción con BDT > 0,20 en las bandas laterales: datos 0,0123 +- 0,0002, MC
   0,0118 (con calidad 0,0117 / 0,0115); primer bin 25 % más MC (77.419 / 101.593 en (a)); datos 5-8 % por encima entre -0,2 y
   0,1. Mismo patrón que con calidad (carga en ADC).
+- **Entradas del BDT datos/MC SIN cortes del haz (4-dic, `test/phase2/dataMC_bdtinputs.C`, MC v1_00-v1_09 d01g, log
+  `data/dataMC_bdtinputs_6GeV_d01g.log`, figuras `plots/dataMC/bdtin_{sb,cos}_<var>.png` y `_grid.png`; MC apilado por candmu,
+  normalizado al área de los datos; preselección del entrenamiento).** Media datos/MC, bandas laterales de la slice
+  (candidatos por evento 0,966): as_mean5 0,853, k_dedx 0,984, k_n 1,012, cnn_michel 0,978, michel_own 0,932, nmich10 1,014,
+  cosbeam 0,950, dedx_stop 0,993, ar_charge10 0,856, intpeak 0,959. Cósmicos que paran (por evento 0,721): as_mean5 0,904,
+  k_dedx 0,732 (media pequeña, dominada por el bin de 0: fracción con vecino distinta), k_n 0,976, cnn_michel 1,050,
+  michel_own 1,101, nmich10 1,105, dedx_stop 0,967, ar_charge10 0,824, intpeak 0,875 (cosbeam: media ~0, el cociente no
+  dice nada). Lectura: carga en ADC (as_mean5, ar_charge10) -10/-18 % en las dos; Michel +5-10 % en cósmicos y ~igual en
+  bandas; intpeak -4 % en bandas y -12 % en cósmicos (dE/dx calibrado: por entender); dedx_stop y k_n bien.
 - **Salida del BDT datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_controls.C` con MC `xs_v100to105d01f.root` y datos
   `files/minitrees/data/xs_data_6GeV_d01g.root` (las 4 partes juntadas), log `data/dataMC_controls_6GeV_d01g.log`, figuras
   `figs_dataMC/dataMC_controls_6GeV.pdf`, `ctrl_bdt.png`; a ciegas: solo cósmicos que paran y bandas laterales 150-190 y
