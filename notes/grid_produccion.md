@@ -159,6 +159,12 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   3 GeV a medida que esté en disco; después, módulo ampliado para datos (BI con todas las trazas, TOF, triggers, fibras;
   resumen de trazas de la cara frontal; truth del pileup) y datos de 6 y 7 GeV.
 
+## Figuras datos/MC (4-dic)
+
+Las figuras datos/MC están en `~/Documents/Work/DUNE/analysis/PDSP/claude/plots/dataMC/` (antes
+`files/minitrees/figs_dataMC`, que queda como enlace simbólico: las macros siguen escribiendo en `figs_dataMC`). Sin cortes
+del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
+
 ## Datos (3-dic): listas de runs
 
 - Runs de la hoja de runs del usuario (Google Sheets, columna f = momento) cruzados con los `protodune-sp_runset_<run>_reco2_v09_30_00_v0`

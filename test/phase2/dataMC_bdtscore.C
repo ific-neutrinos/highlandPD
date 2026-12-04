@@ -4,7 +4,8 @@
 //   (a) blind = "a": p de rango 150-400 MeV/c, pero la salida del BDT de los datos solo por debajo de bdtBlind (0,10): la cola
 //       alta, casi toda señal de B, no se ve. El MC se normaliza a los datos en la región visible.
 //   (b) blind = "b": la salida del BDT entera, pero solo en las bandas laterales del momento (150-190 y 260-400 MeV/c).
-// Eventos: beam slice, calidad del haz, 5 < p_BI < 7 GeV/c, grupo e/mu/pi (datos: instrumentación; MC: verdad).
+// Eventos: beam slice; por defecto SIN cortes del haz (4-dic, decisión del usuario: sección de la selección). Con
+// beamCuts = true (figuras con sufijo _bq): calidad del haz, 5 < p_BI < 7 GeV/c, grupo e/mu/pi (datos: instrumentación; MC: verdad).
 // BDT: en el MC, el gemelo en la mitad de entrenamiento del nominal (kfoldRef, por clave de evento); en los datos, por
 // paridad del número de entrada (como dataMC_controls.C y measB_data.C). Categorías: candmu (señal A, B no A, C no B, pi, p,
 // mu cósmico, e/gamma, otro).
@@ -30,7 +31,8 @@
 #include <string>
 
 int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
-                    const char* blind = "a", const char* out = "figs/dataMC_bdtscore", double cut = 0.20, double bdtBlind = 0.10){
+                    const char* blind = "a", const char* out = "figs/dataMC_bdtscore", double cut = 0.20, double bdtBlind = 0.10,
+                    bool beamCuts = false){
   gStyle->SetOptStat(0);
   const bool vA = std::string(blind) == "a";
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
@@ -62,7 +64,8 @@ int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weig
     if(!side)I("candmu", cm);
     for(Long64_t e = 0; e < t.GetEntries(); e++){
       t.GetEntry(e);
-      if(!hs || q != 1 || bmom <= 5 || bmom >= 7 || sp != 0)continue;
+      if(!hs)continue;
+      if(beamCuts && (q != 1 || bmom <= 5 || bmom >= 7 || sp != 0))continue;
       bool twin = e % 2 == 0;
       if(side == 0 && !kHalf.empty()){ const int hh = kfold::Half(kHalf, run, sub, evt); if(hh >= 0)twin = hh == 0; }
       for(int j = 0; j < std::min(nc, N); j++){
@@ -97,9 +100,11 @@ int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weig
   lg->AddEntry(hd, "Data", "lep"); for(int k = 7; k >= 0; k--)lg->AddEntry(h[k], name[k], "f");
   lg->Draw();
   TLatex tt; tt.SetNDC(); tt.SetTextSize(0.035);
-  tt.DrawLatex(0.13, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, in the beam slice, BI e/#mu/#pi, %s", vA ? "150-400 MeV/c, BDT > 0.10 blinded" : "sidebands 150-190 and 260-400 MeV/c"));
+  tt.SetTextSize(0.03);
+  tt.DrawLatex(0.13, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, beam slice, %s, %s", beamCuts ? "BI e/#mu/#pi" : "no beam cuts", vA ? "150-400 MeV/c, BDT > 0.10 blind" : "sidebands 150-190, 260-400 MeV/c"));
   gPad->RedrawAxis();
-  cv.SaveAs(Form("%s_%s.pdf", out, blind)); cv.SaveAs(Form("%s_%s.png", out, blind));
+  const char* suf = beamCuts ? "_bq" : "";
+  cv.SaveAs(Form("%s_%s%s.pdf", out, blind, suf)); cv.SaveAs(Form("%s_%s%s.png", out, blind, suf));
   // números
   printf("Versión (%s): datos visibles %.0f; MC normalizado x %.4g\n", blind, hd->Integral(1, bVis), sc);
   if(!vA){

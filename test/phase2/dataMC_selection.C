@@ -2,8 +2,9 @@
 // technote_selection.C pero datos frente a MC: para cada población (0 en la beam slice, 1 fuera) y cada corte de su cadena,
 // la variable del corte para los candidatos que han pasado todos los anteriores (cand_level >= índice - 1). Datos (puntos)
 // frente a MC apilado por la categoría true (candmu, señal abajo), MC normalizado al área de los datos.
-// Eventos: beam slice no hace falta para la población 1; se pide calidad del haz, 5 < p_BI < 7 GeV/c y la especie
-// (spc: instrumentación en datos, verdad en MC; 0 e/mu/pi por defecto, -2 todas).
+// Eventos: por defecto SIN cortes del haz (4-dic, decisión del usuario: la sección de la selección es "todos los mu de K
+// posibles"; el haz y sus cortes entran en A, B y C). Con beamCuts = true (figuras con sufijo _bq): calidad del haz,
+// 5 < p_BI < 7 GeV/c y la especie (spc: instrumentación en datos, verdad en MC; 0 e/mu/pi, -2 todas).
 // A CIEGAS: la ventana de p de rango (último corte, el pico de B) no se dibuja.
 //
 //   root -l -b -q 'test/phase2/dataMC_selection.C("data/xs_data_6GeV_part0_d01g.root,...", "mc/xs_v100d01_d01g.root,...", "figs")'
@@ -18,7 +19,7 @@ namespace dms {
 }
 
 int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* outdir = "figs", int species = 0,
-                     const char* categ = "candmu", const char* only = "", int onlyPop = -1){
+                     const char* categ = "candmu", const char* only = "", int onlyPop = -1, bool beamCuts = false){
   using namespace dms;
   TChain* d = new TChain("ana"); Add(d, dataFiles); d->SetAlias("spc", "beam_species");
   TChain* m = new TChain("ana"); Add(m, mcFiles);   m->SetAlias("spc", "beam_truespecies");
@@ -36,9 +37,10 @@ int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* out
   if(cat == "candmu"){ draw.SetCategorySignal(cat, 3); draw.SetCategorySignal(cat, 2); draw.SetCategorySignal(cat, 1); }
   else if(cat.rfind("candsig", 0) == 0){ draw.SetCategorySignal(cat, 2); draw.SetCategorySignal(cat, 1); }
 
-  std::string evcut = "beam_quality_sce==1 && beam_mom>5 && beam_mom<7";
-  if(species >= 0)evcut += Form(" && spc==%d", species);
-  const char* spName = species < 0 ? "" : species == 0 ? ", BI e/#mu/#pi" : species == 1 ? ", BI K" : ", BI p";
+  std::string evcut = "1";
+  if(beamCuts){ evcut = "beam_quality_sce==1 && beam_mom>5 && beam_mom<7"; if(species >= 0)evcut += Form(" && spc==%d", species); }
+  const char* spName = !beamCuts ? ", no beam cuts" : species < 0 ? ", beam cuts" : species == 0 ? ", BI e/#mu/#pi" : species == 1 ? ", BI K" : ", BI p";
+  const char* suf = beamCuts ? "_bq" : "";
 
   const std::string gap = "TMath::Min(TMath::Min(abs(cand_stop[][2]-230),abs(cand_stop[][2]-462)),"
                           "TMath::Min(abs(cand_start[][2]-230),abs(cand_start[][2]-462)))";
@@ -88,7 +90,7 @@ int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* out
       tt.DrawLatex(0.15, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, %s the beam slice%s", pop == 0 ? "in" : "out of", spName));
       gPad->RedrawAxis(); gPad->Update();
       if(waitplots && !gROOT->IsBatch())gPad->WaitPrimitive();
-      const TString pdf = Form("%s/sel_%s_%s_%s.pdf", outdir, pop == 0 ? "in" : "out", c.name.c_str(), categ);
+      const TString pdf = Form("%s/sel_%s_%s_%s%s.pdf", outdir, pop == 0 ? "in" : "out", c.name.c_str(), categ, suf);
       cv->Print(pdf);
       cv->Print(TString(pdf).ReplaceAll(".pdf", ".png"));
       // candidatos antes y después del corte, por evento
