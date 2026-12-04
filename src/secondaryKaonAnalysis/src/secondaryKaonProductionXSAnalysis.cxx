@@ -264,20 +264,20 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarI    (output(), beam_nmomenta,      "número de momentos reconstruidos por la instrumentación");
   // alcance del haz (27-nov): primario empalmado a través de los huecos entre APAs (muCandUtils::BeamReach), para separar
   // mu+ (cruzan el TPC) de pi+ (interaccionan) en el grupo e/mu/pi (denominador de la medida B)
-  AddVar3VF(output(), beam_reach,       "final del primario de la beam slice empalmado con los trozos colineales que lo continúan (cm, sin SCE)");
+  AddVar3VF(output(), beam_reach,       "final del primario de la beam slice empalmado con los trozos colineales que lo continúan (cm, con SCE)");
   AddVarI  (output(), beam_reach_n,     "trozos empalmados al primario (-1 sin primario)");
   // interacción del haz a lo largo de su traza (27-nov, medida A; muCandUtils::BeamInteraction, como skim_survivor_reco.C)
   AddVarF  (output(), beam_kinkmax,     "primario: codo máximo a lo largo de la traza (grados; direcciones de 10 cm de hits a cada lado)");
   AddVarF  (output(), beam_kinkmax_s,   "primario: distancia desde el inicio del codo máximo (cm)");
-  AddVarF  (output(), beam_kinkmax_z,   "primario: z del codo máximo (cm, sin SCE)");
+  AddVarF  (output(), beam_kinkmax_z,   "primario: z del codo máximo (cm, con SCE)");
   AddVarF  (output(), beam_peakmax,     "primario: dE/dx máximo a lo largo de la traza (MeV/cm)");
   AddVarF  (output(), beam_peakmax_s,   "primario: distancia desde el inicio del dE/dx máximo (cm)");
   AddVarF  (output(), beam_int_s,       "primario: primer punto con codo > 1 grado y dE/dx máximo a < 2 cm > 15 MeV/cm: distancia desde el inicio (cm; -1 si no hay)");
-  AddVarF  (output(), beam_int_z,       "primario: z de ese punto (cm, sin SCE)");
+  AddVarF  (output(), beam_int_z,       "primario: z de ese punto (cm, con SCE)");
   AddVarF  (output(), beam_int_kink,    "primario: codo en ese punto (grados)");
   AddVarF  (output(), beam_int_dedx,    "primario: dE/dx máximo en ese punto (MeV/cm)");
   AddVarI  (output(), beam_nhits,       "primario: hits de calorimetría usados");
-  AddVar3VF(output(), vertex,         "vértice (cm, sin SCE)");
+  AddVar3VF(output(), vertex,         "vértice (cm, con SCE)");
   AddVarI  (output(), nmucand_presel, "candidatos antes de la preselección geométrica del módulo");
   AddVarI  (output(), nmucand,        "candidatos (puede ser mayor que ncand si se pasa del máximo)");
   AddVarI  (output(), beam_species,     "especie del haz según la instrumentación: 0 e/mu/pi, 1 K, 2 p, 3 ambigua, -1 sin información (en MC siempre 2: sin emulación de los Cherenkov)");
@@ -317,8 +317,8 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVF (output(), cand_cnn_michel,    "CNN Michel media de la partícula",                             ncand, N);
   AddVarMaxSizeVI (output(), cand_clearcosmic,   "IsClearCosmic de Pandora",                                     ncand, N);
   AddVarMaxSizeVI (output(), cand_cosmiccrit,    "CosmicCriteria del módulo",                                    ncand, N);
-  AddVarMaxSize3MF(output(), cand_start,         "posición del inicio (cm, sin SCE)",                            ncand, N);
-  AddVarMaxSize3MF(output(), cand_stop,          "posición de la parada (cm, sin SCE)",                          ncand, N);
+  AddVarMaxSize3MF(output(), cand_start,         "posición del inicio (cm, con SCE)",                            ncand, N);
+  AddVarMaxSize3MF(output(), cand_stop,          "posición de la parada (cm, con SCE)",                          ncand, N);
   AddVarMaxSizeVF (output(), cand_cosbeam,       "coseno inicio -> parada con el eje del haz",                   ncand, N);
   AddVarMaxSizeVF (output(), cand_diry_stop,     "componente y de la dirección hacia la parada",                 ncand, N);
   AddVarMaxSizeVF (output(), cand_trmean,        "media truncada del dE/dx (MeV/cm)",                            ncand, N);
@@ -457,10 +457,10 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVF (output(), cand_fmc_hseg_max, "forced mother más cercana: mayor |ángulo| local (grados)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_hseg_maxrr, "forced mother más cercana: rango residual de ese par (cm)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmc_hseg_med, "forced mother más cercana: mediana de |ángulo| local (grados)", ncand, N);
-  AddVarMaxSizeVF (output(), cand_fmc_farz, "forced mother más cercana: z del extremo lejano (cm, sin SCE)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmc_farz, "forced mother más cercana: z del extremo lejano (cm, con SCE)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_farbeam, "forced mother de menor chi2 de K: distancia del extremo lejano (inicio de la K) a la traza del primario de la beam slice (cm; -1 sin beam slice)", ncand, N);
   AddVarMaxSizeVF (output(), cand_fmk_farvtx, "forced mother de menor chi2 de K: distancia del extremo lejano al vértice (final del primario; cm, -1 sin vértice)", ncand, N);
-  AddVarMaxSizeVF (output(), cand_fmk_farz, "forced mother de menor chi2 de K: z del extremo lejano (cm, sin SCE)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_fmk_farz, "forced mother de menor chi2 de K: z del extremo lejano (cm, con SCE)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truek_angmax, "truth, K madre del mu: mayor ángulo entre pasos consecutivos de la trayectoria true (grados; -1 sin trayectoria)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truek_keatmax, "truth, K madre del mu: energía cinética de la K antes de ese paso (MeV)", ncand, N);
   AddVarMaxSizeVF (output(), cand_truek_ke0, "truth, K madre del mu: energía cinética inicial de la K (MeV)", ncand, N);
@@ -640,14 +640,18 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     const AnaBeamPD* beam = static_cast<const AnaBeamPD*>(ev->Beam);
     const AnaParticlePD* bi = (beam && beam->BeamParticle) ? static_cast<const AnaParticlePD*>(beam->BeamParticle) : nullptr;
     if(prim && bi){
-      AnaParticlePD* cp = prim->Clone();
-      const SpaceCharge& sce = pd::services().SCE();
-      if(cp->TrjPoints.empty())sce.ApplyParticlePositionCorrection(cp);
-      else{ sce.ApplyTrjPointPositionCorrection(cp); sce.ApplyTrjPointDirectionCorrection(cp); pdAnaUtils::ComputeParticlePositionAndDirection(cp); }
+      // con la corrección del SCE encendida (4-dic) el primario ya viene corregido; si no, una copia corregida
+      AnaParticlePD* cp = _ApplySCECorrection ? nullptr : prim->Clone();
+      if(cp){
+        const SpaceCharge& sce = pd::services().SCE();
+        if(cp->TrjPoints.empty())sce.ApplyParticlePositionCorrection(cp);
+        else{ sce.ApplyTrjPointPositionCorrection(cp); sce.ApplyTrjPointDirectionCorrection(cp); pdAnaUtils::ComputeParticlePositionAndDirection(cp); }
+      }
+      const AnaParticlePD* sp = cp ? cp : prim;
       double mx, my, mz, sx, sy, sz, mincos;
       pdAnaUtils::GetBeamQualityCuts(ev, mx, my, mz, sx, sy, sz, mincos);
-      double c = 0; for(int i = 0; i < 3; i++)c += cp->DirectionStart[i]*bi->DirectionEnd[i];
-      for(int i = 0; i < 3; i++){ st[i] = cp->PositionStart[i]; dsce[i] = cp->DirectionStart[i]; dbi[i] = bi->DirectionEnd[i]; }
+      double c = 0; for(int i = 0; i < 3; i++)c += sp->DirectionStart[i]*bi->DirectionEnd[i];
+      for(int i = 0; i < 3; i++){ st[i] = sp->PositionStart[i]; dsce[i] = sp->DirectionStart[i]; dbi[i] = bi->DirectionEnd[i]; }
       cosbi = c;
       q = std::abs(st[0] - mx)/sx < 3 && std::abs(st[1] - my)/sy < 3 && std::abs(st[2] - mz)/sz < 3 && c > mincos;
       delete cp;

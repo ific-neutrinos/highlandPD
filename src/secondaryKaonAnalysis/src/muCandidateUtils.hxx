@@ -358,19 +358,19 @@ namespace muCandUtils {
                    // (27-nov, medida A: una K de la primera interacción empieza donde acaba el haz); -1 sin beam slice
                    Float_t farX = -999, farY = -999, farZ = -999, farBeam = -1, farVtx = -1; };
 
-  // Puntos válidos (posición sin SCE) de la trayectoria de una traza o de su traza forzada; si no hay (trazas forzadas),
+  // Puntos válidos (posición corregida por SCE, 4-dic) de la trayectoria de una traza o de su traza forzada; si no hay (trazas forzadas),
   // las posiciones de sus hits de calorimetría ordenadas por rango residual (27-nov: en d01 los hits de las trazas forzadas
   // no tienen posición 3D, así que en la práctica la dispersión reconstruida solo existe para las trazas)
   inline std::vector<TVector3> TrackPoints(const AnaParticlePD* q){
     std::vector<TVector3> v;
     const bool isTrk = q->Type == AnaParticlePD::kTrack;
     const std::vector<AnaTrajectoryPointPD>* tp = isTrk ? &q->TrjPoints : (!q->ForcedTrack.empty() ? &q->ForcedTrack[0].TrjPoints : nullptr);
-    if(tp)for(const AnaTrajectoryPointPD& x : *tp)if(x.Position_NoSCE.X() > -900 && x.Position_NoSCE.Y() > -900 && x.Position_NoSCE.Z() > -900)v.push_back(x.Position_NoSCE);
+    if(tp)for(const AnaTrajectoryPointPD& x : *tp)if(x.Position_NoSCE.X() > -900 && x.Position_NoSCE.Y() > -900 && x.Position_NoSCE.Z() > -900)v.push_back(x.Position);
     if(v.size() >= 3)return v;
     // sin trayectoria (las trazas forzadas no la guardan): hits de calorimetría del plano 2 ordenados por rango residual
     v.clear();
     std::vector<std::pair<double, TVector3>> h;
-    for(const AnaHitPD& x : CaloHits(q))if(x.ResidualRange >= 0 && x.Position_NoSCE.X() > -900 && x.Position_NoSCE.Mag2() > 0)h.push_back({x.ResidualRange, x.Position_NoSCE});
+    for(const AnaHitPD& x : CaloHits(q))if(x.ResidualRange >= 0 && x.Position_NoSCE.X() > -900 && x.Position_NoSCE.Mag2() > 0)h.push_back({x.ResidualRange, x.Position});
     std::sort(h.begin(), h.end(), [](const std::pair<double, TVector3>& a, const std::pair<double, TVector3>& b){ return a.first > b.first; });
     for(auto& x : h)v.push_back(x.second);
     return v;
@@ -782,7 +782,7 @@ namespace muCandUtils {
   }
 
   // ---- Interacción del haz a lo largo de su traza (27-nov-2026, medida A) ----
-  // Como skim_survivor_reco.C (25-nov): hits de calorimetría del primario (plano 2, GooddEdx, posición sin SCE), s = RRMax -
+  // Como skim_survivor_reco.C (25-nov): hits de calorimetría del primario (plano 2, GooddEdx, posición con SCE), s = RRMax -
   // RR (distancia desde el inicio). En cada hit, codo = ángulo entre las direcciones principales de los hits en [s - kBIL, s]
   // y [s, s + kBIL] (al menos kBIMinHits a cada lado), y pico = mayor dE/dx a < kBIWin cm. Se guardan el codo máximo (y
   // su s y z), el pico máximo (y su s) y el primer punto con codo > kBIKink y pico > kBIdEdx (la interacción "encontrada").
@@ -808,7 +808,7 @@ namespace muCandUtils {
     std::vector<H> h;
     for(const AnaHitPD& x : CaloHits(prim)){
       if(!GooddEdx(x) || x.Position_NoSCE.X() < -900 || x.Position_NoSCE.Mag2() == 0)continue;
-      h.push_back({L - x.ResidualRange, x.dEdx, x.Position_NoSCE});
+      h.push_back({L - x.ResidualRange, x.dEdx, x.Position});
     }
     std::sort(h.begin(), h.end(), [](const H& a, const H& b){ return a.s < b.s; });
     r.nHits = h.size();
@@ -834,7 +834,7 @@ namespace muCandUtils {
   // ---- Conexión con el vértice primario (23-nov) ----
   // Si la K sale del vértice del haz V y se para en el inicio S del mu, entre V y S hay una traza (casi recta) que
   // acaba con su pico de Bragg en S. Nube de puntos 3D del evento: hits de calorimetría del plano 2
-  // (Position_NoSCE, en el mismo sistema que los extremos de las trazas) y space points de los PFParticles sin
+  // (Position, corregida por SCE como los extremos de las trazas desde el 4-dic) y space points de los PFParticles sin
   // traza. Corredor de radio kVcRadius alrededor del segmento V -> S; se ignoran los kVcSkipV cm junto a V (ahí
   // se juntan todas las trazas del vértice).
   const double kVcRadius = 2., kVcSkipV = 3., kVcBragg = 5.;
@@ -843,7 +843,7 @@ namespace muCandUtils {
     std::vector<VcPoint> cloud;
     for(const AnaParticlePD* q : parts){
       for(const AnaHitPD& h : q->Hits[2])
-        if(h.Position_NoSCE.X() > -900 && h.Position_NoSCE.Mag2() > 0)cloud.push_back({h.Position_NoSCE, q->UniqueID, (h.dEdx > 0 && h.dEdx < 100) ? h.dEdx : -1.});
+        if(h.Position_NoSCE.X() > -900 && h.Position_NoSCE.Mag2() > 0)cloud.push_back({h.Position, q->UniqueID, (h.dEdx > 0 && h.dEdx < 100) ? h.dEdx : -1.});
       for(const AnaSpacePointPD& sp : q->SpacePoints)
         if(Valid(sp.Position))cloud.push_back({V(sp.Position), q->UniqueID, -1.});
     }
@@ -1185,8 +1185,8 @@ namespace muCandUtils {
       for(const AnaParticlePD* p : parts)
         for(const AnaHitPD& h : p->Hits[2]){
           if(h.TrueID != beamTrue->ID || h.Position_NoSCE.X() < -900 || h.Position_NoSCE.Mag2() == 0)continue;
-          const double t = h.Position_NoSCE.Dot(kAxisDir);
-          if(t > best){ best = t; ctx.tvtx = h.Position_NoSCE; ctx.hasTVtx = true; }
+          const double t = h.Position.Dot(kAxisDir);
+          if(t > best){ best = t; ctx.tvtx = h.Position; ctx.hasTVtx = true; }
         }
     }
   }

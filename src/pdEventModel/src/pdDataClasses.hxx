@@ -140,7 +140,7 @@ public:
   /// Dump the object to screen.
   void Print() const;
 
-  Float_t Position[3];  ///< Position as reconstructed (no SCE correction)
+  Float_t Position[3];  ///< As reconstructed; SCE corrected in place by ParticlePositionSCECorrection
 
   /// UniqueID of its hit: Pandora builds one space point per 2D hit
   Int_t HitID;
@@ -157,7 +157,7 @@ public:
   void Print() const;
 
   Int_t   ID;                 ///< ID of the track in pandora2Track
-  Float_t PositionStart[3];   ///< As reconstructed (no SCE correction)
+  Float_t PositionStart[3];   ///< As reconstructed; SCE corrected (with Length and directions) by ParticlePositionSCECorrection
   Float_t PositionEnd[3];
   Float_t DirectionStart[3];
   Float_t DirectionEnd[3];

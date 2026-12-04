@@ -60,7 +60,19 @@ public:
   TVector3 GetCalPosOffsets(TVector3 const& point, int const& TPCid, const SCEScaling& scale = SCEScaling()) const;
   TVector3 GetCalEfieldOffsets(TVector3 const& point, int const& TPCid, const SCEScaling& scale = SCEScaling()) const;
 
+  /// Corrects PositionStart/End only (particles without trajectory points), each end with the map of its drift volume.
+  /// Length is scaled by the ratio of the corrected to the uncorrected chord.
   void ApplyParticlePositionCorrection(AnaParticlePD* part, const SCEScaling& scale = SCEScaling()) const;
+
+  /// Corrects a position as reconstructed (x - ox, y + oy, z + oz, map of the drift volume of the position)
+  TVector3 CorrectedPosition(const TVector3& pos, const SCEScaling& scale = SCEScaling()) const;
+
+  /// Forced track of a shower PFParticle: trajectory points (as for tracks), then ends, directions and length from them;
+  /// without trajectory points, ends and length as in ApplyParticlePositionCorrection
+  void ApplyForcedTrackCorrection(AnaForcedTrackPD& ft, const SCEScaling& scale = SCEScaling()) const;
+
+  /// Space points (stored as reconstructed): corrected in place
+  void ApplySpacePointCorrection(AnaParticlePD* part, const SCEScaling& scale = SCEScaling()) const;
 
   void ApplyPositionCorrection(AnaParticlePD* part, const SCEScaling& scale = SCEScaling()) const;
   void ApplyPositionCorrection(AnaHitPD& hit, const SCEScaling& scale = SCEScaling()) const;
@@ -70,6 +82,8 @@ public:
   void ApplyTrjPointPositionCorrection(AnaParticlePD* part, const SCEScaling& scale = SCEScaling()) const;
   void ApplyTrjPointPositionCorrection(AnaTrajectoryPointPD& tp, const SCEScaling& scale = SCEScaling()) const;
   void ApplyTrjPointDirectionCorrection(AnaParticlePD* part) const;
+  void ApplyTrjPointPositionCorrection(std::vector<AnaTrajectoryPointPD>& tps, const SCEScaling& scale = SCEScaling()) const;
+  void ApplyTrjPointDirectionCorrection(std::vector<AnaTrajectoryPointPD>& tps) const;
 
 
 

@@ -50,9 +50,11 @@ secondaryKaonProductionXSSelection.hxx)
  < secondaryKaonAnalysis.xsAnalysis.FillBeamParticleDaughtersInfo         = 1 >
 
 --- Corrections ------------
-Apagadas: la selección se ajustó en las macros de test/phase2 sobre los minitrees sin correcciones (posiciones sin SCE,
-dE/dx del módulo). Encenderlas cambia las variables de los candidatos (extremos, dE/dx, chi2): es un estudio aparte.
- < secondaryKaonAnalysis.xsAnalysis.ApplySCECorrection                    = 0 >
+SCE geométrico encendido desde el 4-dic-2026 (pasada d01h; antes 0, ver d01g): extremos, direcciones, longitud, puntos de
+trayectoria, trazas forzadas y space points corregidos, en el mismo sistema que los hits de calorimetría (ya corregidos por
+LArSoft con el mismo mapa; revisión en notes/servicios.md). dE/dx y recombinación apagadas: la calorimetría del módulo ya
+viene calibrada (pandoracali).
+ < secondaryKaonAnalysis.xsAnalysis.ApplySCECorrection                    = 1 >
  < secondaryKaonAnalysis.xsAnalysis.ApplydEdxCorrection                   = 0 >
  < secondaryKaonAnalysis.xsAnalysis.ApplyRecombinationCorrection          = 0 >
 
@@ -157,7 +159,7 @@ c4d6cd1 el 25-nov-2026 para compararla con secondaryKaonProductionXS sobre los m
  < secondaryKaonAnalysis.pairXSAnalysis.FillToyVariablesInfo                  = 0 >
 
 --- Corrections ------------
- < secondaryKaonAnalysis.pairXSAnalysis.ApplySCECorrection                    = 0 >   // 0 como secondaryKaonProductionXS (hasta el 25-nov, 1)
+ < secondaryKaonAnalysis.pairXSAnalysis.ApplySCECorrection                    = 1 >   // como secondaryKaonProductionXS (4-dic: 1; 25-nov a 4-dic, 0)
  < secondaryKaonAnalysis.pairXSAnalysis.ApplydEdxCorrection                   = 0 >
  < secondaryKaonAnalysis.pairXSAnalysis.ApplyRecombinationCorrection          = 0 >   // 0 como secondaryKaonProductionXS (hasta el 25-nov, 1)
 

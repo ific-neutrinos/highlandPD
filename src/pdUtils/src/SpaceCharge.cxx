@@ -505,22 +505,65 @@ void SpaceCharge::ApplyParticlePositionCorrection(AnaParticlePD* part, const SCE
 //********************************************************************
 
   if(!part)return;
-  if(part->PositionStart[0] == -999 || part->PositionStart[1] == -999 || part->PositionStart[2] == -999)
-    return;
-  
-  //position start
-  TVector3 pos(part->PositionStart[0],part->PositionStart[1],part->PositionStart[2]);
-  TVector3 offset = GetCalPosOffsets(pos,1,scale);
-  part->PositionStart[0] -= offset.X();
-  part->PositionStart[1] += offset.Y();
-  part->PositionStart[2] += offset.Z();
+  // each valid end with the map of its own drift volume (4-dic-2026: it used TPCid = 1 for both, no correction at
+  // x > 20 cm); some primaries have no end (-999): only the start then. Length scaled only with both ends
+  const bool okS = part->PositionStart[0] != -999 && part->PositionStart[1] != -999 && part->PositionStart[2] != -999;
+  const bool okE = part->PositionEnd[0] != -999 && part->PositionEnd[1] != -999 && part->PositionEnd[2] != -999;
+  const TVector3 s0(part->PositionStart[0], part->PositionStart[1], part->PositionStart[2]);
+  const TVector3 e0(part->PositionEnd[0], part->PositionEnd[1], part->PositionEnd[2]);
+  const TVector3 s1 = okS ? CorrectedPosition(s0, scale) : s0, e1 = okE ? CorrectedPosition(e0, scale) : e0;
+  for(int i = 0; i < 3; i++){ part->PositionStart[i] = s1[i]; part->PositionEnd[i] = e1[i]; }
+  const double c0 = (e0 - s0).Mag();
+  if(okS && okE && c0 > 0 && part->Length > 0)part->Length *= (e1 - s1).Mag()/c0;
+}
 
-  //position end
-  pos.SetXYZ(part->PositionEnd[0],part->PositionEnd[1],part->PositionEnd[2]);
-  offset = GetCalPosOffsets(pos,1,scale);
-  part->PositionEnd[0] -= offset.X();
-  part->PositionEnd[1] += offset.Y();
-  part->PositionEnd[2] += offset.Z();
+//********************************************************************
+TVector3 SpaceCharge::CorrectedPosition(const TVector3& pos, const SCEScaling& scale) const {
+//********************************************************************
+
+  const int TPCid = pdAnaUtils::GetPosTPCid(pos);
+  const TVector3 offset = GetCalPosOffsets(pos, TPCid, scale);
+  return TVector3(pos.X() - offset.X(), pos.Y() + offset.Y(), pos.Z() + offset.Z());
+}
+
+//********************************************************************
+void SpaceCharge::ApplyForcedTrackCorrection(AnaForcedTrackPD& ft, const SCEScaling& scale) const {
+//********************************************************************
+
+  int first = -1, last = -1;
+  for(int i = 0; i < (int)ft.TrjPoints.size(); i++)if(ft.TrjPoints[i].IsValid()){ if(first < 0)first = i; last = i; }
+  if(first < 0){
+    // no trajectory points: ends and length only
+    if(ft.PositionStart[0] == -999 || ft.PositionEnd[0] == -999)return;
+    const TVector3 s0(ft.PositionStart[0], ft.PositionStart[1], ft.PositionStart[2]);
+    const TVector3 e0(ft.PositionEnd[0], ft.PositionEnd[1], ft.PositionEnd[2]);
+    const TVector3 s1 = CorrectedPosition(s0, scale), e1 = CorrectedPosition(e0, scale);
+    for(int i = 0; i < 3; i++){ ft.PositionStart[i] = s1[i]; ft.PositionEnd[i] = e1[i]; }
+    const double c0 = (e0 - s0).Mag();
+    if(c0 > 0 && ft.Length > 0)ft.Length *= (e1 - s1).Mag()/c0;
+    return;
+  }
+  ApplyTrjPointPositionCorrection(ft.TrjPoints, scale);
+  ApplyTrjPointDirectionCorrection(ft.TrjPoints);
+  double L = 0; TVector3 prev = ft.TrjPoints[first].Position;
+  for(int i = first + 1; i <= last; i++){ if(!ft.TrjPoints[i].IsValid())continue; L += (ft.TrjPoints[i].Position - prev).Mag(); prev = ft.TrjPoints[i].Position; }
+  ft.Length = L;
+  for(int i = 0; i < 3; i++){
+    ft.PositionStart[i]  = ft.TrjPoints[first].Position[i];  ft.PositionEnd[i]  = ft.TrjPoints[last].Position[i];
+    ft.DirectionStart[i] = ft.TrjPoints[first].Direction[i]; ft.DirectionEnd[i] = ft.TrjPoints[last].Direction[i];
+  }
+}
+
+//********************************************************************
+void SpaceCharge::ApplySpacePointCorrection(AnaParticlePD* part, const SCEScaling& scale) const {
+//********************************************************************
+
+  if(!part)return;
+  for(AnaSpacePointPD& sp : part->SpacePoints){
+    if(sp.Position[0] < -900 || sp.Position[1] < -900 || sp.Position[2] < -900)continue;
+    const TVector3 c = CorrectedPosition(TVector3(sp.Position[0], sp.Position[1], sp.Position[2]), scale);
+    for(int i = 0; i < 3; i++)sp.Position[i] = c[i];
+  }
 }
 
 //********************************************************************
@@ -547,8 +590,15 @@ void SpaceCharge::ApplyTrjPointPositionCorrection(AnaParticlePD* part, const SCE
 //********************************************************************
 
   if(!part)return;
-  for(int itp = 0; itp < (int)part->TrjPoints.size(); itp++)
-    ApplyTrjPointPositionCorrection(part->TrjPoints[itp], scale);
+  ApplyTrjPointPositionCorrection(part->TrjPoints, scale);
+}
+
+//********************************************************************
+void SpaceCharge::ApplyTrjPointPositionCorrection(std::vector<AnaTrajectoryPointPD>& tps, const SCEScaling& scale) const {
+//********************************************************************
+
+  for(int itp = 0; itp < (int)tps.size(); itp++)
+    ApplyTrjPointPositionCorrection(tps[itp], scale);
 }
 
 //********************************************************************
@@ -568,28 +618,34 @@ void SpaceCharge::ApplyTrjPointDirectionCorrection(AnaParticlePD* part) const {
 //********************************************************************
 
   if(!part)return;
-  
-  int ntps = part->TrjPoints.size();
+  ApplyTrjPointDirectionCorrection(part->TrjPoints);
+}
+
+//********************************************************************
+void SpaceCharge::ApplyTrjPointDirectionCorrection(std::vector<AnaTrajectoryPointPD>& tps) const {
+//********************************************************************
+
+  int ntps = tps.size();
   for(int itp = 0; itp < ntps-1; itp++){
-    if(!part->TrjPoints[itp].IsValid())continue;
+    if(!tps[itp].IsValid())continue;
     int nexttp = -1;
     for(int jtp = itp + 1; jtp < ntps; jtp++){
-      if(part->TrjPoints[jtp].IsValid()){
+      if(tps[jtp].IsValid()){
 	nexttp = jtp;
 	break;
       }
     }
     if(nexttp == -1)break;
-    TVector3 dis = part->TrjPoints[nexttp].Position-part->TrjPoints[itp].Position;
-    dis.SetMag(1);
-    part->TrjPoints[itp].Direction = dis;
+    TVector3 dis = tps[nexttp].Position-tps[itp].Position;
+    if(dis.Mag2() > 0)dis.SetMag(1);
+    tps[itp].Direction = dis;
   }
 
   for(int itp = 1; itp < ntps; itp++){
-    if(part->TrjPoints[ntps-itp].IsValid()){
+    if(tps[ntps-itp].IsValid()){
       for(int jtp = itp; jtp < ntps; jtp++){
-	if(part->TrjPoints[ntps-jtp-1].IsValid()){
-	  part->TrjPoints[ntps-itp].Direction = part->TrjPoints[ntps-jtp-1].Direction;
+	if(tps[ntps-jtp-1].IsValid()){
+	  tps[ntps-itp].Direction = tps[ntps-jtp-1].Direction;
 	  break;
 	}
       }

@@ -48,6 +48,9 @@ void ParticlePositionSCECorrection::Apply(AnaSpillC& spillC){
       //correct end and start position/direction
       pdAnaUtils::ComputeParticlePositionAndDirection(part);
     }
+    // forced track of the showers and space points (4-dic-2026)
+    for(AnaForcedTrackPD& ft : part->ForcedTrack)_sce->ApplyForcedTrackCorrection(ft);
+    _sce->ApplySpacePointCorrection(part);
   }
 }
 

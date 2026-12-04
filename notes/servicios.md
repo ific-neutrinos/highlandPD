@@ -66,3 +66,35 @@ Pedida por el usuario antes de la siguiente pasada. Muestras: 5 minitrees de dat
   (b) Las trazas forzadas de los candidatos tipo shower (`AnaForcedTrackPD`) no las toca ninguna corrección. (c) Cósmicos sin
   T0: x desplazada, el TPC por posición difiere del del hit en el 16-19 % de los hits fuera de la slice (100 % igual en la
   slice): la corrección geométrica no tiene sentido sin T0.
+
+### Decisión y cambios (4-dic-2026, tarde; sin commit de prueba completa todavía)
+
+**Decisión del usuario:** encender ya el SCE geométrico en `secondaryKaonProductionXS` (y `secondaryKaonPairXS`) y reajustar los
+cortes; la d01g queda como referencia "sin SCE". Los arreglos en código compartido valen aunque cambien la tesis: la tesis se
+reproduce con el tag `dunesw_v09_56_00d01` (usuario: "no te preocupes, tenemos el tag anterior").
+Cambios:
+- `SpaceCharge`: `ApplyParticlePositionCorrection` con el TPC de cada extremo (y cada extremo válido por separado: hay
+  primarios sin puntos ni `PositionEnd`, -999), longitud escalada con la cuerda; nuevas `CorrectedPosition`,
+  `ApplyForcedTrackCorrection` (puntos, extremos, direcciones y longitud de la traza forzada), `ApplySpacePointCorrection` (en
+  el sitio), y versiones de `ApplyTrjPoint{Position,Direction}Correction` para un vector de puntos.
+- `ParticlePositionSCECorrection`: corrige también las trazas forzadas y los space points.
+- `muCandidateUtils.hxx`: hits y puntos de trayectoria con `Position` (corregida) en vez de `Position_NoSCE`
+  (`TrackPoints`, `BeamInteraction`, `VcCloud`, vértice true).
+- `secondaryKaonProductionXSAnalysis.cxx`: con la corrección encendida, `beam_quality_sce` usa el primario tal cual (sin
+  corregir dos veces); descripciones "con SCE". Parámetros: `xsAnalysis.ApplySCECorrection = 1`,
+  `pairXSAnalysis.ApplySCECorrection = 1` (dE/dx y recombinación siguen apagadas: la calorimetría ya viene de pandoracali).
+- `SCEGeometricVariation` no se ha tocado (beneficia del arreglo del TPC; con la corrección encendida podría corregir dos
+  veces las partículas sin puntos: revisar antes de encender el sistemático).
+
+**Prueba local** (15 minitrees de datos, 115 de MC d01; salidas `data/xs_sce_test_data.root`, `mc/xs_sce_test_mc.root` frente
+a `xs_qcal_test_*`): el haz entra en la reconstrucción a z ~ 30 cm y la corrección lo lleva a z ~ 0 (igual que LArSoft; un caso
+con inicio true 9,3 da 9,3). Por eso el corte de caras (> 10 cm) quita ahora ~27 % de candidatos de la slice en la
+preselección (MC 2375 -> 1735, datos 1709 -> 1257): **todos fondo** (pi 361, p 72, e 46, mu cósmico 31; señal 0); antes el
+corte no hacía nada en la cara frontal. Señal B en esa muestra: solo 13 (no sirve para el pico). Fallo encontrado y arreglado
+(primarios sin `PositionEnd`: 132 de 783 no se corregían); **pendiente repetir la prueba** tras el arreglo y comprobar
+`beam_quality_sce` idéntica a la de antes (copia corregida).
+
+**Queda (por orden):** (1) repetir la prueba local y commitear (highlandPD, rama `phase2/minitrees`); (2) test de regresión
+de la tesis solo para documentar el cambio; (3) pasada d01h con highland `fix/loadspill-loop` (todas las muestras); (4)
+reajustar cortes (caras, eje, vértice, ventanas de p de rango: el pico de B se moverá ~+7 % en p de rango... comprobar con
+la señal true de toda la MC) y reentrenar el BDT con carga calibrada y geometría corregida.
