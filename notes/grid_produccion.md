@@ -186,6 +186,18 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   FermiGrid, `BEAM_MOM=6`). Tarball nuevo `/cvmfs/fifeuser1.opensciencegrid.org/sw/dune/e47fe8b1905031ffa86abc4df7684bbe503744f2`
   (mismo código que d01; lleva las listas de datos de 3, 6 y 7 GeV y las de MC de 3 GeV v1_00-v1_02). Al acabar:
   `collect.sh 23725 data 20261203_6GeV`, `summarize.sh`, lista de minitrees y pasada del análisis.
+- **Datos de 7 GeV lanzados (4-dic): workflow 23733** (`filelist_data_7GeV_runs.txt`, 4.841 ficheros al 100 % en disco,
+  969 trabajos x 5, FermiGrid, `BEAM_MOM=7`, mismo tarball `e47fe8b1...` vía `source tardir.sh`; dry run comprobado). Al
+  acabar: `collect.sh 23733 data 20261204_7GeV`, `summarize.sh`, pasada del análisis.
+- **Prestage de 3 GeV (3-dic, run a run, tmux `pre3gev`, logs `~/prestage3GeV/prestage_<run>.log`):** 5777 (969) y 5778 (206)
+  completos; 5779 496/795 (cortado por `timeout 3h`), 5780 0/441 (colgado sin salida), 5783-5797 0 (`RecursionError` a las
+  17:47: bucle de redirecciones 302 en `startProject` = **token caducado**, ~3 h; probablemente lo mismo que el
+  `RecursionError` del 1-dic). El `rc 0` del bucle engañaba: `$?` tras `$(date)` es el del `date`. Relanzado el 4-dic
+  (5779 5780 5783-5797, `xargs -P 4`, sin timeout, `rc=$?` antes del echo) con el token renovado cada 30 min en otra ventana
+  (`while :; do justin get-token ...; sleep 1800; done`). Ficheros por run en la lista: 5777 969, 5778 206, 5779 795,
+  5780 441, 5783 66, 5784 508, 5785 665, 5786 1.430, 5788 76, 5791 168, 5792 11, 5794 785, 5796 512, 5797 329 (6.961).
+  Lección: prestages largos con samweb, siempre con renovación del token.
+- **3 GeV MC `v1_02` (workflow 23728): acabado (4-dic), collect en marcha por el usuario.** Entra en la siguiente pasada del análisis.
 - **Análisis d01g de los datos de 6 GeV (3-dic): NO se pudo correr del todo.** 4 partes x 3 trozos en dunegpvm01-04
   (`/exp/dune/data/users/miagarc/xs/xs_data_6GeV_part<k>_d01g*`). Los 12 trozos se colgaron entre las 12:10 y las 12:57 CST,
   cerca del final de su lista (p. ej. entrada 105.294 de 106.910): bucle infinito de highland cuando la TChain no puede abrir
