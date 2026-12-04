@@ -248,6 +248,20 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarI  (output(), beam_quality_sce, "calidad del haz con el inicio del primario corregido por SCE (1 pasa, 0 no, -1 sin primario o sin BI)");
   AddVar3VF(output(), beam_start_sce,   "inicio del primario de la beam slice corregido por SCE (cm)");
   AddVarF  (output(), beam_cos_bi,      "cos entre la dirección inicial del primario corregida por SCE y la del BI");
+  // direcciones por componente (4-dic), para el corte de ángulo normalizado a cada muestra (media y anchura de cada
+  // componente, como la posición): la del primario corregida por SCE y la de la instrumentación del haz
+  AddVar3VF(output(), beam_dir_sce,     "dirección inicial del primario de la beam slice corregida por SCE");
+  AddVar3VF(output(), beam_dir_bi,      "dirección de la traza de la instrumentación del haz (BI, DirectionEnd)");
+  // instrumentación del haz que ya traen los minitrees d01 (AnaBeamPD) y no llegaba al microtree (4-dic): para datos/MC del
+  // haz (paso 2) y la identificación de partículas con TOF y Cherenkov. -9999 sin instrumentación
+  AddVarI    (output(), beam_trigger,       "palabra del trigger de tiempo (BeamTrigger)");
+  AddVarF    (output(), beam_tof,           "tiempo de vuelo entre los contadores TOF (ns)");
+  AddVarFixVI(output(), beam_ckov_status,   "estado del trigger de los dos Cherenkov", 2);
+  AddVarFixVF(output(), beam_ckov_time,     "tiempo de los dos Cherenkov", 2);
+  AddVarFixVF(output(), beam_ckov_pressure, "presión de los dos Cherenkov", 2);
+  AddVarD    (output(), beam_tracktime,     "tiempo del trigger del haz (s)");
+  AddVarFixVI(output(), beam_nfibers,       "fibras activas en los tres monitores de perfil del espectrómetro", 3);
+  AddVarI    (output(), beam_nmomenta,      "número de momentos reconstruidos por la instrumentación");
   // alcance del haz (27-nov): primario empalmado a través de los huecos entre APAs (muCandUtils::BeamReach), para separar
   // mu+ (cruzan el TPC) de pi+ (interaccionan) en el grupo e/mu/pi (denominador de la medida B)
   AddVar3VF(output(), beam_reach,       "final del primario de la beam slice empalmado con los trozos colineales que lo continúan (cm, sin SCE)");
@@ -620,7 +634,7 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     KaonProductionModels::Instance().EventWeights(GetSpill().TrueParticles, w);
     output().FillVectorVarFromArray(kmodel_w, w, KaonProductionModels::kMaxModels); }
   output().FillVar(hasvertex, (Int_t)b.HasVertex);
-  { Int_t q = -1; Float_t st[3] = {-999, -999, -999}; Float_t cosbi = -999;
+  { Int_t q = -1; Float_t st[3] = {-999, -999, -999}; Float_t cosbi = -999; Float_t dsce[3] = {-999, -999, -999}, dbi[3] = {-999, -999, -999};
     AnaEventPD* ev = static_cast<AnaEventPD*>(&GetEvent());
     AnaParticlePD* prim = pdAnaUtils::GetBeamParticleInTPC(ev);
     const AnaBeamPD* beam = static_cast<const AnaBeamPD*>(ev->Beam);
@@ -633,12 +647,22 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
       double mx, my, mz, sx, sy, sz, mincos;
       pdAnaUtils::GetBeamQualityCuts(ev, mx, my, mz, sx, sy, sz, mincos);
       double c = 0; for(int i = 0; i < 3; i++)c += cp->DirectionStart[i]*bi->DirectionEnd[i];
-      for(int i = 0; i < 3; i++)st[i] = cp->PositionStart[i];
+      for(int i = 0; i < 3; i++){ st[i] = cp->PositionStart[i]; dsce[i] = cp->DirectionStart[i]; dbi[i] = bi->DirectionEnd[i]; }
       cosbi = c;
       q = std::abs(st[0] - mx)/sx < 3 && std::abs(st[1] - my)/sy < 3 && std::abs(st[2] - mz)/sz < 3 && c > mincos;
       delete cp;
     }
     output().FillVar(beam_quality_sce, q); output().FillVectorVarFromArray(beam_start_sce, st, 3); output().FillVar(beam_cos_bi, cosbi);
+    output().FillVectorVarFromArray(beam_dir_sce, dsce, 3); output().FillVectorVarFromArray(beam_dir_bi, dbi, 3);
+    if(beam){
+      output().FillVar(beam_trigger, beam->BeamTrigger); output().FillVar(beam_tof, (Float_t)beam->TOF);
+      Int_t cs[2]; Float_t ct[2], cpr[2]; for(int i = 0; i < 2; i++){ cs[i] = beam->CerenkovStatus[i]; ct[i] = beam->CerenkovTime[i]; cpr[i] = beam->CerenkovPressure[i]; }
+      output().FillVectorVarFromArray(beam_ckov_status, cs, 2); output().FillVectorVarFromArray(beam_ckov_time, ct, 2);
+      output().FillVectorVarFromArray(beam_ckov_pressure, cpr, 2);
+      output().FillVar(beam_tracktime, beam->BeamTrackTime);
+      Int_t nf[3]; for(int i = 0; i < 3; i++)nf[i] = beam->nFibers[i];
+      output().FillVectorVarFromArray(beam_nfibers, nf, 3); output().FillVar(beam_nmomenta, (Int_t)beam->nMomenta);
+    }
     _beamEv.quality = q; }
   { AnaEventPD* ev = static_cast<AnaEventPD*>(&GetEvent());
     std::vector<AnaParticlePD*> parts;

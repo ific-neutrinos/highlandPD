@@ -726,6 +726,13 @@ Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al fi
 
 ## Para la siguiente pasada del análisis (lista abierta, 3-dic)
 
+**Estado 4-dic:** hechos (en `secondaryKaonProductionXS`, compilado y probado en local) (a) carga calibrada:
+`cand_qcal_{stop,start}` (factor local, `muCandUtils::EndCalFactor`; la carga corregida = `cand_ar_charge*`/`cand_as_charge*`
+x factor); (b) `beam_dir_sce` y `beam_dir_bi` (direcciones por componente para el corte de ángulo normalizado); (c) la
+instrumentación del haz que ya traen los minitrees d01: `beam_trigger`, `beam_tof`, `beam_ckov_{status,time,pressure}[2]`,
+`beam_tracktime`, `beam_nfibers[3]`, `beam_nmomenta` (en el 5770 TOF en 92/98 y Cherenkov en todos; 5758-5760 sin
+Cherenkov ni TOF, conocido). Falta: el bucle infinito de highland; revisar otras `seltrk_*` sin SCE (no bloquea).
+
 - **Todo con SCE corregido siempre que se pueda** (usuario, 3-dic). En concreto: guardar en el microtree la dirección de
   inicio del primario de la beam slice corregida por SCE (la que usa `beam_cos_bi`, hoy solo el coseno), para el corte del
   ángulo de la calidad normalizado a cada muestra (media y anchura por componente, como la posición; ver

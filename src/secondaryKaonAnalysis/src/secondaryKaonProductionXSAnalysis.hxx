@@ -164,7 +164,8 @@ public:
     // evento
     fulldump = standardPDTree::enumStandardMicroTreesLast_standardPDTree,
     sel_fitlevel, sel_countlevel, kmodel_w, hasslice, hasvertex, vertex, nmucand_presel, nmucand, hastruevertex, truevertex,
-    beam_quality_sce, beam_start_sce, beam_cos_bi, beam_reach, beam_reach_n,
+    beam_quality_sce, beam_start_sce, beam_cos_bi, beam_dir_sce, beam_dir_bi,
+    beam_trigger, beam_tof, beam_ckov_status, beam_ckov_time, beam_ckov_pressure, beam_tracktime, beam_nfibers, beam_nmomenta, beam_reach, beam_reach_n,
     beam_kinkmax, beam_kinkmax_s, beam_kinkmax_z, beam_peakmax, beam_peakmax_s, beam_int_s, beam_int_z, beam_int_kink, beam_int_dedx, beam_nhits,
     beam_species, beam_truespecies,
     // candidatos (contador ncand)
