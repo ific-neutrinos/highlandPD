@@ -329,3 +329,9 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   núcleo; **fracción con BDT > 0,20 en las bandas: datos 0,0117 +- 0,0003, MC 0,0115**. El primer bin (BDT < -0,48, con el
   desbordamiento) tiene ~25 % más MC que datos (43.112 frente a 34.016 en (a)); los datos van ~5-9 % por encima entre -0,2 y 0.
   Probablemente por las variables de carga en ADC (pendiente de confirmar con la carga corregida).
+- **Para el 5-dic (usuario, 4-dic): rehacer las comparaciones datos/MC de la selección SIN cortes del haz.** El análisis va
+  "primero todos los mu de K posibles, luego por origen cada medida": la sección de la selección se presenta sin calidad del
+  haz (ni ventana de p_BI ni especie); el haz y los cortes que lo recortan entran en las secciones de A, B y C. Rehacer
+  `dataMC_selection.C` (hoy con calidad, 5 < p_BI < 7 y e/mu/pi) y `dataMC_bdtscore.C` (hoy además con slice) con el corte
+  de eventos vacío como opción por defecto; mantener las versiones con haz para A/B/C. A ciegas igual (sin la ventana; cola del
+  BDT oculta en 150-400).
