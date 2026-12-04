@@ -37,3 +37,32 @@ Encontrado en la auditoría, pendiente:
 - Masas: constantes `pdAnaUtils::k{Muon,Pion,Kaon,Proton}Mass` (PDG 2022) y `pdAnaUtils::GetParticleHypothesis(pdg, nombre, masa)`. Las funciones que dependen de la hipótesis avisan por `std::cerr` y devuelven -999 (o -1 en `ComputeCSDARange`) si el PDG no está soportado; no usar valores locales.
 - Pendiente: `dQdxXCalibration` lee `$HIGHLANDPDPATH/yz_corrections_mc_lifetime_mypc.root`, que no está en el repo. Las macros de `dEdxCalibrationAnalysis` tienen rutas personales de Fermilab.
 
+
+## Revisión del uso del SCE (4-dic-2026; `test/sce/sce_check.C`, `test/sce/sce_truth_impl.C`)
+
+Pedida por el usuario antes de la siguiente pasada. Muestras: 5 minitrees de datos de 6 GeV (runs 5758-5762) y 30/115 de MC d01 v1_00.
+- **Nuestro `SpaceCharge` reproduce exactamente la corrección de LArSoft** (pandoracali) en los hits del plano 2, en datos y MC:
+  diferencia 0,0000 cm (mismo mapa `SCE_DataDriven_180kV_v4`, misma convención x - ox, y + oy, z + oz, TPC del hit). En
+  los Prod4 de LArSoft el `E_field_correction` de la calorimetría también es la v4. Corrección media de LArSoft en los hits:
+  datos (-2,1, +1,4, -2,6) cm con rms (3,0, 6,2, 8,0); MC (-1,5, +0,5, -1,7), rms (3,1, 5,9, 7,5).
+- **Qué viene corregido en los minitrees:** posiciones, pitch, dQdx y dEdx de los hits de calorimetría (LArSoft). **Qué no:**
+  `PositionStart/End`, direcciones, puntos de trayectoria (`tp.Position` vacío hasta que se corrige; `PositionStart` = primer
+  punto sin corregir), `Length` y **el rango residual de la calorimetría** (RR máximo / Length = 1,02 datos, 1,00 MC; / longitud
+  corregida 0,93).
+- **En `secondaryKaonProductionXS` las correcciones están apagadas** (`xsAnalysis.ApplySCECorrection = 0`, también
+  recombinación y dEdx: la selección se ajustó sin correcciones). Lo de "SCE geométrico y recombinación en datos" es el
+  análisis de la tesis (`secondaryKaonAnalysis.ApplySCECorrection = 1`). Corregidas solo `beam_quality_sce`,
+  `beam_start_sce`, `beam_cos_bi` y `beam_dir_sce` (copia corregida del primario). Sin corregir: extremos de los candidatos,
+  caras, vértice, eje, huecos, `cosbeam`, `k_*`, forced mother y **`cand_prange` (de `Length`)**.
+- **Tamaño (trazas de 40-70 cm):** corregir los puntos alarga un 10 % (datos) / 9 % (MC) de media (mediana 6,8 / 4,8 %); la
+  cuerda un 8 / 7 %; los hits de LArSoft de las mismas trazas, 8,1 / 6,9 % (camino) y 7,5 / 5,9 % (cuerda): el
+  estiramiento es real. Dirección inicial: 4,7 / 3,9 grados de media.
+- **Con la verdad del MC (trazas que paran, pureza > 0,8):** en la beam slice la corrección acerca los extremos a los true
+  (20,5 -> 13,5 cm de media) y la cuerda (reco/true, mediana 0,889 -> 0,958). Fuera de la slice apenas (61,6 -> 59,4 cm):
+  cósmicos sin T0, x desplazada.
+- **Problemas encontrados:** (a) `SpaceCharge::ApplyParticlePositionCorrection` (partículas sin puntos de trayectoria) usa
+  TPCid = 1 en los dos extremos: no corrige nada en x > 20 cm (y en 0 < x < 20 usa el volumen de x < 0). Lo usan
+  `ParticlePositionSCECorrection`, `SCEGeometricVariation` y la copia del primario de `beam_quality_sce` cuando no hay puntos.
+  (b) Las trazas forzadas de los candidatos tipo shower (`AnaForcedTrackPD`) no las toca ninguna corrección. (c) Cósmicos sin
+  T0: x desplazada, el TPC por posición difiere del del hit en el 16-19 % de los hits fuera de la slice (100 % igual en la
+  slice): la corrección geométrica no tiene sentido sin T0.
