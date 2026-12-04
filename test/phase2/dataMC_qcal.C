@@ -13,7 +13,7 @@ void dataMC_qcal(const char* mcFile, const char* dataFile, const char* out = "fi
   const char* side[2] = {"MC", "datos"};
   const std::string pre = "cand_level>=1 && cand_chi2mu>=0 && cand_chi2mu<20 && TMath::Min(cand_faces_stop,cand_faces_start)>10 && cand_savemode==2";
   const std::string smp[2] = {pre + " && cand_pop==0 && hasslice && ((cand_prange>=150 && cand_prange<190) || (cand_prange>=260 && cand_prange<400))",
-                              pre + " && cand_pop==1 && cand_clearcosmic==1"};
+                              pre + " && cand_pop==1 && cand_clearcosmic==1 && cand_stop[][0]<0"};   // x < 0: sin el pileup del haz del MC (4-dic)
   const char* smpName[2] = {"bandas laterales", "cósmicos que paran"};
   struct V { std::string name, expr, cut; int nb; double lo, hi; };
   const std::vector<V> vars = {

@@ -359,8 +359,9 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   MC 1,02 -> 1,06: tiempo de vida 13-16 ms frente a 35 ms) y confirma que el dQdx está calibrado. Factor: MC 1,05, datos
   1,19-1,24 (datos/MC 1,14-1,17 = el déficit de carga). Con el factor (MC con poca estadística): as_mean5 0,86 -> 1,00
   (bandas) y 0,89 -> 1,01 (cósmicos); ar_charge10 0,81 -> 0,92 (cósmicos), bandas sin estadística. Versión en energía
-  (dEdx·pitch/Integral) descartada (atípicos). Pendiente: repetir con 115 minitrees de MC; reentrenar el BDT con la carga
-  calibrada en la siguiente pasada.
+  (dEdx·pitch/Integral) descartada (atípicos). **Con 115 minitrees de MC (1.150 eventos) y los cósmicos con parada en x < 0:
+  ar_charge10 0,870 -> 0,983 y as_mean5 0,892 -> 1,009 en cósmicos; 0,900 -> 1,051 y 0,813 -> 0,945 en bandas (658
+  candidatos de datos). Carga entendida** (usuario, 4-dic). Reentrenar el BDT con la carga calibrada tras la siguiente pasada.
 - **intpeak en cósmicos (4-dic): no es escala.** trmean_body de los cósmicos 1,027 datos/MC; mediana de intpeak 3,36 / 3,46;
   la diferencia de la media es la cola (> 15 MeV/cm: MC 5,7 %, datos 3,6 %), concentrada en MC en paradas a x = 0-120 cm.
   **La muestra de "mu cósmicos que paran" del MC está contaminada con partículas del haz** (origen 4: pi, e, p; pileup del haz
