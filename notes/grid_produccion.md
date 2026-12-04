@@ -315,6 +315,17 @@ Siguientes pasos (antiguos): prueba con datos (10 eventos), tag (recompilar high
   260-400 MeV/c):** forma de la salida del BDT muy parecida en las dos muestras (medias -0,133 / -0,123 en cósmicos,
   -0,225 / -0,209 en bandas). Entradas: dE/dx calibrado igual (dedx_stop -0,6 / -3,3 %), Michel algo más en datos (+5-10 % en
   cósmicos), **variables de carga ~10-18 % más bajas en datos** (ar_charge10 -17,6 / -14,5 %, as_mean5 -9,6 / -14,7 %,
-  intpeak -12,5 / -3,9 %; el análisis corre con `ApplydEdxCorrection = 0`): escala de carga sin calibrar entre datos y MC.
+  intpeak -12,5 / -3,9 %). **No son las correcciones** (usuario, 4-dic: en datos solo se aplican recombinación y SCE
+  geométrica): `ar_charge*` y `as_charge*` (de as_mean5) suman `AnaHitPD::Integral`, el área bruta del hit en ADC sin
+  calibrar (`muCandidateUtils.hxx`, `Around`), y la ganancia y el tiempo de vida difieren entre datos y MC. `intpeak` sí usa
+  dE/dx calibrado: su -12 % en cósmicos queda por entender.
   Cósmicos claros que paran por evento 2,22 datos / 3,08 MC. Pendiente: fracción sobre el umbral (0,20) en las dos muestras,
   y calibrar o normalizar las variables de carga (siguiente pasada: correcciones de calibración y SCE activadas).
+- **Figura 19 izquierda de la nota (salida del BDT) datos/MC a ciegas (4-dic, `test/phase2/dataMC_bdtscore.C`, log
+  `data/dataMC_bdtscore_6GeV_d01g.log`, figuras `figs_dataMC/dataMC_bdtscore_{a,b}.png`, `_ab.png`).** Ver la figura entera no
+  muestra el momento pero sí desvirga B (150-400 MeV/c contiene la ventana y la cola alta del BDT es casi toda señal), de ahí
+  dos versiones: (a) 150-400 MeV/c con los datos solo con BDT < 0,10 (ni se cuentan por encima); (b) BDT entero en las bandas
+  laterales 150-190 y 260-400. MC normalizado a los datos en la región visible (x 1,148 / 1,144). Acuerdo bueno en todo el
+  núcleo; **fracción con BDT > 0,20 en las bandas: datos 0,0117 +- 0,0003, MC 0,0115**. El primer bin (BDT < -0,48, con el
+  desbordamiento) tiene ~25 % más MC que datos (43.112 frente a 34.016 en (a)); los datos van ~5-9 % por encima entre -0,2 y 0.
+  Probablemente por las variables de carga en ADC (pendiente de confirmar con la carga corregida).

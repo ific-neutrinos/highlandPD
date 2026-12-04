@@ -734,8 +734,10 @@ Sin abrir la ventana de 205-240 MeV/c (p de rango a ciegas). 6. Pico de B, al fi
 - Variables de la instrumentación que el microtree no tiene y hacen falta para el paso 2 de datos/MC: TOF, estado y
   presión de los Cherenkov, número de trazas y momentos de la BI.
 - Arreglo del bucle infinito de highland (`../highland/highland.todo`) antes de lanzarla.
-- Correcciones del análisis hoy apagadas (`ApplySCECorrection = 0`, `ApplydEdxCorrection = 0`, ...): las variables de carga
-  del BDT salen ~15 % más bajas en datos (`grid_produccion.md`, salida del BDT). Decidir qué correcciones se activan.
+- **Volver a correr (datos y MC) con carga corregida en las variables del BDT (decisión del usuario, 4-dic).** `ar_charge*`,
+  `as_charge*` (as_mean5) y `jnCharge` suman `AnaHitPD::Integral` (ADC brutos): salen ~15 % más bajas en datos que en MC
+  (`grid_produccion.md`, salida del BDT). Usar dQ/dx calibrado (o dE/dx) por hit; reentrenar el BDT con las variables nuevas
+  y comprobar la forma datos/MC en cósmicos y bandas laterales. Mirar también `intpeak` (dE/dx calibrado, -12 % en cósmicos).
 - **Por hacer (datos/MC, 3-dic): medir en datos la contaminación de haz que acaba antes del TPC en la muestra con calidad**
   (MC 3,4 % en pi+; con el corte de dirección normalizada 0,85 %), con un ajuste de plantillas de la dirección normalizada
   (haz que entra / haz que acaba antes). Es un sistemático de p y c de B (en MC/pseudo-datos coincidía por construcción).
