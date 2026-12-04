@@ -72,7 +72,15 @@ int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* out
       draw.SetTitleX(c.title);
       draw.SetLegendPos("r");
       if(logplots){ draw.SetMinY(0.5); draw.SetLogY(true); } else { draw.SetLogY(false); draw.SetMinY(0); }
-      draw.Draw(d, m, c.var, c.nbins, c.xmin, c.xmax, categ, sel, "", "AREA UNDER OVER IGNOREEMPTY");
+      // chi2/ndf = -1 sin hits buenos (muCandUtils::Chi2Trimmed): no pasan el corte (>= 0) y no se dibujan (si no, con
+      // UNDER caen en el primer bin); se cuentan aparte
+      const bool isChi2 = c.var.find("chi2") != std::string::npos;
+      const std::string drawSel = isChi2 ? sel + " && " + c.var + ">=0" : sel;
+      if(isChi2){ const double nD = d->Draw(c.var.c_str(), sel.c_str(), "goff"), nM = m->Draw(c.var.c_str(), sel.c_str(), "goff");
+        const double uD = d->Draw(c.var.c_str(), (sel + " && " + c.var + "<0").c_str(), "goff");
+        const double uM = m->Draw(c.var.c_str(), (sel + " && " + c.var + "<0").c_str(), "goff");
+        printf("  pop %d %-12s con %s < 0 (sin hits buenos): datos %.4f, MC %.4f\n", pop, c.name.c_str(), c.var.c_str(), uD/nD, uM/nM); }
+      draw.Draw(d, m, c.var, c.nbins, c.xmin, c.xmax, categ, drawSel, "", "AREA UNDER OVER IGNOREEMPTY");
       if(c.lo > -998 && c.hi > -998)draw.DrawCutLinesVertical(c.lo, c.hi, true);
       else if(c.lo > -998)draw.DrawCutLineVertical(c.lo, true, "r");
       else if(c.hi > -998)draw.DrawCutLineVertical(c.hi, true, "l");
