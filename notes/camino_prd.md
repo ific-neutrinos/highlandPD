@@ -158,3 +158,12 @@ elegida a mano (crítica del usuario al +-20 % del transporte y a las variantes 
   gemelo `opt_bdt_all_h1` (0,21) dentro de la beam slice; `opt_bdt_allout{,_h1}` fuera. Mismo rendimiento que el de
   noviembre dentro (ROC 0,915/0,916) y definición físicamente correcta (C-not-B no es fondo; las capas se separan
   después). Sustituye a `opt_bdt_final{,_h1}` (0,19/0,20) en todas las macros de B y C a partir de ahora.
+
+## Desblindeo (decisión del usuario, 4-dic-2026)
+
+Blinding pragmático, para no perder el tiempo ("no estamos descubriendo el Higgs"): **se abre la ventana de p de rango de B
+en datos en cuanto el BDT esté rehecho con carga corregida y validado datos/MC en las bandas laterales y en los cósmicos que
+paran.** Sin lista larga ni etapas. Si no hay pico o el ajuste no funciona, se ve pronto y se actúa. Desde ese momento, cada
+cambio a la selección o al ajuste se apunta en una línea (fecha, qué, por qué, efecto en el resultado), y si un cambio llega
+después de ver el resultado se enseña el antes y el después. El riesgo a vigilar: la medida discrimina modelos (QGSP_BERT 10.6
+frente a FTFP_BERT 11.2), no retocar hacia uno.
