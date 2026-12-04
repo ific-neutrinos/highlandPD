@@ -176,7 +176,7 @@ public:
     cand_start, cand_stop, cand_cosbeam, cand_diry_stop, cand_trmean, cand_trmean_body, cand_intpeak, cand_intpeak_rr,
     cand_ar_n5, cand_ar_n10, cand_ar_n20, cand_ar_nmichel5, cand_ar_nmichel10, cand_ar_nmichel20,
     cand_ar_michel5, cand_ar_michel10, cand_ar_michel20, cand_ar_charge5, cand_ar_charge10, cand_ar_charge20,
-    cand_as_n5, cand_as_n10, cand_as_charge5, cand_as_charge10,
+    cand_as_n5, cand_as_n10, cand_as_charge5, cand_as_charge10, cand_qcal_stop, cand_qcal_start, cand_ecal_stop, cand_ecal_start,
     cand_k_n, cand_k_istrack, cand_k_dedx, cand_k_length,
     cand_ndau_trk, cand_ndau_shw, cand_dau_nearstop, cand_dau_maxmichel,
     cand_vc_dist, cand_vc_cover, cand_vc_maxgap,

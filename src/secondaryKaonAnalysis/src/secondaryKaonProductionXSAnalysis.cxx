@@ -327,6 +327,10 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVI (output(), cand_as_n10,        "hits a < 10 cm del inicio",                                    ncand, N);
   AddVarMaxSizeVF (output(), cand_as_charge5,    "carga a < 5 cm del inicio",                                    ncand, N);
   AddVarMaxSizeVF (output(), cand_as_charge10,   "carga a < 10 cm del inicio",                                   ncand, N);
+  AddVarMaxSizeVF (output(), cand_qcal_stop,     "dQdx·pitch/Integral, mediana de los hits propios a < 5 cm de la parada (-1 sin)", ncand, N);
+  AddVarMaxSizeVF (output(), cand_qcal_start,    "dQdx·pitch/Integral, mediana de los hits propios a < 5 cm del inicio (-1 sin)",  ncand, N);
+  AddVarMaxSizeVF (output(), cand_ecal_stop,     "dEdx·pitch/Integral (MeV por ADC x tick), parada (-1 sin)",   ncand, N);
+  AddVarMaxSizeVF (output(), cand_ecal_start,    "dEdx·pitch/Integral (MeV por ADC x tick), inicio (-1 sin)",   ncand, N);
   AddVarMaxSizeVI (output(), cand_k_n,           "PFParticles con un extremo a < 10 cm del inicio",              ncand, N);
   AddVarMaxSizeVI (output(), cand_k_istrack,     "el de mayor dE/dx de esos es traza",                           ncand, N);
   AddVarMaxSizeVF (output(), cand_k_dedx,        "su dE/dx en ese extremo (MeV/cm)",                             ncand, N);
@@ -723,6 +727,10 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_as_n10,        c.asN10);
     output().FillVectorVar(cand_as_charge5,    c.asCharge5);
     output().FillVectorVar(cand_as_charge10,   c.asCharge10);
+    output().FillVectorVar(cand_qcal_stop,     c.qcalStop);
+    output().FillVectorVar(cand_qcal_start,    c.qcalStart);
+    output().FillVectorVar(cand_ecal_stop,     c.ecalStop);
+    output().FillVectorVar(cand_ecal_start,    c.ecalStart);
     output().FillVectorVar(cand_k_n,           c.kN);
     output().FillVectorVar(cand_k_istrack,     c.kIsTrack);
     output().FillVectorVar(cand_k_dedx,        c.kDEdx);

@@ -350,6 +350,26 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   michel_own 1,101, nmich10 1,105, dedx_stop 0,967, ar_charge10 0,824, intpeak 0,875 (cosbeam: media ~0, el cociente no
   dice nada). Lectura: carga en ADC (as_mean5, ar_charge10) -10/-18 % en las dos; Michel +5-10 % en cósmicos y ~igual en
   bandas; intpeak -4 % en bandas y -12 % en cósmicos (dE/dx calibrado: por entender); dedx_stop y k_n bien.
+- **Carga calibrada (4-dic, `muCandUtils::EndCalFactor`, variables nuevas `cand_qcal_{stop,start}` y `cand_ecal_*`;
+  prueba local con 15 minitrees de datos (uno por run) y 15 de MC d01 v1_00, `test/phase2/dataMC_qcal.C`, log
+  `data/dataMC_qcal_test.log`).** Las sumas de `Integral` (hits de otras partículas y no asociados, sin calorimetría) se
+  multiplican por el factor local del extremo: mediana de dQdx·pitch/Integral en los hits propios a < 5 cm. El pitch se
+  cancela (es el del propio hit): el factor es la corrección total de ese punto (ganancia, tiempo de vida, X, YZ), sin
+  dependencia con el ángulo (MC 1,049-1,059 en todo |cos|; datos 1,200-1,224); crece hacia el cátodo (datos 1,07 -> 1,22,
+  MC 1,02 -> 1,06: tiempo de vida 13-16 ms frente a 35 ms) y confirma que el dQdx está calibrado. Factor: MC 1,05, datos
+  1,19-1,24 (datos/MC 1,14-1,17 = el déficit de carga). Con el factor (MC con poca estadística): as_mean5 0,86 -> 1,00
+  (bandas) y 0,89 -> 1,01 (cósmicos); ar_charge10 0,81 -> 0,92 (cósmicos), bandas sin estadística. Versión en energía
+  (dEdx·pitch/Integral) descartada (atípicos). Pendiente: repetir con 115 minitrees de MC; reentrenar el BDT con la carga
+  calibrada en la siguiente pasada.
+- **intpeak en cósmicos (4-dic): no es escala.** trmean_body de los cósmicos 1,027 datos/MC; mediana de intpeak 3,36 / 3,46;
+  la diferencia de la media es la cola (> 15 MeV/cm: MC 5,7 %, datos 3,6 %), concentrada en MC en paradas a x = 0-120 cm.
+  **La muestra de "mu cósmicos que paran" del MC está contaminada con partículas del haz** (origen 4: pi, e, p; pileup del haz
+  fuera de tiempo, desplazado en x): 25,6 % del total, 16 % con parada en x < 0, 40 % en x > 0; en la cola de intpeak a
+  x = 0-120, 73 %. **Con la parada en x < 0: intpeak 1,022, cnn_michel 0,992, michel_own 1,038, dedx_stop 1,044;
+  ar_nmichel10 sigue 1,119** (Michel más en datos: lo que queda por entender). Consecuencias: (1) la muestra de control de
+  cósmicos debe quitar el pileup del haz (x < 0 de momento; mejor un criterio de tiempo/T0); (2) el exceso de candidatos fuera
+  de la slice en MC (14-25 %) puede ser en parte pileup del haz sobreestimado en el MC: mirarlo (afecta al fondo de B,
+  KOrigin 6).
 - **Salida del BDT datos/MC a 6 GeV (3-dic, `test/phase2/dataMC_controls.C` con MC `xs_v100to105d01f.root` y datos
   `files/minitrees/data/xs_data_6GeV_d01g.root` (las 4 partes juntadas), log `data/dataMC_controls_6GeV_d01g.log`, figuras
   `figs_dataMC/dataMC_controls_6GeV.pdf`, `ctrl_bdt.png`; a ciegas: solo cósmicos que paran y bandas laterales 150-190 y

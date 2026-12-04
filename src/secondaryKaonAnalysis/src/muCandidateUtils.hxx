@@ -87,6 +87,27 @@ namespace muCandUtils {
   // Hits con dE/dx utilizable (los demás se ignoran en todas las variables de dE/dx y chi2)
   inline bool GooddEdx(const AnaHitPD& h){ return h.dEdx > 0 && h.dEdx <= 100 && h.ResidualRange >= 0; }
 
+  // Factor de calibración local de la carga en un extremo (4-dic): mediana, en los hits de calorimetría propios a < win cm
+  // del extremo (B: RR < win; A: RRMax - RR < win), de dQdx·Pitch/Integral (energy = false: carga calibrada por unidad de
+  // área del hit en ADC x tick) o de dEdx·Pitch/Integral (energy = true: MeV por ADC x tick). Recoge la ganancia, el tiempo
+  // de vida y las correcciones X, YZ y de normalización de la calorimetría de ese punto; multiplicado por las sumas de
+  // Integral (HitsAround: hits de otras partículas y no asociados, sin calorimetría) da carga o energía calibradas.
+  // -1 sin hits utilizables.
+  inline double EndCalFactor(const AnaParticlePD* p, bool atB, bool energy, double win = 5.){
+    std::vector<double> v;
+    const double L = atB ? 0 : RRMax(p);
+    for(const AnaHitPD& h : CaloHits(p)){
+      if(!GooddEdx(h) || h.Integral <= 0 || h.Pitch <= 0)continue;
+      const double rr = atB ? h.ResidualRange : L - h.ResidualRange;
+      if(rr < 0 || rr >= win)continue;
+      const double num = (energy ? h.dEdx : h.dQdx)*h.Pitch;
+      if(num > 0)v.push_back(num/h.Integral);
+    }
+    if(v.empty())return -1;
+    std::nth_element(v.begin(), v.begin() + v.size()/2, v.end());
+    return v[v.size()/2];
+  }
+
   // dE/dx medio de los hits del plano 2 a < kBragg cm de cada extremo (por residual range: RR
   // pequeño = cerca de PositionEnd, en la convención de la calorimetría de Pandora; el extremo A, en RRMax). -1 sin hits
   inline void EndsdEdx(const AnaParticlePD* p, double& dEdxA, double& dEdxB, int& nA, int& nB){
@@ -1050,6 +1071,7 @@ namespace muCandUtils {
     Float_t startX, startY, startZ, stopX, stopY, stopZ, cosBeam, trMean, trMeanBody;
     Int_t arN[3], arNMichel[3]; Float_t arMichel[3], arCharge[3];
     Int_t asN5, asN10; Float_t asCharge5, asCharge10;
+    Float_t qcalStop, qcalStart, ecalStop, ecalStart;   // EndCalFactor en la parada y en el inicio (4-dic)
     Int_t kN, kIsTrack; Float_t kDEdx, kLength, kPRange;
     // añadidas el 26-nov (medida C): truth del candidato a K al inicio (1 si su partícula true es la madre del mu, 0 si no,
     // -1 sin candidato o sin truth), su pureza y completitud, y la longitud true de la K madre (inicio-fin; -1 si la madre no es K+)
@@ -1303,6 +1325,8 @@ namespace muCandUtils {
       const AnaHitPD* hs = EndHit(p, !c.stopAtB);
       const Around as = HitsAround(hs, p, parts, unassoc);
       c.asN5 = hs ? as.n[0] : -1; c.asN10 = hs ? as.n[1] : -1; c.asCharge5 = hs ? as.charge[0] : -1; c.asCharge10 = hs ? as.charge[1] : -1; }
+    c.qcalStop = EndCalFactor(p, c.stopAtB, false); c.qcalStart = EndCalFactor(p, !c.stopAtB, false);
+    c.ecalStop = EndCalFactor(p, c.stopAtB, true);  c.ecalStart = EndCalFactor(p, !c.stopAtB, true);
     { const KAtStart k = KAt(start, p, parts); c.kN = k.n; c.kIsTrack = k.isTrack; c.kDEdx = k.dEdx; c.kLength = k.length; c.kPRange = k.pRangeK;
       const AnaTrueParticleB* kt = k.best ? static_cast<const AnaTrueParticleB*>(k.best->TrueObject) : nullptr;
       c.kTrueK = (!k.best || !kt || !t) ? -1 : (kt->ID == t->ParentID ? 1 : 0);
