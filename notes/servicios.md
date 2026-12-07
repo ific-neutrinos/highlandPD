@@ -91,10 +91,11 @@ a `xs_qcal_test_*`): el haz entra en la reconstrucción a z ~ 30 cm y la correcc
 con inicio true 9,3 da 9,3). Por eso el corte de caras (> 10 cm) quita ahora ~27 % de candidatos de la slice en la
 preselección (MC 2375 -> 1735, datos 1709 -> 1257): **todos fondo** (pi 361, p 72, e 46, mu cósmico 31; señal 0); antes el
 corte no hacía nada en la cara frontal. Señal B en esa muestra: solo 13 (no sirve para el pico). Fallo encontrado y arreglado
-(primarios sin `PositionEnd`: 132 de 783 no se corregían); **pendiente repetir la prueba** tras el arreglo y comprobar
-`beam_quality_sce` idéntica a la de antes (copia corregida).
+(primarios sin `PositionEnd`: 132 de 783 no se corregían). **Prueba repetida el 7-dic** con `1a3c641` (salidas
+`xs_sce2_test_*`): `beam_quality_sce` idéntica evento a evento a la de `xs_qcal_test_*` (0 diferencias en datos y MC; con
+el fallo diferían 13 y 12) y `beam_quality` = `beam_quality_sce` (302 datos, 437 MC); candidatos preseleccionados iguales
+que en `xs_sce_test_*` (el arreglo solo toca primarios).
 
-**Queda (por orden):** (1) repetir la prueba local y commitear (highlandPD, rama `phase2/minitrees`); (2) test de regresión
-de la tesis solo para documentar el cambio; (3) pasada d01h con highland `fix/loadspill-loop` (todas las muestras); (4)
+**Queda (por orden):** (1) hecho (7-dic); (2) regresión de la tesis: no hace falta (usuario, 7-dic); (3) pasada d01h con highland `fix/loadspill-loop` (todas las muestras); (4)
 reajustar cortes (caras, eje, vértice, ventanas de p de rango: el pico de B se moverá ~+7 % en p de rango... comprobar con
 la señal true de toda la MC) y reentrenar el BDT con carga calibrada y geometría corregida.
