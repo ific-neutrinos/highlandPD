@@ -195,6 +195,11 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
 - **Datos de 7 GeV lanzados (4-dic): workflow 23733** (`filelist_data_7GeV_runs.txt`, 4.841 ficheros al 100 % en disco,
   969 trabajos x 5, FermiGrid, `BEAM_MOM=7`, mismo tarball `e47fe8b1...` vía `source tardir.sh`; dry run comprobado). Al
   acabar: `collect.sh 23733 data 20261204_7GeV`, `summarize.sh`, pasada del análisis.
+  **Recogido el 7-dic** en `pdsp/data/20261204_7GeV`: 9.682 ficheros movidos (minitree + stats), `summarize.sh`: 4.841/4.841 bien,
+  0 fallos, **534.714 eventos** (110,5 por fichero), 2,36 s/evento, VmHWM máx. 2,62 GB, 0,817 MB/evento (6 GeV: 0,56; el
+  módulo nuevo guarda la BI completa). Entra en la d01h (`data_7GeV.txt`).
+- **Datos de 3 GeV lanzados (7-dic): workflow 23759** (`filelist_data_3GeV_runs.txt`, 6.961 ficheros, 1.393 trabajos x 5,
+  `BEAM_MOM=3`, mismo tarball). Al acabar: `collect.sh 23759 data <fecha>_3GeV`, `summarize.sh`, pasada d01h.
 - **Prestage de 3 GeV (3-dic, run a run, tmux `pre3gev`, logs `~/prestage3GeV/prestage_<run>.log`):** 5777 (969) y 5778 (206)
   completos; 5779 496/795 (cortado por `timeout 3h`), 5780 0/441 (colgado sin salida), 5783-5797 0 (`RecursionError` a las
   17:47: bucle de redirecciones 302 en `startProject` = **token caducado**, ~3 h; probablemente lo mismo que el
