@@ -820,4 +820,7 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   hits del plano de colección de las trazas de la beam slice con topología y verdad; probada en local (2.272 trazas en 2.299
   eventos de datos, 235 en 100 de MC). Falta estadística de MC: traer minitrees de FNAL o correrla allí.
 - **FNAL:** la d01h de datos de 3 GeV falló (salidas de 0 bytes; trozos parados al ~85 % hacia las 04:07 CST y el script
-  muerto en el hadd, 04:33/04:52/05:16, tmux vivas). Sospecha: OOM, sin confirmar (`journalctl -k`/`dmesg`). Repetir.
+  muerto en el hadd, 04:33/04:52/05:16, tmux vivas). **Causa (8-dic, tarde): cuota de CephFS de `/exp/dune/app/users/miagarc`
+  llena** (`ceph.quota.max_bytes` = 110 GiB; usados 118.115.414.526 > 118.111.600.640). Los 9 trozos se pararon a la vez
+  (~04:07) en las tres gpvm y el hadd dejó 0 bytes: no era OOM. Ocupan ~21 GB los `xs_*_d01h.root` de los
+  `*_d01h_trozos/` (duplican las salidas juntadas, ya en local). Arreglo: borrar esos trozos (el usuario) y repetir.

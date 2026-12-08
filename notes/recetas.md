@@ -162,6 +162,11 @@ Avance de los trozos:
 for f in xs_<nombre>_trozos/xs_[0-9][0-9].log; do echo "$f: $(grep -a -o 'entry: [0-9]* of [0-9]* ([0-9]*%)' $f | tail -1)"; done
 ```
 
+**Cuota de `/exp` (8-dic):** `/exp/dune/app/users/miagarc` tiene cuota de CephFS de 110 GiB, que `quota` y `df` no
+muestran. Antes de una pasada grande: `getfattr --only-values -n ceph.dir.rbytes /exp/dune/app/users/miagarc` (usado) frente a
+`ceph.quota.max_bytes`. Si se llena, los trozos se paran sin error y el hadd deja 0 bytes. Al traer a local una pasada,
+borrar los `.root` de sus `*_trozos/` (duplican la salida juntada).
+
 Al acabar escribe `Hecho: xs_<nombre>.root`. Comprobar que tiene las ramas esperadas:
 
 ```bash
