@@ -15,7 +15,7 @@
 
 int measB_data(const char* xs, const char* data, const char* weights, double cut = 0.20, const char* weights2 = "",
                double cut2 = 0.21, const char* kfoldRef = "", int blind = 1, int speciesTrue = 0, int piCut = 1,
-               int freeScale = 1, int bkgMode = 2, double emCut = 0.8, double zMu = 550){
+               int freeScale = 1, int bkgMode = 2, double emCut = 0.8, double zMu = 550, double gapCut = 0){
   using namespace mbm;
   gBkgMode = bkgMode; gFreeScale = freeScale;
   if(!weights2[0]){ printf("ERROR: hace falta el BDT gemelo (weights2)\n"); return 1; }
@@ -42,7 +42,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     const bool useTrue = side == 0 || speciesTrue;
     Int_t run, sub, evt, sp, bsp, hs, q, nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
     Float_t end[4], cnn[3], reach[3] = {-999, -999, -999}, kmw[10] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-    Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N];
+    Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N], cst[N][3], csp[N][3];
     t->SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
     I("run", &run); I("subrun", &sub); I("evt", &evt); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_species", &bsp);
@@ -53,6 +53,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); if(gCal){ I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); }
+    if(gapCut > 0){ I("cand_start", cst); I("cand_stop", csp); }
     if(side == 0){ I("cand_truesignalmuon", sig); I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       t->GetEntry(e);
@@ -66,6 +67,10 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
       if(side == 0 && !kHalf.empty()){ const int h = kfold::Half(kHalf, run, sub, evt); if(h >= 0)twin = h == 0; else nNoKey++; }
       for(int j = 0; j < nc; j++){
         if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
+        // 8-dic: los dos extremos a > gapCut cm de los huecos de las APA en z (230 y 462): las trazas partidas en los huecos
+        // inclinan el espectro (más en datos que en MC; dataMC_tilt.C)
+        if(gapCut > 0){ auto gz = [](float z){ return std::min(std::fabs(z - 230.f), std::fabs(z - 462.f)); };
+          if(std::min(gz(cst[j][2]), gz(csp[j][2])) <= gapCut)continue; }
         buf[0] = asn5[j] > 0 ? (gCal ? (qst[j] > 0 ? qst[j]*asc5[j]/asn5[j] : -1) : asc5[j]/asn5[j]) : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
         buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = gCal ? (qsp[j] > 0 ? qsp[j]*arc10[j] : -1) : arc10[j]; buf[9] = ipk[j];
         hPre[side][g]->Fill(pr[j]);
@@ -79,6 +84,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     }
   }
   printf("Medida B en datos (Y_reco = N_K/N_haz, mismo procedimiento): MC %s, datos %s%s\n", xs, data, blind ? "  [A CIEGAS]" : "");
+  if(gapCut > 0)printf("corte: extremos del candidato a > %.0f cm de los huecos en z (230, 462)\n", gapCut);
   printf("BDT %s > %.2f / gemelo %s > %.2f; fondo: %s; escala del momento %s; %s\n", weights, cut, weights2, cut2, kBkgName[gBkgMode],
          gFreeScale ? "libre" : "fija", piCut ? "haz e/mu/pi en la clase pi reconstruida" : "grupo e/mu/pi entero");
   if(!kHalf.empty())printf("MC: eventos sin clave en %s (paridad): %ld\n", kfoldRef, nNoKey);
