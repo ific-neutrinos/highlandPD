@@ -65,6 +65,7 @@ namespace mbm {
   // Fondo del ajuste (28-nov): 0 exp(pol2) libre (nominal); con la forma del MC del resto (ni mu de K ni pi de Kpi2),
   // normalizada a 1 (gTB): 1 N x plantilla, 2 N x plantilla x (1 + a u); con la plantilla alisada (exp(pol3) ajustado al
   // resto del MC, gTBs): 3 N, 4 N (1 + a u). u = (p - 150)/100.
+  int gCal = 0;   // BDT con carga calibrada (8-dic)
   int gBkgMode = 0; const TH1D* gTB = nullptr; TH1D* gTBs = nullptr; double gLastChi2 = 0; int gLastNdf = 0;
   // escala del momento de rango libre (2-dic): las formas del mu de K y del pi de K->pi pi0 se evalúan en p/s (interpolación
   // lineal de la plantilla, jacobiano 1/s); s la fijan los datos con el pico de 236 MeV/c (autocalibración)
@@ -188,7 +189,7 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   Int_t run, sub, evt, sp, hs, q, tpdg, nd, nc, pop[N], lev[N], sig[N], ko[N], asn5[N], kn[N], nm10[N], tp[N], tpp[N], tpr[N];
   Float_t end[4], edir[3], cnn[3], dpos[ND][4], dend[ND][4], ddir[ND][3], tend[4], reach[3] = {-999, -999, -999};
   Float_t kmw[10] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}; bool hasKmw = false;
-  Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
+  Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N];
   bool hasReach = t->GetBranch("beam_reach") && (!tpd || tpd->GetBranch("beam_reach"));
   auto bind = [&](TTree* t){
   t->SetBranchStatus("*", 0);
@@ -201,10 +202,13 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_truesignalmuon", sig); I("cand_truekorigin", ko); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
   I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
   I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
-  I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr);
+  I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); if(gCal){ I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); } I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr);
   };
   TMVA::Reader rd("!Color:Silent"); float buf[10];
-  const char* vs[10] = {"as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10", "intpeak"};
+  // BDT con carga calibrada (8-dic, opt_bdt_h_cal): se reconoce por "_cal" en el fichero de pesos; as_mean5 y ar_charge10
+  // se multiplican por cand_qcal_start / cand_qcal_stop (fórmulas de opt_flat.C; -1 sin factor)
+  gCal = std::string(weights).find("_cal") != std::string::npos;
+  const char* vs[10] = {gCal ? "as_mean5_cal" : "as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", gCal ? "ar_charge10_cal" : "ar_charge10", "intpeak"};
   for(int i = 0; i < 10; i++)rd.AddVariable(vs[i], &buf[i]);
   rd.BookMVA("BDT", weights);
   const bool kfold = weights2[0];
@@ -280,8 +284,8 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
     for(int j = 0; j < nc; j++){
       if(role == 1 && kPDShift != 1)pr[j] *= kPDShift;   // prueba de la escala libre (MEASB_PDSHIFT)
       if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
-      buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
-      buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
+      buf[0] = asn5[j] > 0 ? (gCal ? (qst[j] > 0 ? qst[j]*asc5[j]/asn5[j] : -1) : asc5[j]/asn5[j]) : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
+      buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = gCal ? (qsp[j] > 0 ? qsp[j]*arc10[j] : -1) : arc10[j]; buf[9] = ipk[j];
       if(useTwin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
       if(sig[j] == 1){ const int cl = (ko[j] >= 0 && ko[j] <= 3) ? (tend[2] > 0 ? 0 : 1) : ko[j] == 6 ? 2 : 3;
         nSel[role][sp][cl]++; if(pr[j] >= 205 && pr[j] <= 240)nSelW[role][sp][cl]++; }
