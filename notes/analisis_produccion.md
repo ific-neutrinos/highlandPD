@@ -831,6 +831,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   Con `gapCut` 10 cm (`measB_data_6GeV_d01h_hcal_gap10_blind.log`): inclinación 1,13 -> 1,04, chi2 88/45, señal MC
   598 -> 541, error esperado 8,5 -> 8,2 %. Quedan: BDT en 150-170 (+14 %), chi2, error de la escala 0,0001 (¿límite?),
   cátodo (extremo a < 2 cm: datos/MC 1,7-1,8 en las dos bandas).
+  **dE/dx con protones secundarios (plan del 8-dic noche, prioridad del 9-dic):** repetir el método de la charla del
+  15-nov-2023 (`talks/DUNE/protoDUNE_analysis/2023_11_15_..._migue.pdf`): muestra de protones que paran
+  (`stopping_protons.C`: pureza 79 %), dE/dx frente a rr_stop por rodajas, ajuste Landau⊗Gauss, MPV datos/MC frente a la
+  MPV del MC, por intervalos de ángulo (theta_XZ, theta_YZ, ángulo con E) y de x. En 2023: la diferencia depende de theta_XZ
+  (+8 % a 0-15 grados, -14 % a 60-90 a dE/dx alto); los métodos de calibración (fuerza bruta 1,2-1,6 %, MicroBooNE 3,2-3,6 %,
+  tesis 1,7-2,1 %) ensanchan pero no mueven la MPV; los parámetros de recombinación (>15 %) son demasiado. Salida: mapa
+  r(dE/dx, ángulo) para corregir el MC y sistemático = su incertidumbre (estadística, pureza, cierre con mu y K).
+  Dirección del hit: `AnaHitPD::Direction` vale -999 en los minitrees; usar `TrjPoints` o hits vecinos.
   **Para el 9-dic (pendiente):** (1) por qué los datos tienen, ya sin cortes, más candidatos cortos con un extremo cerca de
   los huecos (150-190 cerca 1,11 frente a 0,89 lejos; el MC parte más, así que debería ser al revés): mirar candidatos a
   mano (dirección, si cruzan el hueco, qué hay al otro lado), datos frente a MC; el chi2 de mu y la beam slice lo agrandan

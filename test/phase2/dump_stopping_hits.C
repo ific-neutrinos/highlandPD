@@ -31,7 +31,7 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
   Int_t actPartsStop, run, subrun, evt, isMC, nhits, ndauTrk, ndauShw, dauNear, nDauPandora, stopAtB, nMichOwn, arN[3], arNMich[3], tpdg, tproc, tpdgParent;
   Float_t dEndStop, length, prangeMu, prangeP, facesStart, facesStop, vtxStart, vtxStop, sliceStart, zStart, zStop, cnnTrk, cnnEM, cnnMich,
           chi2p, chi2mu, dedxStop, michelOwn, dauMaxMich, arMich[3], arQ[3], qcalStop, ecalStop, trMean, intPeak, tmomEnd, tpur, tend[3];
-  std::vector<float> dedx, dqdx, rr, rrStop, integral, pitch;
+  std::vector<float> dedx, dqdx, rr, rrStop, integral, pitch, hx, hy, hz;
   t->Branch("run", &run); t->Branch("subrun", &subrun); t->Branch("evt", &evt); t->Branch("isMC", &isMC);
   t->Branch("length", &length); t->Branch("prange_mu", &prangeMu); t->Branch("prange_p", &prangeP); t->Branch("nhits", &nhits);
   t->Branch("faces_start", &facesStart); t->Branch("faces_stop", &facesStop); t->Branch("zstart", &zStart); t->Branch("zstop", &zStop);
@@ -45,6 +45,9 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
   t->Branch("truepdg", &tpdg); t->Branch("trueparentpdg", &tpdgParent); t->Branch("trueprocend", &tproc); t->Branch("truemomend", &tmomEnd);
   t->Branch("truepur", &tpur); t->Branch("trueend", tend, "trueend[3]/F");
   t->Branch("dedx", &dedx); t->Branch("dqdx", &dqdx); t->Branch("rr", &rr); t->Branch("rr_stop", &rrStop); t->Branch("integral", &integral); t->Branch("pitch", &pitch);
+  // 8-dic: posición del hit (Position), para estudiar el dE/dx datos/MC frente a los ángulos (theta_XZ, theta_YZ, ángulo
+  // con el campo de deriva; dirección local con los hits vecinos: Direction no se guarda en los minitrees) y la x de deriva
+  t->Branch("hx", &hx); t->Branch("hy", &hy); t->Branch("hz", &hz);
   Long64_t nEv = 0;
   for(auto& fn : files){
     if(maxEv >= 0 && nEv >= maxEv)break;
@@ -107,11 +110,13 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
         tproc = tp ? (int)tp->ProcessEnd : -1; tmomEnd = tp ? tp->MomentumEnd : -1;
         for(int k = 0; k < 3; k++)tend[k] = c.tEnd[k];
         dedx.clear(); dqdx.clear(); rr.clear(); rrStop.clear(); integral.clear(); pitch.clear();
+        hx.clear(); hy.clear(); hz.clear();
         // rr: el de la calorimetría (desde el final de Pandora, B); rr_stop: desde la parada elegida (mayor dE/dx), RRMax - rr si es A
         const double rrMax = muCandUtils::RRMax(p);
         for(auto& h : muCandUtils::CaloHits(p)){
           dedx.push_back(h.dEdx); dqdx.push_back(h.dQdx); rr.push_back(h.ResidualRange);
           rrStop.push_back((b || h.ResidualRange < 0) ? h.ResidualRange : rrMax - h.ResidualRange); integral.push_back(h.Integral); pitch.push_back(h.Pitch);
+          hx.push_back(h.Position.X()); hy.push_back(h.Position.Y()); hz.push_back(h.Position.Z());
         }
         t->Fill();
       }
