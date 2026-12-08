@@ -831,6 +831,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   Con `gapCut` 10 cm (`measB_data_6GeV_d01h_hcal_gap10_blind.log`): inclinación 1,13 -> 1,04, chi2 88/45, señal MC
   598 -> 541, error esperado 8,5 -> 8,2 %. Quedan: BDT en 150-170 (+14 %), chi2, error de la escala 0,0001 (¿límite?),
   cátodo (extremo a < 2 cm: datos/MC 1,7-1,8 en las dos bandas).
+  **Para el 9-dic (pendiente):** (1) por qué los datos tienen, ya sin cortes, más candidatos cortos con un extremo cerca de
+  los huecos (150-190 cerca 1,11 frente a 0,89 lejos; el MC parte más, así que debería ser al revés): mirar candidatos a
+  mano (dirección, si cruzan el hueco, qué hay al otro lado), datos frente a MC; el chi2 de mu y la beam slice lo agrandan
+  (1,11 -> 1,23; `data/presel_gap_6GeV_d01h.log`). (2) Candidatos por partícula del haz: MC +10 % (27,4 frente a 24,6),
+  sobre todo fuera de la beam slice. (3) Cara frontal (`data/zbase_6GeV_d01h.log`): no hay inclinación en los primeros cm;
+  el SCE lleva los extremos a z < 0 en MC (datos/MC 0,34) y a 0-5 cm en datos (1,7-1,9); sumados ~0,94; el corte de caras
+  los quita. (4) BDT en 150-170 (+14 %), chi2 del ajuste, error de la escala 0,0001, cátodo. Macros de hoy en el scratch
+  (`presel_gap.C`, `zbase.C`): pasarlas a `test/phase2` si se usan.
 - **8-dic, noche: decisión del usuario: correr CON la corrección de recombinación de datos** (parámetros `xsAnalysis` y
   `pairXSAnalysis.ApplyRecombinationCorrection = 1`). El fichero de referencia de la tesis es
   `secondary_kaon_analysis/files/microtrees/data/results/data_dedx_fv_0.995.root` (0,995 = C_cal viejo / C_cal nuevo al
