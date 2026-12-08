@@ -19,6 +19,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (8-dic-2026; detalle en las notas)
 
+- **8-dic, SCE (solo 6 GeV, decisión del usuario; detalle en `analisis_produccion.md`, "8-dic"):** paso 0 (d01g frente a d01h) y paso 1 (datos/MC corte a corte con d01h) hechos: datos y MC se mueven igual; el pico de caras ya casa (haz en 0-5 cm) y el corte de 35 cm sobra: bajarlo. **Siguiente: paso 2, reajustar caras, vértice, eje y ventana de p de rango** (prange +10 MeV/c de media); luego el BDT. highland local en `develop` (las macros de dibujo necesitan `04dab49`); `fix/loadspill-loop` sigue en FNAL.
 - **8-dic (handoff):**
   - **d01h acabada, en local y juntada** (`files/minitrees/mc`: `xs_v100to105d01h`, `xs_v106to109d01h`, `xs_3GeV_v100to102_d01h`, `xs_7GeV_d01h`; `files/minitrees/data`: `xs_data_6GeV_d01h`, `xs_data_7GeV_d01h`; tamaños = FNAL, recuentos en `grid_produccion.md`). Logs sin fallos (los `Error in ... header` son ruido).
   - **Datos de 3 GeV:** 23759 recogido (`pdsp/data/20261207_3GeV`, 6.961/6.961, 928.947 eventos). **d01h lanzada a las 02:12 CST** en gpvm01/02/03 (`data_3GeV_p0{0,1,2}.txt`, 3 trozos cada una; a las 03:36 entre el 42 y el 77 %, sin fallos; fin ~05:00-05:30 CST). Al acabar: comprobar logs, traer `xs_data_3GeV_p0{0,1,2}_d01h.root` y juntar en `data/xs_data_3GeV_d01h.root`.
