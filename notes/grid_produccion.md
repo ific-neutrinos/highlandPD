@@ -402,3 +402,21 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   `dataMC_selection.C` (hoy con calidad, 5 < p_BI < 7 y e/mu/pi) y `dataMC_bdtscore.C` (hoy además con slice) con el corte
   de eventos vacío como opción por defecto; mantener las versiones con haz para A/B/C. A ciegas igual (sin la ventana; cola del
   BDT oculta en 150-400).
+- **8-dic: pasada d01h acabada y en local.** 18 salidas en FNAL, todas con `hadd` bien; logs sin segfault, sin `TNetXNG`/pool
+  ni `WARNING: cannot load` (se leyeron todos los minitrees). Cada log de trozo lleva ~3 `Error in` por minitree (ROOT busca el
+  árbol `header` (POT), que los minitrees no tienen, y prueba a abrir la lista como ROOT): ruido, no afecta; en la d01g no
+  salían porque el log solo guardaba stdout. Copiadas a `files/minitrees/{mc,data}` (tamaños idénticos a FNAL) y juntadas:
+  `mc/xs_v100to105d01h.root` (ana 366.460 = todos), `mc/xs_v106to109d01h.root` (339.000), `data/xs_data_6GeV_d01h.root`
+  (660.705; d01g 653.509), `mc/xs_3GeV_v100to102_d01h.root` (307.950), `mc/xs_7GeV_d01h.root` (272.840),
+  `data/xs_data_7GeV_d01h.root` (392.228).
+- **8-dic: datos de 3 GeV (23759) recogidos** en `pdsp/data/20261207_3GeV` (13.922 ficheros; `summarize.sh` 6.961/6.961 bien,
+  **928.947 eventos**, 133,5 por fichero, 2,0 s/evento, VmHWM máx. 2,48 GB, 0,475 MB/evento). Lista `data_3GeV.txt` partida en
+  `data_3GeV_p0{0,1,2}.txt`; **pasada d01h lanzada a las 02:12 CST** en gpvm01/02/03 (3 trozos cada una; las 9 cadenas suman
+  928.947 entradas). Salidas `xs_data_3GeV_p0{0,1,2}_d01h.root`; juntar en `data/xs_data_3GeV_d01h.root`.
+- **8-dic: copia a persistent (3 GeV MC, datos 6/7 GeV, `runset_v0`) parada:** `htgettoken` dentro del Apptainer SL7 da
+  `SSLError: certificate verify failed`. El certificado de `htvaultprod.fnal.gov` se renovó el 4-dic con la cadena DigiCert
+  G5, cuya raíz no está en las CA de la grid (`/cvmfs/oasis.../certificates`, `/etc/grid-security/certificates`: `openssl
+  s_client` da error 19) pero sí en el bundle del sistema del AL9 (verifica bien). Pendiente: probar el bundle del SL7
+  (`-CAfile /etc/pki/tls/certs/ca-bundle.crt`) y, si sirve, pasar `--cafile` a htgettoken en `to_persistent.sh`; si no, token
+  desde fuera del contenedor. README del proyecto: `highlandAnalysis/justin/persistent_README_d01.txt` (`2ff0ac0`; falta el
+  hash del tarball del 1-dic y el nombre del dataset de datos de 3 GeV).
