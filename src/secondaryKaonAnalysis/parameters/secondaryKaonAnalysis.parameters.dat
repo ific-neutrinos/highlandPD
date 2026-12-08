@@ -56,7 +56,7 @@ LArSoft con el mismo mapa; revisión en notes/servicios.md). dE/dx y recombinaci
 viene calibrada (pandoracali).
  < secondaryKaonAnalysis.xsAnalysis.ApplySCECorrection                    = 1 >
  < secondaryKaonAnalysis.xsAnalysis.ApplydEdxCorrection                   = 0 >
- < secondaryKaonAnalysis.xsAnalysis.ApplyRecombinationCorrection          = 0 >
+ < secondaryKaonAnalysis.xsAnalysis.ApplyRecombinationCorrection          = 1 >   // 1 desde el 8-dic (decisión del usuario); d01h de datos sin ella
 
 --- Systematics ------------
  < secondaryKaonAnalysis.xsAnalysis.ApplydQdxSystematic                   = 0 >
@@ -161,7 +161,7 @@ c4d6cd1 el 25-nov-2026 para compararla con secondaryKaonProductionXS sobre los m
 --- Corrections ------------
  < secondaryKaonAnalysis.pairXSAnalysis.ApplySCECorrection                    = 1 >   // como secondaryKaonProductionXS (4-dic: 1; 25-nov a 4-dic, 0)
  < secondaryKaonAnalysis.pairXSAnalysis.ApplydEdxCorrection                   = 0 >
- < secondaryKaonAnalysis.pairXSAnalysis.ApplyRecombinationCorrection          = 0 >   // 0 como secondaryKaonProductionXS (hasta el 25-nov, 1)
+ < secondaryKaonAnalysis.pairXSAnalysis.ApplyRecombinationCorrection          = 1 >   // 1 como secondaryKaonProductionXS (8-dic)
 
 --- Systematics ------------
  < secondaryKaonAnalysis.pairXSAnalysis.ApplydQdxSystematic                   = 0 >

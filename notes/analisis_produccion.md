@@ -819,6 +819,11 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   (selección sin dE/dx) = sistemático.** Macro `test/phase2/dump_stopping_hits.C` (+ `run_dump_stopping_hits.C`): vuelca
   hits del plano de colección de las trazas de la beam slice con topología y verdad; probada en local (2.272 trazas en 2.299
   eventos de datos, 235 en 100 de MC). Falta estadística de MC: traer minitrees de FNAL o correrla allí.
+- **8-dic, noche: decisión del usuario: correr CON la corrección de recombinación de datos** (parámetros `xsAnalysis` y
+  `pairXSAnalysis.ApplyRecombinationCorrection = 1`). El fichero de referencia de la tesis es
+  `secondary_kaon_analysis/files/microtrees/data/results/data_dedx_fv_0.995.root` (0,995 = C_cal viejo / C_cal nuevo al
+  cambiar α y β'; en `RecombinationDataCorrection.cxx`). El microtree `6-7GeV_prod4a_reco2_microtree_2023-04-04.root` con el
+  que se comparó en (c) no lleva la corrección. Datos d01h (3, 6 y 7 GeV) por repetir; MC sin cambios (la corrección es solo de datos).
 - **FNAL:** la d01h de datos de 3 GeV falló (salidas de 0 bytes; trozos parados al ~85 % hacia las 04:07 CST y el script
   muerto en el hadd, 04:33/04:52/05:16, tmux vivas). **Causa (8-dic, tarde): cuota de CephFS de `/exp/dune/app/users/miagarc`
   llena** (`ceph.quota.max_bytes` = 110 GiB; usados 118.115.414.526 > 118.111.600.640). Los 9 trozos se pararon a la vez
