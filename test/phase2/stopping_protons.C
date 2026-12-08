@@ -6,6 +6,8 @@
 //   6 etiqueta: media truncada (10-60 %, como TruncMean) del dE/dx de los hits con rango residual desde la parada en
 //     [10, 30) cm > tmCut (3,0 MeV/cm por defecto; protón ~4, mu/pi ~2,3), con >= 5 hits en la ventana. No toca la sonda
 //     (los últimos 10 cm). Sustituye al corte de inicio a < 10 cm del vértice (no daba pureza y quitaba el 90 %).
+//   7 parada aislada: ningún inicio ni final de otra partícula a < kIso (10) cm (dend_stop; propuesta del usuario: que el
+//     "sin hijas" no sea un fallo de reconstrucción)
 // En MC, composición true de cada paso: protón que para (proceso final distinto de protonInelastic: acaba ionizando, con
 // momento final de 5-50 MeV/c, no 0), protón que interacciona (protonInelastic), mu/pi, otros.
 // Después compara datos y MC en la muestra final (normalizado al número de trazas): mediana de dE/dx por intervalo de
@@ -26,9 +28,11 @@
 #include <vector>
 
 namespace stp {
-  const int kNCut = 7;
+  const int kNCut = 8;
   const char* kCutName[kNCut] = {"candidatos de la beam slice", ">= 5 hits de calorimetria", "extremos a > 10 cm de las caras",
-                                 "parada a > 10 cm de los huecos", "sin hijas", "sin Michel", "media truncada rr 10-30 > corte"};
+                                 "parada a > 10 cm de los huecos", "sin hijas", "sin Michel", "media truncada rr 10-30 > corte",
+                                 "parada a > 10 cm de extremos ajenos"};
+  const double kIso = 10.;   // cm
   const int kProtonInelastic = 8;   // AnaTrueParticleB::protonInelastic
   const int kNRR = 30;           // intervalos de 1 cm de rr_stop, de 0 a 30 cm
   enum { kPStop = 0, kPInt, kMuPi, kOther, kNoTrue, kNCat };
@@ -70,10 +74,10 @@ namespace stp {
     TFile f(file); TTree* t = (TTree*)f.Get("trk");
     if(!t){ printf("sin árbol trk en %s\n", file); return; }
     Int_t ndau, ndauTrk, ndauShw, nMichOwn, arNMich[3], tpdg, tproc;
-    Float_t length, facesStart, facesStop, zStop, vtxStart, dedxStop, arQ[3], qcalStop;
+    Float_t dEndStop, length, facesStart, facesStop, zStop, vtxStart, dedxStop, arQ[3], qcalStop;
     std::vector<float> *dedx = nullptr, *rrStop = nullptr;
     t->SetBranchAddress("length", &length); t->SetBranchAddress("faces_start", &facesStart); t->SetBranchAddress("faces_stop", &facesStop);
-    t->SetBranchAddress("zstop", &zStop); t->SetBranchAddress("vtx_start", &vtxStart);
+    t->SetBranchAddress("zstop", &zStop); t->SetBranchAddress("dend_stop", &dEndStop); t->SetBranchAddress("vtx_start", &vtxStart);
     t->SetBranchAddress("ndau", &ndau); t->SetBranchAddress("ndau_trk", &ndauTrk); t->SetBranchAddress("ndau_shw", &ndauShw);
     t->SetBranchAddress("nmichel_own", &nMichOwn); t->SetBranchAddress("ar_nmichel", arNMich);
     t->SetBranchAddress("dedx_stop", &dedxStop); t->SetBranchAddress("ar_charge", arQ); t->SetBranchAddress("qcal_stop", &qcalStop);
@@ -85,7 +89,7 @@ namespace stp {
       const double gap = std::min(std::fabs(zStop - 230.), std::fabs(zStop - 462.));
       const bool pass[kNCut] = {true, nGood >= 5, facesStart > 10 && facesStop > 10, gap > 10,
                                 ndau == 0 && ndauTrk == 0 && ndauShw == 0, arNMich[1] == 0 && nMichOwn == 0,
-                                TagTruncMean(*dedx, *rrStop) > tmCut};
+                                TagTruncMean(*dedx, *rrStop) > tmCut, dEndStop < 0 || dEndStop > kIso};
       const int c = Category(tpdg, tproc);
       int last = -1;
       for(int k = 0; k < kNCut; k++){ if(!pass[k])break; s.n[k]++; s.cat[k][c]++; last = k; }

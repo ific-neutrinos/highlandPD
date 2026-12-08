@@ -28,14 +28,14 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
   std::vector<std::string> files; { std::ifstream in(list); std::string l; while(std::getline(in, l))if(!l.empty() && l[0] != '#')files.push_back(l); }
   TFile fo(out, "RECREATE");
   TTree* t = new TTree("trk", "candidatos de la beam slice con sus hits del plano de colección");
-  Int_t run, subrun, evt, isMC, nhits, ndauTrk, ndauShw, dauNear, nDauPandora, stopAtB, nMichOwn, arN[3], arNMich[3], tpdg, tproc, tpdgParent;
-  Float_t length, prangeMu, prangeP, facesStart, facesStop, vtxStart, vtxStop, sliceStart, zStart, zStop, cnnTrk, cnnEM, cnnMich,
+  Int_t actPartsStop, run, subrun, evt, isMC, nhits, ndauTrk, ndauShw, dauNear, nDauPandora, stopAtB, nMichOwn, arN[3], arNMich[3], tpdg, tproc, tpdgParent;
+  Float_t dEndStop, length, prangeMu, prangeP, facesStart, facesStop, vtxStart, vtxStop, sliceStart, zStart, zStop, cnnTrk, cnnEM, cnnMich,
           chi2p, chi2mu, dedxStop, michelOwn, dauMaxMich, arMich[3], arQ[3], qcalStop, ecalStop, trMean, intPeak, tmomEnd, tpur, tend[3];
   std::vector<float> dedx, dqdx, rr, rrStop, integral, pitch;
   t->Branch("run", &run); t->Branch("subrun", &subrun); t->Branch("evt", &evt); t->Branch("isMC", &isMC);
   t->Branch("length", &length); t->Branch("prange_mu", &prangeMu); t->Branch("prange_p", &prangeP); t->Branch("nhits", &nhits);
   t->Branch("faces_start", &facesStart); t->Branch("faces_stop", &facesStop); t->Branch("zstart", &zStart); t->Branch("zstop", &zStop);
-  t->Branch("vtx_start", &vtxStart); t->Branch("vtx_stop", &vtxStop); t->Branch("slice_start", &sliceStart); t->Branch("stopatb", &stopAtB);
+  t->Branch("dend_stop", &dEndStop); t->Branch("act_parts_stop", &actPartsStop); t->Branch("vtx_start", &vtxStart); t->Branch("vtx_stop", &vtxStop); t->Branch("slice_start", &sliceStart); t->Branch("stopatb", &stopAtB);
   t->Branch("ndau", &nDauPandora); t->Branch("ndau_trk", &ndauTrk); t->Branch("ndau_shw", &ndauShw); t->Branch("dau_nearstop", &dauNear);
   t->Branch("dau_maxmichel", &dauMaxMich); t->Branch("michel_own", &michelOwn); t->Branch("nmichel_own", &nMichOwn);
   t->Branch("ar_n", arN, "ar_n[3]/I"); t->Branch("ar_nmichel", arNMich, "ar_nmichel[3]/I"); t->Branch("ar_michel", arMich, "ar_michel[3]/F");
@@ -84,6 +84,18 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
         facesStart = b ? c.facesA : c.facesB; facesStop = b ? c.facesB : c.facesA;
         vtxStart = b ? c.vtxA : c.vtxB; vtxStop = b ? c.vtxB : c.vtxA; sliceStart = b ? c.sliceA : c.sliceB;
         zStart = c.startZ; zStop = c.stopZ; stopAtB = b;
+        // 8-dic: aislamiento de la parada: distancia mínima al inicio o al final de otra partícula del evento (vista normal,
+        // posiciones con SCE; -1 si no hay ninguna) y cuántas tienen un extremo a < kNear (10) cm (ActivityAt, como en xs)
+        { const TVector3 stop(c.stopX, c.stopY, c.stopZ); dEndStop = -1;
+          for(const AnaParticlePD* q : normal){
+            if(q == p)continue;
+            for(const Float_t* e : {q->PositionStart, q->PositionEnd}){
+              if(!muCandUtils::Valid(e))continue;
+              const double d = (muCandUtils::V(e) - stop).Mag();
+              if(dEndStop < 0 || d < dEndStop)dEndStop = d;
+            }
+          }
+          actPartsStop = b ? c.actPartsB : c.actPartsA; }
         nDauPandora = c.nDaughters; ndauTrk = c.nDauTrk; ndauShw = c.nDauShw; dauNear = c.dauNearStop; dauMaxMich = c.dauMaxMichel;
         michelOwn = c.michelOwnStop; nMichOwn = c.nMichelOwnStop;
         for(int r = 0; r < 3; r++){ arN[r] = c.arN[r]; arNMich[r] = c.arNMichel[r]; arMich[r] = c.arMichel[r]; arQ[r] = c.arCharge[r]; }
