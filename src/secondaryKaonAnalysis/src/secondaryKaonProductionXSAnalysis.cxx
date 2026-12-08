@@ -317,6 +317,7 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVF (output(), cand_cnn_michel,    "CNN Michel media de la partícula",                             ncand, N);
   AddVarMaxSizeVI (output(), cand_clearcosmic,   "IsClearCosmic de Pandora",                                     ncand, N);
   AddVarMaxSizeVI (output(), cand_cosmiccrit,    "CosmicCriteria del módulo",                                    ncand, N);
+  AddVarMaxSizeVF (output(), cand_t0,            "T0 de Pandora (ns, -999 sin T0)",                              ncand, N);
   AddVarMaxSize3MF(output(), cand_start,         "posición del inicio (cm, con SCE)",                            ncand, N);
   AddVarMaxSize3MF(output(), cand_stop,          "posición de la parada (cm, con SCE)",                          ncand, N);
   AddVarMaxSizeVF (output(), cand_cosbeam,       "coseno inicio -> parada con el eje del haz",                   ncand, N);
@@ -388,6 +389,7 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
   AddVarMaxSizeVF (output(), cand_truepur,          "truth: pureza",                                                ncand, N);
   AddVarMaxSizeVF (output(), cand_trueeff,          "truth: completitud",                                           ncand, N);
   AddVarMaxSizeVF (output(), cand_truelength,       "truth: distancia inicio-fin (cm)",                             ncand, N);
+  AddVarMaxSize3MF(output(), cand_trueend,          "truth: posición final (cm, sin SCE)",                          ncand, N);
   AddVarMaxSizeVF (output(), cand_truemom,          "truth: momento inicial (MeV/c)",                               ncand, N);
   AddVarMaxSizeVF (output(), cand_truevtxerr,       "truth: distancia del vértice reco al final true del haz (cm)", ncand, N);
   AddVarMaxSizeVI (output(), cand_truelk_s_isk,     "truth: el enlace vértice -> inicio es la K madre",             ncand, N);
@@ -730,6 +732,7 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_cnn_michel,    c.cnnMichel);
     output().FillVectorVar(cand_clearcosmic,   c.clearCosmic);
     output().FillVectorVar(cand_cosmiccrit,    c.cosmicCriteria);
+    output().FillVectorVar(cand_t0,            c.t0);
     const Float_t start[3] = {c.startX, c.startY, c.startZ}, stop[3] = {c.stopX, c.stopY, c.stopZ};
     output().FillMatrixVarFromArray(cand_start, start, 3);
     output().FillMatrixVarFromArray(cand_stop,  stop,  3);
@@ -801,6 +804,7 @@ void secondaryKaonProductionXSAnalysis::FillMicroTrees(bool addBase){
     output().FillVectorVar(cand_truepur,          c.tPur);
     output().FillVectorVar(cand_trueeff,          c.tEff);
     output().FillVectorVar(cand_truelength,       c.tLength);
+    output().FillMatrixVarFromArray(cand_trueend, c.tEnd, 3);
     output().FillVectorVar(cand_truemom,          c.tMom);
     output().FillVectorVar(cand_truevtxerr,       c.tVtxErr);
     output().FillVectorVar(cand_truelk_s_isk,     c.tLkSIsK);

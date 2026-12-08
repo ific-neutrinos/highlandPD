@@ -1057,6 +1057,7 @@ namespace muCandUtils {
     Float_t dEdxA, dEdxB; Int_t nHitsA, nHitsB, nHits2;
     Int_t actPartsA, actPartsB, actHitsA, actHitsB; Float_t actMichelA, actMichelB;
     Int_t clearCosmic, hasT0, cosmicCriteria; Float_t beamCosmicScore;
+    Float_t t0 = -999;   // 8-dic: T0 de Pandora (ns; -999 sin T0), para la muestra de control de cósmicos
     Float_t chi2muF, chi2muR, chi2pF, chi2pR, michelOwnA, michelOwnB, intPeak, intPeakRR, dirYStop; Int_t stopAtB;
     // añadidas el 24-nov: chi2 de mu recortando la parada (Chi2BestTrim) con la parada elegida (trim, trimCm) y el
     // mejor de las dos orientaciones (trimBoth); -1 sin chi2
@@ -1066,6 +1067,7 @@ namespace muCandUtils {
     // truth
     Int_t tPDG, tParentPDG, tProcStart, tOrigin, tFromBeam, tSignal, tGen, tFromBeamK; Float_t tKMomEnd, tPur, tEff, tLength;
     Int_t tSignalMuon = 0;   // signal muon (IsSignalMuon)
+    Float_t tEnd[3] = {-999, -999, -999};   // 8-dic: posición final true (cm, sin SCE)
     // añadidas el 20-nov
     Int_t isShower;
     Float_t startX, startY, startZ, stopX, stopY, stopZ, cosBeam, trMean, trMeanBody;
@@ -1301,7 +1303,7 @@ namespace muCandUtils {
       c.chi2muTrimBoth = (other >= 0 && (c.chi2muTrim < 0 || other < c.chi2muTrim)) ? other : c.chi2muTrim; }
     c.michelOwnStop = c.stopAtB ? c.michelOwnB : c.michelOwnA;
     c.nMichelOwnStop = OwnMichelHits(p, c.stopAtB);
-    c.clearCosmic = p->IsClearCosmic; c.hasT0 = p->T0 > -900; c.cosmicCriteria = p->CosmicCriteria; c.beamCosmicScore = p->BeamCosmicScore;
+    c.clearCosmic = p->IsClearCosmic; c.hasT0 = p->T0 > -900; c.t0 = p->T0; c.cosmicCriteria = p->CosmicCriteria; c.beamCosmicScore = p->BeamCosmicScore;
     const AnaTrueParticlePD* t = static_cast<const AnaTrueParticlePD*>(p->TrueObject);
     c.tPDG = t ? t->PDG : 0;
     { auto ip = t ? byID.find(t->ParentID) : byID.end(); c.tParentPDG = ip != byID.end() ? ip->second->PDG : 0; }   // ParentPDG no lo rellena el módulo
@@ -1314,6 +1316,7 @@ namespace muCandUtils {
     if(t){ auto ik = ctx.byID.find(t->ParentID); if(ik != ctx.byID.end() && ik->second->PDG == 321)c.tKMomEnd = 1000.*ik->second->MomentumEnd; }
     c.tSignalMuon = IsSignalMuon(t, ctx.byID);
     c.tPur = p->TruePur; c.tEff = p->TrueEff; c.tLength = t ? (V(t->PositionEnd) - V(t->Position)).Mag() : -1;   // distancia inicio-fin
+    if(t)for(int k = 0; k < 3; k++)c.tEnd[k] = t->PositionEnd[k];
     // añadidas el 20-nov
     const TVector3 stop = c.stopAtB ? b : a, start = c.stopAtB ? a : b;
     c.startX = start.X(); c.startY = start.Y(); c.startZ = start.Z(); c.stopX = stop.X(); c.stopY = stop.Y(); c.stopZ = stop.Z();
