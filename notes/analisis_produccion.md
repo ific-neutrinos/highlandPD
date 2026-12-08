@@ -749,3 +749,26 @@ Cherenkov ni TOF, conocido). Falta: el bucle infinito de highland; revisar otras
   (MC 3,4 % en pi+; con el corte de dirección normalizada 0,85 %), con un ajuste de plantillas de la dirección normalizada
   (haz que entra / haz que acaba antes). Es un sistemático de p y c de B (en MC/pseudo-datos coincidía por construcción).
   Aparcado por el usuario: primero la exploración datos/MC entera. Detalle en `grid_produccion.md`.
+
+## 8-dic: qué ha hecho el SCE (d01g sin SCE geométrico frente a d01h con SCE), solo 6 GeV
+
+Decisión del usuario (8-dic): trabajar solo con 6 GeV (datos y MC) hasta cerrar el SCE. Plan: (0) d01g frente a d01h
+evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) reentrenar el BDT (geometría corregida y
+`cand_qcal_*`); (4) validarlo con muestras de control.
+
+- **Paso 0 (`test/phase2/sce_d01g_vs_d01h.C`, logs `mc/sce_d01g_vs_d01h_v100to105.log` y
+  `data/sce_d01g_vs_d01h_6GeV.log`):** candidatos emparejados por extremos (suma de distancias < 80 cm; con 40 cm se
+  pierde el ~20 %, los de cerca de las caras). **Datos y MC se mueven igual.** Dentro de la slice: `length` +4,3/+4,6 cm
+  (mediana +2,1), `cand_prange` +10,0/+10,7 MeV/c (mediana +5,5/+5,9), distancia mínima a las caras -10,9 cm, `vtx_min`
+  +4,5 cm, vértice z -12 cm; extremos x -3,5, y +2,2, z -7,4 cm; `chi2mu` y `dedx_stop` sin cambios (la calorimetría ya
+  tenía SCE). Preselección (p 100-600, caras >= 10, eje <= 150): MC dentro -3,6 % de candidatos (casi todo fondo).
+  Cadena entera dentro, sin cortes del haz, h/g: datos 0,906, MC 0,906 (señal 0,960, fondo 0,902); con calidad del haz:
+  datos 0,996, MC 0,990 (señal 0,983). Fuera: datos 0,950, MC 0,940 (señal 0,987). El corte de caras (35 cm) quita ahora
+  un 9 % de la señal sin cortes del haz (MC 4.694 -> 4.266).
+- **Paso 1, datos/MC corte a corte con d01h (`dataMC_selection.C`, MC v1_00-v1_09 d01h, logs
+  `data/dataMC_selection_6GeV_d01h_pop{0,1}.log`, figuras `plots/dataMC_sce/`):** **el desplazamiento del pico de caras
+  (datos 5 cm más adentro que el MC en d01g) desaparece**: con SCE el haz entra por la cara frontal (pico en 0-5 cm en
+  los dos) y la señal es plana hasta 0 cm: el corte de 35 cm (pensado para el pico en 25-35 cm sin SCE) ya no tiene
+  sentido y hay que bajarlo. Cocientes datos/MC por evento dentro tras cada corte: 0,987 1,000 0,983 0,994 1,017 1,045
+  (d01g: 0,996 1,019 0,998 1,008 1,028 1,043). Fuera, igual que en d01g: 0,780 antes de clearcosmic, 0,71-0,83 después
+  (normalización fuera sin calidad, pendiente). Michel 0,390/0,380 dentro, 0,336/0,310 fuera (como en d01g).
