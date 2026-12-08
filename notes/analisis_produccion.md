@@ -819,6 +819,18 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   (selección sin dE/dx) = sistemático.** Macro `test/phase2/dump_stopping_hits.C` (+ `run_dump_stopping_hits.C`): vuelca
   hits del plano de colección de las trazas de la beam slice con topología y verdad; probada en local (2.272 trazas en 2.299
   eventos de datos, 235 en 100 de MC). Falta estadística de MC: traer minitrees de FNAL o correrla allí.
+- **8-dic, tarde: medida B en datos a ciegas con el BDT calibrado** (`measB_data.C` con `opt_bdt_h_cal` 0,18 / `_h1` 0,23,
+  d01h 6 GeV, log `data/measB_data_6GeV_d01h_hcal_blind.log`): haz pi chi2/ndf 99/45, escala 1,013, banda 150-190 1,16.
+  Por partícula del haz: la eficiencia del BDT en el fondo casa datos/MC al 1-2 % en 170-400 MeV/c (validación); en
+  150-170, +14 % en datos (~3 sigma). **El exceso viene de antes del BDT: datos/MC de la preselección inclinado** (1,11 a
+  150, 0,97 a 300-400). Hipótesis del usuario (SCE en la cara frontal): no (cerca de la cara datos/MC < 1). **Viene de
+  los huecos de las APA en z (230, 462)** (`dataMC_tilt.C`, log `data/dataMC_tilt_6GeV_d01h.log`): extremo a < 10 cm,
+  bajo/alto 1,4-1,7; lejos 1,00-1,05. **Sentido (corregido por el usuario): el MC parte más en los huecos** (rotura 2x
+  conocida); a 300-400 MeV/c cerca del hueco datos/MC 0,67 y en el MC 14 % trozos del primario y 35 % secundarias partidas
+  (lejos 3 y 5 %). El exceso de datos a 150-190 cerca del hueco (1,16-1,47) no lo explica la rotura del MC: por entender.
+  Con `gapCut` 10 cm (`measB_data_6GeV_d01h_hcal_gap10_blind.log`): inclinación 1,13 -> 1,04, chi2 88/45, señal MC
+  598 -> 541, error esperado 8,5 -> 8,2 %. Quedan: BDT en 150-170 (+14 %), chi2, error de la escala 0,0001 (¿límite?),
+  cátodo (extremo a < 2 cm: datos/MC 1,7-1,8 en las dos bandas).
 - **8-dic, noche: decisión del usuario: correr CON la corrección de recombinación de datos** (parámetros `xsAnalysis` y
   `pairXSAnalysis.ApplyRecombinationCorrection = 1`). El fichero de referencia de la tesis es
   `secondary_kaon_analysis/files/microtrees/data/results/data_dedx_fv_0.995.root` (0,995 = C_cal viejo / C_cal nuevo al
