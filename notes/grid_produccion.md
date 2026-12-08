@@ -420,3 +420,8 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   (`-CAfile /etc/pki/tls/certs/ca-bundle.crt`) y, si sirve, pasar `--cafile` a htgettoken en `to_persistent.sh`; si no, token
   desde fuera del contenedor. README del proyecto: `highlandAnalysis/justin/persistent_README_d01.txt` (`2ff0ac0`; falta el
   hash del tarball del 1-dic y el nombre del dataset de datos de 3 GeV).
+- **8-dic, 03:35 CST: copia a persistent relanzada y funcionando** (tmux `persist` en gpvm09, `~/to_persistent_20261208.log`).
+  Arreglo del SSLError: fuera del contenedor `cp /etc/pki/tls/certs/ca-bundle.crt ~/ca-bundle-al9.crt` (el bundle del SL7
+  tampoco tiene la raíz G5: error 19); `to_persistent.sh` (`a3f9601`) pasa `--cafile=~/ca-bundle-al9.crt --capath=/nonexistent`
+  a htgettoken (renovación y `HTGETTOKENOPTS`; `PERSIST_CAFILE=` para no usarlo). Primer token a mano con esas opciones
+  (kerberos, sin navegador). Setup con `PD_TOKEN=none`. Ritmo inicial ~50 ficheros/min (el 20-nov, ~110).
