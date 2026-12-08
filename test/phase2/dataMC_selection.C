@@ -15,11 +15,14 @@ bool logplots  = true;
 namespace dms {
   void Add(TChain* t, const char* files){ TObjArray* fl = TString(files).Tokenize(",");
     for(int i = 0; i < fl->GetEntries(); i++)t->Add(((TObjString*)fl->At(i))->GetString()); }
-  struct SelCut { int index; std::string name, var, title; int nbins; double xmin, xmax, lo, hi; };
+  struct SelCut { int index; std::string name, var, title; int nbins; double xmin, xmax, lo, hi; std::string pass; };
 }
 
 int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* outdir = "figs", int species = 0,
-                     const char* categ = "candmu", const char* only = "", int onlyPop = -1, bool beamCuts = false){
+                     const char* categ = "candmu", const char* only = "", int onlyPop = -1, bool beamCuts = false,
+                     bool recut = false, double facesMin = 35., double vtxMin = 15., double axisMax = 80.){
+  // recut = true (8-dic, SCE): la cadena se recalcula con las expresiones "pass" de cada corte (umbrales de los argumentos)
+  // en vez de cand_level (que lleva los umbrales con los que se corrió el análisis)
   using namespace dms;
   TChain* d = new TChain("ana"); Add(d, dataFiles); d->SetAlias("spc", "beam_species");
   TChain* m = new TChain("ana"); Add(m, mcFiles);   m->SetAlias("spc", "beam_truespecies");
@@ -40,27 +43,31 @@ int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* out
   std::string evcut = "1";
   if(beamCuts){ evcut = "beam_quality_sce==1 && beam_mom>5 && beam_mom<7"; if(species >= 0)evcut += Form(" && spc==%d", species); }
   const char* spName = !beamCuts ? ", no beam cuts" : species < 0 ? ", beam cuts" : species == 0 ? ", BI e/#mu/#pi" : species == 1 ? ", BI K" : ", BI p";
-  const char* suf = beamCuts ? "_bq" : "";
+  const std::string suf = std::string(beamCuts ? "_bq" : "") + (recut ? Form("_f%.0f", facesMin) : "");
 
   const std::string gap = "TMath::Min(TMath::Min(abs(cand_stop[][2]-230),abs(cand_stop[][2]-462)),"
                           "TMath::Min(abs(cand_start[][2]-230),abs(cand_start[][2]-462)))";
+  const std::string kMich = "((cand_ar_nmichel10<0&&cand_cnn_michel>0.02)||cand_ar_nmichel10>=2)";
   // cadenas de secondaryKaonProductionXSSelection::DefineSteps (corte 1 = población; la ventana, el último, no se dibuja)
   std::vector<SelCut> in_ = {
-    {2, "faces",    "TMath::Min(cand_faces_stop,cand_faces_start)", "Distance of the ends to the faces (cm)", 40, 0, 200, 35, -999},
-    {3, "vertex",   "cand_vtx_min", "Distance of the ends to the beam vertex (cm)", 42, -5, 100, 15, -999},
-    {4, "chi2mu",   "cand_chi2mu", "#chi^{2}_{#mu}/ndf", 40, 0, 40, -999, 6},
-    {5, "dedxstop", "cand_dedx_stop", "dE/dx in the last 5 cm (MeV/cm)", 40, 0, 10, 3, -999},
-    {6, "gaps",     gap, "Distance of the ends to the APA gaps in z (cm)", 40, 0, 100, 5, -999},
-    {7, "michel",   "cand_ar_nmichel10", "Michel hits within 10 cm of the stop", 20, 0, 20, 2, -999},
+    {2, "faces",    "TMath::Min(cand_faces_stop,cand_faces_start)", "Distance of the ends to the faces (cm)", 40, 0, 200, facesMin, -999,
+                    Form("TMath::Min(cand_faces_stop,cand_faces_start)>%g", facesMin)},
+    {3, "vertex",   "cand_vtx_min", "Distance of the ends to the beam vertex (cm)", 42, -5, 100, vtxMin, -999,
+                    Form("(cand_vtx_min<0||cand_vtx_min>%g)", vtxMin)},
+    {4, "chi2mu",   "cand_chi2mu", "#chi^{2}_{#mu}/ndf", 40, 0, 40, -999, 6, "(cand_chi2mu>=0&&cand_chi2mu<6)"},
+    {5, "dedxstop", "cand_dedx_stop", "dE/dx in the last 5 cm (MeV/cm)", 40, 0, 10, 3, -999, "cand_dedx_stop>3"},
+    {6, "gaps",     gap, "Distance of the ends to the APA gaps in z (cm)", 40, 0, 100, 5, -999, gap + ">=5"},
+    {7, "michel",   "cand_ar_nmichel10", "Michel hits within 10 cm of the stop", 20, 0, 20, 2, -999, kMich},
   };
   std::vector<SelCut> out_ = {
-    {2, "clearcosmic", "cand_clearcosmic", "Pandora IsClearCosmic", 2, 0, 2, -999, 0.5},
-    {3, "axis",     "cand_axis_min", "Distance of the closest end to the beam axis (cm)", 30, 0, 150, -999, 80},
-    {4, "chi2mu",   "cand_chi2mu", "#chi^{2}_{#mu}/ndf", 40, 0, 40, -999, 6},
-    {5, "dedxstop", "cand_dedx_stop", "dE/dx in the last 5 cm (MeV/cm)", 40, 0, 10, 3, -999},
-    {6, "chi2p",    "cand_chi2p", "#chi^{2}_{p}/ndf", 40, 0, 400, 80, -999},
-    {8, "gaps",     gap, "Distance of the ends to the APA gaps in z (cm)", 40, 0, 100, 5, -999},
-    {9, "michel",   "cand_ar_nmichel10", "Michel hits within 10 cm of the stop", 20, 0, 20, 2, -999},
+    {2, "clearcosmic", "cand_clearcosmic", "Pandora IsClearCosmic", 2, 0, 2, -999, 0.5, "cand_clearcosmic==0"},
+    {3, "axis",     "cand_axis_min", "Distance of the closest end to the beam axis (cm)", 30, 0, 150, -999, axisMax,
+                    Form("cand_axis_min<%g", axisMax)},
+    {4, "chi2mu",   "cand_chi2mu", "#chi^{2}_{#mu}/ndf", 40, 0, 40, -999, 6, "(cand_chi2mu>=0&&cand_chi2mu<6)"},
+    {5, "dedxstop", "cand_dedx_stop", "dE/dx in the last 5 cm (MeV/cm)", 40, 0, 10, 3, -999, "cand_dedx_stop>3"},
+    {6, "chi2p",    "cand_chi2p", "#chi^{2}_{p}/ndf", 40, 0, 400, 80, -999, "cand_chi2p>80"},
+    {8, "gaps",     gap, "Distance of the ends to the APA gaps in z (cm)", 40, 0, 100, 5, -999, gap + ">=5"},
+    {9, "michel",   "cand_ar_nmichel10", "Michel hits within 10 cm of the stop", 20, 0, 20, 2, -999, kMich},
   };
 
   const std::string sel1(only);
@@ -68,12 +75,14 @@ int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* out
   const double nevD = d->GetEntries(evcut.c_str()), nevM = m->GetEntries(evcut.c_str());
   for(int pop = 0; pop < 2; pop++){
     if(onlyPop >= 0 && pop != onlyPop)continue;
+    std::string prev = "1";   // recut: los cortes anteriores de la cadena
     for(const auto& c : (pop == 0 ? in_ : out_)){
+      const std::string prevHere = prev; prev += " && " + c.pass;
       if(!sel1.empty() && c.name != sel1)continue;
-      const std::string sel = evcut + Form(" && cand_pop==%d && cand_level>=%d", pop, c.index - 1);
+      const std::string sel = recut ? evcut + Form(" && cand_pop==%d && ", pop) + prevHere
+                                    : evcut + Form(" && cand_pop==%d && cand_level>=%d", pop, c.index - 1);
       draw.SetTitleX(c.title);
       draw.SetLegendPos("r");
-      if(logplots){ draw.SetMinY(0.5); draw.SetLogY(true); } else { draw.SetLogY(false); draw.SetMinY(0); }
       // chi2/ndf = -1 sin hits buenos (muCandUtils::Chi2Trimmed): no pasan el corte (>= 0) y no se dibujan (si no, con
       // UNDER caen en el primer bin); se cuentan aparte
       const bool isChi2 = c.var.find("chi2") != std::string::npos;
@@ -82,19 +91,24 @@ int dataMC_selection(const char* dataFiles, const char* mcFiles, const char* out
         const double uD = d->Draw(c.var.c_str(), (sel + " && " + c.var + "<0").c_str(), "goff");
         const double uM = m->Draw(c.var.c_str(), (sel + " && " + c.var + "<0").c_str(), "goff");
         printf("  pop %d %-12s con %s < 0 (sin hits buenos): datos %.4f, MC %.4f\n", pop, c.name.c_str(), c.var.c_str(), uD/nD, uM/nM); }
-      draw.Draw(d, m, c.var, c.nbins, c.xmin, c.xmax, categ, drawSel, "", "AREA UNDER OVER IGNOREEMPTY");
-      if(c.lo > -998 && c.hi > -998)draw.DrawCutLinesVertical(c.lo, c.hi, true);
-      else if(c.lo > -998)draw.DrawCutLineVertical(c.lo, true, "r");
-      else if(c.hi > -998)draw.DrawCutLineVertical(c.hi, true, "l");
-      TLatex tt; tt.SetNDC(); tt.SetTextSize(0.04);
-      tt.DrawLatex(0.15, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, %s the beam slice%s", pop == 0 ? "in" : "out of", spName));
-      gPad->RedrawAxis(); gPad->Update();
-      if(waitplots && !gROOT->IsBatch())gPad->WaitPrimitive();
-      const TString pdf = Form("%s/sel_%s_%s_%s%s.pdf", outdir, pop == 0 ? "in" : "out", c.name.c_str(), categ, suf);
-      cv->Print(pdf);
-      cv->Print(TString(pdf).ReplaceAll(".pdf", ".png"));
+      // 8-dic: cada figura en escala logarítmica (nombre de siempre) y lineal (sufijo _lin); logplots = false: solo lineal
+      for(int lg = logplots ? 1 : 0; lg >= 0; lg--){
+        if(lg){ draw.SetMinY(0.5); draw.SetLogY(true); } else { draw.SetLogY(false); draw.SetMinY(0); }
+        draw.Draw(d, m, c.var, c.nbins, c.xmin, c.xmax, categ, drawSel, "", "AREA UNDER OVER IGNOREEMPTY");
+        if(c.lo > -998 && c.hi > -998)draw.DrawCutLinesVertical(c.lo, c.hi, true);
+        else if(c.lo > -998)draw.DrawCutLineVertical(c.lo, true, "r");
+        else if(c.hi > -998)draw.DrawCutLineVertical(c.hi, true, "l");
+        TLatex tt; tt.SetNDC(); tt.SetTextSize(0.04);
+        tt.DrawLatex(0.15, 0.94, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, %s the beam slice%s", pop == 0 ? "in" : "out of", spName));
+        gPad->RedrawAxis(); gPad->Update();
+        if(waitplots && !gROOT->IsBatch())gPad->WaitPrimitive();
+        const TString pdf = Form("%s/sel_%s_%s_%s%s%s.pdf", outdir, pop == 0 ? "in" : "out", c.name.c_str(), categ, suf.c_str(), lg ? "" : "_lin");
+        cv->Print(pdf);
+        cv->Print(TString(pdf).ReplaceAll(".pdf", ".png"));
+      }
       // candidatos antes y después del corte, por evento
-      const std::string after = evcut + Form(" && cand_pop==%d && cand_level>=%d", pop, c.index);
+      const std::string after = recut ? evcut + Form(" && cand_pop==%d && ", pop) + prev
+                                      : evcut + Form(" && cand_pop==%d && cand_level>=%d", pop, c.index);
       auto N = [](TChain* t, const std::string& s){ t->Draw("ncand>>hn(1,-1e9,1e9)", s.c_str(), "goff"); TH1* h = (TH1*)gDirectory->Get("hn"); const double x = h->GetEntries(); delete h; return x; };
       // GetEntries con variables de candidato cuenta eventos: se cuentan candidatos con Draw de una variable de candidato
       auto NC = [](TChain* t, const std::string& s){ return (double)t->Draw("cand_pop", s.c_str(), "goff"); };

@@ -32,11 +32,13 @@
 
 int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
                     const char* blind = "a", const char* out = "figs/dataMC_bdtscore", double cut = 0.20, double bdtBlind = 0.10,
-                    bool beamCuts = false){
+                    bool beamCuts = false, bool cal = false){
+  // cal = true (8-dic, d01h): BDT con la carga calibrada (as_mean5_cal, ar_charge10_cal = carga x cand_qcal_{start,stop}, -1 sin factor)
   gStyle->SetOptStat(0);
   const bool vA = std::string(blind) == "a";
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
-  const char* vs[10] = {"as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10", "intpeak"};
+  const char* vs[10] = {cal ? "as_mean5_cal" : "as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop",
+                        cal ? "ar_charge10_cal" : "ar_charge10", "intpeak"};
   TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
   for(int i = 0; i < 10; i++){ rd.AddVariable(vs[i], &buf[i]); rd2.AddVariable(vs[i], &buf[i]); }
   rd.BookMVA("BDT", weights); rd2.BookMVA("BDT", weights2);
@@ -52,7 +54,7 @@ int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weig
     TObjArray* fl = TString(side ? dataFiles : mcFiles).Tokenize(",");
     for(int i = 0; i < fl->GetEntries(); i++)t.Add(((TObjString*)fl->At(i))->GetString());
     Int_t run, sub, evt, sp, hs, q, nc, pop[N], lev[N], sv[N], asn5[N], kn[N], nm10[N], cm[N];
-    Float_t bmom, pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N];
+    Float_t bmom, pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N];
     t.SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t.SetBranchStatus(b, 1); t.SetBranchAddress(b, a); };
     I("run", &run); I("subrun", &sub); I("evt", &evt); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_mom", &bmom);
@@ -61,6 +63,7 @@ int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weig
     I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
+    if(cal){ I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); }
     if(!side)I("candmu", cm);
     for(Long64_t e = 0; e < t.GetEntries(); e++){
       t.GetEntry(e);
@@ -74,6 +77,7 @@ int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weig
         if(!vA && pr[j] >= 190 && pr[j] < 260)continue;   // (b): solo bandas laterales
         buf[0] = asn5[j] > 0 ? asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
         buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = arc10[j]; buf[9] = ipk[j];
+        if(cal){ buf[0] = (asn5[j] > 0 && qst[j] > 0) ? qst[j]*asc5[j]/asn5[j] : -1; buf[8] = qsp[j] > 0 ? qsp[j]*arc10[j] : -1; }
         const double sc = std::min(x1 - 1e-6, std::max(x0, (double)(twin ? rd2.EvaluateMVA("BDT") : rd.EvaluateMVA("BDT"))));
         if(side){ if(vA && sc >= bdtBlind)continue; hd->Fill(sc); continue; }   // (a): ni se cuentan
         const int c = cm[j];
@@ -110,6 +114,10 @@ int dataMC_bdtscore(const char* mcFiles, const char* dataFiles, const char* weig
   if(!vA){
     const int bc = hd->FindBin(cut + 1e-6); double mAbove = 0, mTot = 0; for(int k = 0; k < 8; k++){ mAbove += h[k]->Integral(bc, nb); mTot += h[k]->Integral(); }
     printf("  fracción con BDT > %.2f: datos %.4f +- %.4f, MC %.4f\n", cut, hd->Integral(bc, nb)/hd->Integral(), std::sqrt(hd->Integral(bc, nb))/hd->Integral(), mAbove/mTot);
+    // 8-dic: composición del MC por encima del corte y exceso de los datos (MC normalizado a los datos en toda la salida)
+    printf("  BDT > %.2f: datos %.0f, MC %.1f (exceso %.1f); MC por categoría:\n", cut, hd->Integral(bc, nb), mAbove, hd->Integral(bc, nb) - mAbove);
+    for(int k = 0; k < 8; k++)printf("    %-18s %8.1f (%.3f)   entero %9.1f\n", name[k], h[k]->Integral(bc, nb), h[k]->Integral(bc, nb)/mAbove, h[k]->Integral());
+    TFile fo(Form("%s_%s%s.root", out, blind, beamCuts ? "_bq" : ""), "RECREATE"); hd->Write("data"); for(int k = 0; k < 8; k++)h[k]->Write(Form("mc%d", k)); fo.Close();
   }
   for(int b : {1, 10, 20, 30, 40, 45}){ double m = 0; for(int k = 0; k < 8; k++)m += h[k]->GetBinContent(b);
     if(!vA || hd->GetBinCenter(b) < bdtBlind)printf("  BDT %.2f: datos %.0f, MC %.1f\n", hd->GetBinCenter(b), hd->GetBinContent(b), m); }

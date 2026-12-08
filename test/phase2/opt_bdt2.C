@@ -30,6 +30,8 @@
 
 namespace optb2 {
   const double kHalf = 2*1.196;
+  // ventana del recuento (8-dic: [210, 245] con SCE, d01h; antes [205, 240])
+  double kWLo = 205, kWHi = 240;
   // entradas: comunes y por población (sin truth, sin longitud ni p de rango)
   const std::vector<std::string> kCommon = {"chi2mu", "chi2mu_trimboth", "chi2p", "dedx_stop", "dedx_start", "nmich10", "nmich5", "cnn_michel",
     "michel_own", "nmichel_own", "isshower", "cnn_trk", "cnn_em", "trmean", "trmean_body", "intpeak", "diry_stop", "cosbeam", "ar_charge10",
@@ -38,8 +40,9 @@ namespace optb2 {
   const std::vector<std::string> kOut = {"axis", "clear", "cosmiccrit", "slice_min"};
 }
 
-int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, const char* exclude = "", const char* bdtOpt = "!H:!V:NTrees=400:MinNodeSize=1%:MaxDepth=4:BoostType=AdaBoost:AdaBoostBeta=0.3:nCuts=40", int trainHalf = 0, int sigAll = 0){
+int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, const char* exclude = "", const char* bdtOpt = "!H:!V:NTrees=400:MinNodeSize=1%:MaxDepth=4:BoostType=AdaBoost:AdaBoostBeta=0.3:nCuts=40", int trainHalf = 0, int sigAll = 0, double wlo = 205, double whi = 240){
   using namespace optb2;
+  kWLo = wlo; kWHi = whi;
   gSystem->mkdir(dir, true);
   TFile* f = TFile::Open(in);
   // TMVA no admite barras en el nombre del DataLoader: se trabaja dentro de dir (in tiene que ser una ruta absoluta)
@@ -102,7 +105,7 @@ int opt_bdt2(const char* in, const char* dir = "opt_bdt", int popOnly = -1, cons
     auto count = [&](int h, double cut, bool useChain, double& sA, double& sB, double& n){
       sA = sB = n = 0;
       for(auto& c : sc){
-        if(c.half != h || c.prange < 205 || c.prange > 240)continue;
+        if(c.half != h || c.prange < kWLo || c.prange > kWHi)continue;
         if(useChain ? !c.chain : c.bdt <= cut)continue;
         n++; if(c.cat <= 1)sB++; if(c.cat == 0)sA++;
       }

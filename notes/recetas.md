@@ -224,3 +224,31 @@ Sobre los commits con los que se hizo el tarball (no los posteriores), en highla
 git tag -a dunesw_v09_56_00dXX <commit> -m "<qué producción>"
 git push origin dunesw_v09_56_00dXX
 ```
+
+## Figuras de la selección a mano en ROOT interactivo (8-dic, probado)
+
+Desde `~/Documents/Work/DUNE/analysis/PDSP/claude/files/minitrees`, con los dos setups (ROOT carga `DrawingTools` solo por
+los `.rootmap` de highland; hace falta highland en `develop` para `SetCategorySignal`):
+
+```bash
+source ~/Public/highland/highland/scripts/setup.sh; source ~/Public/highland/highlandPD/scripts/setup.sh; root -l
+```
+```cpp
+TChain* mc = new TChain("ana"); mc->Add("mc/xs_v100to105d01h.root"); mc->Add("mc/xs_v106to109d01h.root");
+TChain* data = new TChain("ana"); data->Add("data/xs_data_6GeV_d01h.root");
+DrawingTools draw("mc/xs_v100to105d01h.root");     // lee de ahí la configuración de categorías (candmu, ...)
+draw.ChangeToProtoDUNEStyle(); draw.SetStackFillStyle(1001);
+draw.SetCategorySignal("candmu", 3); draw.SetCategorySignal("candmu", 2); draw.SetCategorySignal("candmu", 1);  // señal abajo
+draw.SetTitleX("Distance of the ends to the faces (cm)");
+draw.Draw(data, mc, "TMath::Min(cand_faces_stop,cand_faces_start)", 40, 0, 200, "candmu", "cand_pop==0", "", "AREA UNDER OVER");
+draw.DrawCutLineVertical(10, true, "r"); gPad->SetLogy();
+std::string pre = "cand_pop==0 && TMath::Min(cand_faces_stop,cand_faces_start)>10 && (cand_vtx_min<0||cand_vtx_min>15)"
+                  " && cand_chi2mu>=0 && cand_chi2mu<6 && cand_dedx_stop>3";
+draw.Draw(data, mc, "cand_ar_nmichel10", 20, 0, 20, "candmu", pre, "", "AREA UNDER OVER");
+```
+- Primero datos y luego MC; "AREA" normaliza el MC al área de los datos. El corte es por candidato (vectores `cand_*`).
+- El corte tiene que ser `std::string` (con `TString` no compila). Con todos los ficheros tarda ~1,5 min por figura: para
+  probar, `mc/xs_v100d01_d01h.root` y `data/xs_data_6GeV_p00_d01h.root`.
+- `cand_level` lleva los umbrales con los que se corrió el análisis (caras 35): con los nuevos, escribir los cortes a mano
+  como arriba (expresiones de cada corte en `test/phase2/dataMC_selection.C`, campo `pass`).
+- A ciegas: no dibujar `cand_prange` en la ventana [210, 245] en datos dentro de la slice.

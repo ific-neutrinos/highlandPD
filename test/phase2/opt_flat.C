@@ -39,6 +39,9 @@ int opt_flat(const char* in, const char* out){
     // actividad alrededor del inicio del mu (idea del usuario, 26-nov: la K que para deja hits con más carga)
     {"as_n5", "cand_as_n5"}, {"as_n10", "cand_as_n10"}, {"as_charge5", "cand_as_charge5"},
     {"as_mean5", "cand_as_n5>0 ? cand_as_charge5/cand_as_n5 : -1"}, {"as_mean10", "cand_as_n10>0 ? cand_as_charge10/cand_as_n10 : -1"},
+    // carga calibrada (8-dic, d01h): x el factor local del extremo (cand_qcal_*, -1 sin factor)
+    {"as_mean5_cal", "(cand_as_n5>0 && cand_qcal_start>0) ? cand_qcal_start*cand_as_charge5/cand_as_n5 : -1"},
+    {"ar_charge10_cal", "cand_qcal_stop>0 ? cand_qcal_stop*cand_ar_charge10 : -1"},
     // truth de la madre (26-nov: pi+ de K+ -> pi+ pi0 en reposo en el fondo de la medida B)
     {"ppdg", "cand_trueparentpdg"}, {"tproc", "cand_trueproc"}};
   std::vector<std::unique_ptr<TTreeFormula>> fo;
