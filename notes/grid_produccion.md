@@ -382,7 +382,7 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   260-400 MeV/c):** forma de la salida del BDT muy parecida en las dos muestras (medias -0,133 / -0,123 en cósmicos,
   -0,225 / -0,209 en bandas). Entradas: dE/dx calibrado igual (dedx_stop -0,6 / -3,3 %), Michel algo más en datos (+5-10 % en
   cósmicos), **variables de carga ~10-18 % más bajas en datos** (ar_charge10 -17,6 / -14,5 %, as_mean5 -9,6 / -14,7 %,
-  intpeak -12,5 / -3,9 %). **No son las correcciones** (usuario, 4-dic: en datos solo se aplican recombinación y SCE
+  intpeak -12,5 / -3,9 %). **No son las correcciones** (usuario, 4-dic: en datos solo se aplican recombinación y SCE [8-dic: FALSO en secondaryKaonProductionXS, `ApplyRecombinationCorrection = 0`; solo SCE]
   geométrica): `ar_charge*` y `as_charge*` (de as_mean5) suman `AnaHitPD::Integral`, el área bruta del hit en ADC sin
   calibrar (`muCandidateUtils.hxx`, `Around`), y la ganancia y el tiempo de vida difieren entre datos y MC. `intpeak` sí usa
   dE/dx calibrado: su -12 % en cósmicos queda por entender.

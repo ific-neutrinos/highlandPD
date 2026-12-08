@@ -772,3 +772,52 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   sentido y hay que bajarlo. Cocientes datos/MC por evento dentro tras cada corte: 0,987 1,000 0,983 0,994 1,017 1,045
   (d01g: 0,996 1,019 0,998 1,008 1,028 1,043). Fuera, igual que en d01g: 0,780 antes de clearcosmic, 0,71-0,83 después
   (normalización fuera sin calidad, pendiente). Michel 0,390/0,380 dentro, 0,336/0,310 fuera (como en d01g).
+- **Paso 2, reajuste de cortes con el MC (`test/phase2/xs_cutscan_sce.C`, barridos N-1 recalculando la cadena, comprobado
+  0 diferencias con `cand_level`; logs `mc/xs_cutscan_sce_d01h*.log`):** pico de B (señal sin ventana) mediana 224,8 ->
+  230,6 MeV/c (p16-p84 214,8-238,2). Propuesta: **caras > 10 cm, vértice 15, eje 80, ventana [210, 245]**. Error relativo
+  del recuento a la estadística de datos: 6,19 -> 5,91 % (S 821, B 1.997); con calidad del haz 6,98 -> 6,51 % (d01g 6,02 %).
+  La ventana da igual (usuario: B se mide con el BDT; esto solo muestra el razonamiento). No cambiado en el código (no se
+  rehace producción). Datos/MC por evento con caras 10, sin cortes del haz: 0,996 1,017 0,995 1,007 1,029 1,048; con calidad
+  1,013 1,015 1,005 1,016 1,037 1,071 (`data/dataMC_selection_6GeV_d01h_pop0_f10{,_bq}.log`; figuras en log y lineal,
+  `plots/dataMC_sce/sel_*_f10{,_lin}.png`; el usuario: en lineal se ve que no está "tan tan bien", tranquilo). Fuera: 0,78
+  antes de clearcosmic.
+- **Entradas del BDT datos/MC (d01h, `dataMC_bdtinputs.C`, log `data/dataMC_bdtinputs_6GeV_d01h.log`):** la carga
+  calibrada cierra (bandas: as_mean5 0,860 -> cal 0,997, ar_charge10 0,859 -> 0,996; toda la slice fuera de [210,245]:
+  0,861 -> 0,998 y 0,858 -> 0,994); michel_own 0,91, cnn_michel 0,96 con exceso de datos en la cola > 0,8, intpeak 0,97.
+- **Paso 3, BDT reentrenado** (`opt_flat.C` -> `mc/opt_flat_v100to105d01h.root`; `opt_bdt2.C` con ventana [205,240]):
+  `opt_bdt_h_raw` ROC 0,901; **`opt_bdt_h_cal` (carga calibrada) ROC 0,902, B 4,03 % a 0,18: propuesto nominal**; gemelo
+  `opt_bdt_h_cal_h1` 4,31 % a 0,23. kfoldRef = `xs_v100to105d01h.root`. Umbrales por igual eficiencia de señal: pendiente.
+- **Salida del BDT datos/MC (`dataMC_bdtscore.C`, cal, corte 0,18; logs `data/dataMC_bdtscore_6GeV_d01h_{a,b}.log`):**
+  forma buena en el núcleo. Bandas laterales: fracción > 0,18 datos 0,0168 frente a MC 0,0156 con el MC normalizado al área;
+  **por evento** la cola casa (> 0,18: 1,027; 0,10-0,18: 1,005; total 0,951): el "+8 %" es la normalización, lo que falta
+  en datos está en el primer bin. MC > 0,18: pi 67 %, e/gamma 10 %, p 8 %, mu cósmicos 5 % (276 frente a un exceso de 437):
+  **no son cósmicos** (verticalidad: donde hay cósmicos no sobran datos). Entradas en la cola
+  (`dataMC_bdtinputs_6GeV_d01h_{tail,mid}.log`, figuras `bdtin_{tail,mid}_*`): casan al 1-3 %; nmich10 +5 %, k_n +3 %.
+  **Primer bin (< -0,48, `dataMC_bdtlow.C`): no son entradas por defecto** (con alguna por defecto casan, 0,97); faltan
+  candidatos con todo válido (0,79); en el MC el bin es 64 % pi y 20 % p.
+- **Qué hay que demostrar del BDT (explicado al usuario, 8-dic):** (1) entradas datos/MC [hecho casi]; (2) salida datos/MC
+  en muestras conocidas; (3) el número = fracción sobre el corte en datos y MC (eficiencia); su diferencia = sistemático;
+  (4) estabilidad con el umbral; (5) sobreentrenamiento [k-fold, hecho]. **Planteamiento del usuario:** protones que paran
+  validan las variables del inicio (la K: dE/dx alto) y mu que paran las de la parada y el Michel.
+- **Muestras de control (decisión del usuario, 8-dic tarde):** mu y protones que paran **del haz en los runs de 1 GeV**
+  (sin secundarios). Pendiente: producción de 1 GeV (datos y MC Prod4a) por el módulo, a decidir; a 1 GeV la BI no separa
+  mu de pi (pureza de mu en el MC); el inicio del haz es la cara frontal (variables del inicio sin sentido, preselección de
+  caras): validan sobre todo la parada. Antes se miró: cósmicos que paran con T0 (`cand_t0`, `cand_trueend`, commit
+  `039c636`, sin subir; prueba local: casi ningún cósmico que entra y para tiene T0, Pandora solo lo da al cruzar cátodo/APA;
+  el módulo guarda completos solo 21-105 cm cerca del eje); michelremoving (protoduneana) pide T0, un extremo fuera del
+  volumen fiducial, sin trazas colineales y > 100 cm. **Pasada d01i (cand_t0, cand_trueend) preparada, no lanzada.**
+- **dE/dx a dE/dx alto (en marcha):** con protones secundarios (`chi2mu > 40`) la mediana de `dedx_stop` sale 0,944
+  datos/MC (p75 -3 %), igual en d01g: es una pista, no una medida (composición, corte que usa el dE/dx, sin rango residual).
+  Sabido en ProtoDUNE-SP (usuario): a dE/dx alto los datos daban MÁS que el MC y la recombinación de datos lo reducía.
+  Comprobado: (a) `xsAnalysis.ApplyRecombinationCorrection = 0` (en la tesis, `= 1`); `RecombinationDataCorrection` BAJA
+  el dE/dx de datos (-3 % a 5, -6 % a 10, -8 % a 15 MeV/cm; prueba local: mediana de protones 11,26 -> 10,54); (b)
+  `pandoracali` en datos: trazas sin tiempo de vida (`protoDUNE_reco_data_prolog.fcl:228`); el cambio del 17-nov
+  (lifetime de la base de datos) solo toca showers; (c) **dE/dx de datos hit a hit idéntico a la tesis** (seltrk, 472 eventos
+  de los runs 5758-5770 frente al microtree `KINGSTON/Work/tesis/files/microtrees/6-7GeV_prod4a_reco2_microtree_2023-04-04.root`,
+  cociente 1,0000 en todo dE/dx; el minitree de datos de la tesis del disco está truncado, 2,7 de 41,6 GB). MC no comparado.
+  **Plan (usuario): cuantificar el desacuerdo con dE/dx frente a rango residual en protones secundarios que paran
+  (selección sin dE/dx) = sistemático.** Macro `test/phase2/dump_stopping_hits.C` (+ `run_dump_stopping_hits.C`): vuelca
+  hits del plano de colección de las trazas de la beam slice con topología y verdad; probada en local (2.272 trazas en 2.299
+  eventos de datos, 235 en 100 de MC). Falta estadística de MC: traer minitrees de FNAL o correrla allí.
+- **FNAL:** la d01h de datos de 3 GeV falló (salidas de 0 bytes; trozos parados al ~85 % hacia las 04:07 CST y el script
+  muerto en el hadd, 04:33/04:52/05:16, tmux vivas). Sospecha: OOM, sin confirmar (`journalctl -k`/`dmesg`). Repetir.
