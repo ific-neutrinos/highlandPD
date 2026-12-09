@@ -979,3 +979,18 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
     1,05 / 1,01 / 1,08. A 3 GeV la corrección deja los protones en 0,92 (sin corregir 1,00): la g de 6 GeV no vale tal cual
     para otros periodos (el nivel de calibración cambia con el momento/run). Pendiente: anclaje T0 (con la d01i de MC) y
     decidir cómo tratar la carga calibrada y la calibración por periodo.
+- **Campo eléctrico y cadena dQ/dx -> dE/dx (9-dic, tarde).** En la reconstrucción (`CalibrationdEdXPDSP`, duneprototypes
+  v09_56) el dE/dx se calcula con el Box modificado ArgoNeuT (0,93/0,212), `CalAreaConstants` plano 2 = 1,038e-3 (datos) y
+  1,0156e-3 (MC) (`calorimetry_pdune.fcl`), y el campo LOCAL: `detProp.Efield()` = 0,4867 kV/cm (`protodune_detproperties`,
+  sin override) corregido con los offsets del mapa de calibración del SCE (media 0,525 kV/cm, RMS 0,019 en los hits de los
+  protones). La simulación usa los mismos parámetros (nota técnica de la tesis, intro: el MC recupera 0,93/0,212).
+  **Cierre hit a hit** (`test/phase2/dqdx_closure.C`, `run_dqdx_closure.C`): C implícita MC 1,01563e-3 (dispersión 8e-5),
+  datos 1,03787e-3 (9e-4; colas del 4 % por deshacer la corrección con 0,553): la cadena se reproduce exactamente; con E fijo
+  0,4867 la dispersión es 1,3 %. **`RecombinationDataCorrection` usaba E = 0,553 kV/cm fijo** (commit `2c2aec5`, ene-2024, sin
+  origen en dunesw ni en la nota técnica): ahora usa el campo local de cada hit (`Calorimetry::GetLocalEfield`, mismo código
+  que `ApplyRecombination`). Con el volcado nuevo del run 5770, el cierre es exacto (dispersión 8e-5, 0 hits sin solución).
+  **Efecto en el dE/dx de datos: -0,18 % (-0,27 % por encima de 12 MeV/cm)**, despreciable para todo lo hecho. **0,995**: con
+  la forma de la nota técnica (C_old/C_new multiplica a la exponencial), el factor que deja el dE/dx de MIP sin cambio es
+  0,992-0,997 para 1,6-2,5 MeV/cm y el campo local: 0,995 corresponde a ~2 MeV/cm, compatible a <= 0,2 %. Si C se pusiera
+  dentro de la exponencial (recalibración estricta) saldría 0,98-0,99: se mantiene la fórmula de la nota, con la que se calibró.
+  Ojo: `Calorimetry` usa `CalAreaConstant.Plane2` = 1,0156e-3 (la del MC) también en datos si se recalcula el dE/dx allí.

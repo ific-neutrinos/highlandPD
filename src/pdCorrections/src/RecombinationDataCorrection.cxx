@@ -1,7 +1,9 @@
 #include "RecombinationDataCorrection.hxx"
 #include "pdDataClasses.hxx"
 #include "pdAnalysisUtils.hxx"
+#include "pdServiceManager.hxx"
 #include <cassert>
+#include <cmath>
 
 
 //********************************************************************
@@ -23,9 +25,12 @@ void RecombinationDataCorrection::Apply(AnaSpillC& spillC){
   //this correction is only applied to data
   if(spill.GetIsMC())return;
 
-  //electric field and lar density
-  double Efield = 0.553;
+  // LAr density. The electric field is the local one of each hit (nominal field corrected with the SCE calibration map),
+  // the same that the reconstruction (CalibrationdEdXPDSP) used to compute dEdx (9-dic-2026: before, a fixed 0.553 kV/cm
+  // of unknown origin was used, which does not undo the reconstruction exactly)
   double rho = 1.38877;
+  const Calorimetry& cal = pd::services().Calo();
+  const CaloContext ctx = cal.NominalContext();
 
   //recombination parameters
   double alpha = 0.930;
@@ -48,6 +53,7 @@ void RecombinationDataCorrection::Apply(AnaSpillC& spillC){
     //loop over hits
     for(Int_t ihit = 0; ihit < (Int_t)part->Hits[2].size(); ihit++){
       double dEdx = original->Hits[2][ihit].dEdx;
+      const double Efield = cal.GetLocalEfield(original->Hits[2][ihit], ctx);
       part->Hits[2][ihit].dEdx = (C_ratio * exp(beta_new/beta * log(alpha + (beta*dEdx)/(rho*Efield) )) - alpha_new) * (rho*Efield/beta_new);
     }
 

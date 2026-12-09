@@ -41,6 +41,9 @@ public:
   /// Electron lifetime for the run of this event (MC lifetime for MC)
   double GetLifetime(const AnaEventPD& event) const;
 
+  /// Local electric field at the hit (kV/cm): nominal field corrected with the SCE calibration map, as the reconstruction
+  double GetLocalEfield(const AnaHitPD &hit, const CaloContext& ctx) const;
+
   /// Nominal values
   double GetLifetime() const {return _Lifetime;}
   double GetModBoxA()  const {return _ModBoxA;}

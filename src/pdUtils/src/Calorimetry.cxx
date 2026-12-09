@@ -288,6 +288,18 @@ void Calorimetry::ApplyYZCalibration(AnaHitPD &hit) const {
 }
 
 //********************************************************************
+double Calorimetry::GetLocalEfield(const AnaHitPD &hit, const CaloContext& ctx) const {
+//********************************************************************
+
+  // As CalibrationdEdXPDSP (duneprototypes): nominal field (detProp.Efield(), 0.4867 kV/cm) corrected with the offsets of
+  // the SCE calibration map at the hit position. Checked hit by hit against the reconstruction (9-dic-2026,
+  // test/phase2/dqdx_closure.C): the implied calibration constant is the one of the fcl to 1e-4 (MC) and 1e-3 (data).
+  //the -1 is added ad hoc. I don't know the reason but there is a -1 difference wrt the larsoft calculation
+  TVector3 offset = -1*(ctx.SCE->GetCalEfieldOffsets(hit.Position,hit.TPCid,ctx.SCEScale));
+  return sqrt(pow(_Efield*(1+offset.X()),2) + pow(_Efield*offset.Y(),2) + pow(_Efield*offset.Z(),2));
+}
+
+//********************************************************************
 void Calorimetry::ApplyRecombination(AnaHitPD &hit) const {
 //********************************************************************
 
@@ -301,11 +313,7 @@ void Calorimetry::ApplyRecombination(AnaHitPD &hit, const CaloContext& ctx) cons
   double dQdx_e = GetElectronsFromADCArea(hit.dQdx,hit.PlaneID); //electrons from ADC area
   double rho = 1.38877;                                          //LAr density in g/cm³
   double Wion = 1000./4.237e7;                                   //Wion in MeV/e
-  double Efield = _Efield;                                       //kV/cm
-
-  //the -1 is added ad hoc. I don't know the reason but there is a -1 difference wrt the larsoft calculation
-  TVector3 offset = -1*(ctx.SCE->GetCalEfieldOffsets(hit.Position,hit.TPCid,ctx.SCEScale)); 
-  Efield = sqrt(pow(Efield*(1+offset.X()),2) + pow(Efield*offset.Y(),2) + pow(Efield*offset.Z(),2));
+  double Efield = GetLocalEfield(hit, ctx);                      //kV/cm
 
   //calculate recombination factors
   double Beta = ctx.ModBoxB / (rho * Efield);
