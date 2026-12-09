@@ -63,6 +63,12 @@ namespace spa {
   // convolución (la FWHM no sufre la degeneración entre las dos anchuras).
   struct LG { bool ok = false; double mpvL = -1, empvL = 0, sL = 0, esL = 0, sG = 0, esG = 0, peak = -1, fwhm = 0, chi2ndf = 0, fbkg = 0; };
   bool gTwoComp = false;   // ajuste de dos componentes (señal + bulto de la izquierda)
+  // Variable de los histogramas (9-dic): 0 = dE/dx (MeV/cm); 1 = carga en electrones, dQ/dx / C_cal en unidades de 10 ke/cm,
+  // con la C_cal de la reconstrucción de cada muestra (calorimetry_pdune.fcl, plano 2: datos 1,038e-3, MC 1,0156e-3; comprobado
+  // hit a hit con dqdx_closure.C). La carga de datos no lleva RecombinationDataCorrection (solo toca el dE/dx). La selección
+  // (etiqueta de media truncada y de Bragg) sigue con el dE/dx.
+  int gVar = 0;
+  const double kCcalData = 1.038e-3, kCcalMC = 1.0156e-3;
   double gLo2 = 0.3;       // límite inferior del ajuste de dos componentes, en unidades del máximo
   double langaufun2(double* x, double* par){ return langaufun(x, par) + langaufun(x, par + 4); }
   double gLo = 0.7, gHi = 2.5;   // rango del ajuste, en unidades del máximo del histograma
@@ -276,12 +282,13 @@ namespace spa {
     s.hHseg = new TH1D(Form("hseg_%s", tag), ";cand_hseg_max (deg);tracks", 60, 0, 60); s.hHseg->SetDirectory(nullptr);
     for(int a = 0; a < kNA; a++){ s.hAng[a] = new TH1D(Form("ang%d_%s", a, tag), Form(";%s (deg);tracks", kATitle[a]), 18, 0, 90); s.hAng[a]->SetDirectory(nullptr); }
     for(int a = 0; a < kNA; a++)for(int ib = 0; ib < 5; ib++)for(size_t ir = 0; ir + 1 < kRR.size(); ir++){
-      TH1D* h = new TH1D(Form("h_%s_%d_%d_%zu", tag, a, ib, ir), ";dE/dx (MeV/cm);hits", 400, 0, 40); h->SetDirectory(nullptr);
+      TH1D* h = new TH1D(Form("h_%s_%d_%d_%zu", tag, a, ib, ir), gVar == 1 ? ";dQ/dx (10^{4} e/cm);hits" : ";dE/dx (MeV/cm);hits", 400, 0, 40); h->SetDirectory(nullptr);
       s.h[a][ib][ir].push_back(h); }
     TChain* t = MakeChain(dump, "trk");   // lista separada por comas
     Int_t run, sub, evt, ndau, ndauTrk, ndauShw, nMichOwn, arNMich[3], tpdg, tproc;
     Float_t dEndStop, length, facesStart, facesStop, zStart, zStop;
-    std::vector<float> *dedx = nullptr, *rrStop = nullptr;
+    std::vector<float> *dedx = nullptr, *rrStop = nullptr, *dqdx = nullptr;
+    const double qScale = 1e-4/(TString(tag).BeginsWith("data") ? kCcalData : kCcalMC);   // ADC/cm -> 10^4 e/cm
     t->SetBranchAddress("run", &run); t->SetBranchAddress("subrun", &sub); t->SetBranchAddress("evt", &evt);
     t->SetBranchAddress("length", &length); t->SetBranchAddress("faces_start", &facesStart); t->SetBranchAddress("faces_stop", &facesStop);
     t->SetBranchAddress("zstart", &zStart); t->SetBranchAddress("zstop", &zStop); t->SetBranchAddress("dend_stop", &dEndStop);
@@ -289,6 +296,7 @@ namespace spa {
     t->SetBranchAddress("nmichel_own", &nMichOwn); t->SetBranchAddress("ar_nmichel", arNMich);
     t->SetBranchAddress("truepdg", &tpdg); t->SetBranchAddress("trueprocend", &tproc);
     t->SetBranchAddress("dedx", &dedx); t->SetBranchAddress("rr_stop", &rrStop);
+    if(gVar == 1)t->SetBranchAddress("dqdx", &dqdx);
     for(Long64_t i = 0; i < t->GetEntries(); i++){
       t->GetEntry(i);
       // selección de stopping_protons.C
@@ -326,8 +334,8 @@ namespace spa {
       for(int k = 0; k < 3; k++){ tk.stop[k] = swp ? g->ps[k] : g->pp[k]; tk.mid[k] = 0.5*(g->ps[k] + g->pp[k]); }
       for(size_t k = 0; k < dedx->size(); k++){
         const float rr = (*rrStop)[k];
-        float de = (*dedx)[k];
-        if(de <= 0)continue;
+        float de = gVar == 1 ? (*dqdx)[k]*qScale : (*dedx)[k];
+        if(de <= 0 || (*dedx)[k] <= 0)continue;
         if(!passBragg && rr >= 3)continue;
         if(applyCorr)de *= CorrFactor(ibXZ, de);
         if(applyCorr)de += gRnd.Gaus(0, SmearSigma(ibXZ, de));
@@ -346,9 +354,10 @@ namespace spa {
 void stopping_protons_angle(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC,
                             const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false,
                             const char* corrFile = "", double braggCut = -1, bool twoComp = false,
-                            const char* smearFile = "", double smearScale = 1, double smearCap = 1e9){
+                            const char* smearFile = "", double smearScale = 1, double smearCap = 1e9, int var = 0){
   // corrFile: .root de una pasada anterior; se aplica al MC la corrección por hit con sus rmpv_thetaXZ_<ib> (cierre)
   using namespace spa;
+  gVar = var;
   gStyle->SetOptStat(0);
   if(corrFile[0]){
     TFile fc(corrFile);

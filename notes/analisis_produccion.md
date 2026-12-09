@@ -994,3 +994,20 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   0,992-0,997 para 1,6-2,5 MeV/cm y el campo local: 0,995 corresponde a ~2 MeV/cm, compatible a <= 0,2 %. Si C se pusiera
   dentro de la exponencial (recalibración estricta) saldría 0,98-0,99: se mantiene la fórmula de la nota, con la que se calibró.
   Ojo: `Calorimetry` usa `CalAreaConstant.Plane2` = 1,0156e-3 (la del MC) también en datos si se recalcula el dE/dx allí.
+- **Corrección en carga: dQ/dx datos/MC por rodaja y theta_XZ (9-dic, tarde).** `stopping_protons_angle.C` con `var = 1`:
+  histogramas en carga dQ/dx / C_cal de cada muestra (10^4 e/cm; datos 1,038e-3, MC 1,0156e-3), selección igual (con dE/dx).
+  Toda la estadística (600 + p00b + p01 + p02 = 73.594 trazas rectas de datos; v100-v105 = 43.199 de MC). MPV = par[1] (MPV
+  de la Landau), anchura = FWHM de la convolución. Logs `stopping_protons_all_{q,e}_b6_2c.log`, comparación
+  `test/phase2/dqdx_vs_dedx_ratio.py` -> `dqdx_vs_dedx_ratio.log`.
+  - **Carga, MPV datos/MC:** 0-15 grados 1,00 (rr 25-30, ~4 MeV/cm) -> 1,04 (rr 3-10) -> 1,01 (rr 1-1,5); 15-30: 0,995 -> 1,03;
+    30-45: 0,98-1,01; 45-60: 0,92-0,98; 60-90: 0,86-0,94. Dependencia fuerte con theta_XZ (escala) y suave con dQ/dx (2-4 %
+    dentro de cada intervalo, máximo a dE/dx intermedio). FWHM datos/MC 1,2-1,5 (como en dE/dx).
+  - **Cierre carga -> dE/dx:** f_datos(r_Q Q_MC)/f_MC(Q_MC) (datos: Box ArgoNeuT + RecombinationDataCorrection; MC: Box ArgoNeuT;
+    E 0,525 kV/cm) reproduce el cociente medido en dE/dx a ~1 % (sesgo medio -0,8 %, por usar E fijo en la predicción) en
+    0-60 grados. **Una corrección en carga da el dE/dx: vale el planteamiento del usuario.**
+  - **A ángulo pequeño los datos tienen +3-4 % de carga y el dE/dx de datos sale por debajo del MC por la corrección de
+    recombinación de datos** (0,92/0,195 baja el dE/dx alto): la parte de "dE/dx alto más bajo en datos" a 0-30 grados viene de
+    la corrección, no de la carga. La dependencia con el ángulo sí está en la carga.
+  - **Ojo, carga calibrada del BDT:** `cand_qcal_*` = dQdx·pitch/Integral está en ADC calibrados (XYZ, vida media) SIN dividir
+    por C_cal: `as_mean5_cal` y `ar_charge10_cal` de datos y MC difieren de entrada en 1,038/1,0156 = 1,022. Hay que pasarlas a
+    electrones (dividir por la C_cal de cada muestra) antes de comparar o de entrenar.
