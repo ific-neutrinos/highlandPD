@@ -19,25 +19,22 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (9-dic-2026; detalle en las notas)
 
-- **9-dic, noche (handoff; detalle en `analisis_produccion.md`, desde "g con toda la estadística"). Objetivo: cuánto mejora el
-  acuerdo datos/MC del BDT con la corrección del MC.** Hecho: (1) volcados de protones todos en local (6 GeV `p00b`/`p01`/`p02`
-  + 600; MC v100-v105); g en dE/dx rehecha y primera tabla (`bdtvar_full/tabla.txt`: sist. dE/dx 1-3 %; quedan k_n, 7 GeV,
-  carga calibrada). (2) **Cadena dQ/dx -> dE/dx entendida y cerrada hit a hit** (`dqdx_closure.C`): Box ArgoNeuT (también en la
-  simulación, nota técnica), C_cal datos 1,038e-3 / MC 1,0156e-3, campo LOCAL (0,4867 + mapa del SCE, media 0,525).
-  **`RecombinationDataCorrection` usaba 0,553 kV/cm fijo: arreglado al campo local** (`6d913a7`, efecto -0,2 % en el dE/dx de
-  datos; 0,995 comprobado). **`Calorimetry` usa la C_cal del MC: no vale para datos** (avisos en código y en tiempo de
-  ejecución, `023780f`). (3) **Corrección en CARGA** (decisión del usuario: corregir dQ/dx y derivar dE/dx; MPV = par[1],
-  anchura = FWHM): r_Q datos/MC sobre todo escala por theta_XZ (+3-4 % a 0-30, ~1 a 30-45, -3/-8 % a 45-60, -6/-14 % a
-  60-90) y 2-4 % con la carga; propagada por la cadena reproduce el cociente en dE/dx a ~1 % (`4fe30ff`). A ángulo pequeño el
-  dE/dx alto más bajo en datos lo pone la corrección de recombinación de datos, no la carga. **La carga calibrada del BDT
-  (`cand_qcal_*`) no divide por C_cal: datos y MC difieren de entrada un 2,2 %** (opción `ccalUnits`). (4) **Cósmicos con T0:
-  dedx_stop datos/MC plano ~1,00 (sin T0 subía a 1,06): ancla de MIP = 1,00 (decisión del usuario), variación +-0,7 %.**
-  **En marcha (16:20 local):** tabla en carga con el ancla vieja (`bdtvar_q/`) y validación con cósmicos solo con T0
-  (`bdtvar_t0/`, macro con `cosT0`/`t0Anchor` en el scratchpad `t0val/`: pasar al repositorio). **Siguiente:** tabla definitiva
-  (carga, ancla 1,00, variaciones + ancla +-0,7 %) a 3/6/7 GeV y enseñarla al usuario: cuánto mejora el acuerdo, paso a paso
-  (sin corregir -> unidades C_cal -> corrección en carga). **FNAL:** d01i de MC: v101, v104, v105 hechas y en local; v100 (~10:35
-  CST), v102 (después, ~11:20), v103 (~12:00): traer y repetir lo de T0 con las seis versiones (juntar en
-  `xs_v100to105d01i.root`). Commits sin subir desde `819b5b0`.
+- **9-dic, noche (handoff para el 10-dic; detalle en `analisis_produccion.md`, desde "g con toda la estadística" hasta
+  "Volcados de protones de 3 y 7 GeV"). Objetivo: validar el BDT con la corrección del MC en carga.** Hecho: cadena dQ/dx ->
+  dE/dx cerrada hit a hit; `RecombinationDataCorrection` con el campo local (`6d913a7`); avisos de la C_cal del MC en
+  `Calorimetry` (`023780f`); corrección del MC en CARGA r_Q(Q, theta_XZ) con protones de 6 GeV (MPV = par[1], FWHM), smearing
+  por hit y por traza; carga calibrada del BDT sin C_cal (desfase 2,2 %, `ccalUnits`); **ancla de MIP = 1,00 con cósmicos con
+  T0 (decisión del usuario), +-0,7 %**. **Tabla definitiva (`bdtvar_q1/tabla.txt`): protones a 6 GeV 1,10 -> 1,02 +- 0,04 +-
+  0,04 (cierra); cósmicos sin T0 no valen para la calorimetría** (x mal puesta: el ancla vieja los arreglaba por la razón
+  equivocada). **A 3 y 7 GeV la corrección de 6 GeV no cierra (protones 0,92 y 1,16): calibración por periodo** (escala de MIP
+  con T0: 0,970 / 1,007 / 1,059, mayor junto al cátodo, tipo vida media; 7 GeV varía con el run, RMS 3,6 %); una escala
+  global por periodo no basta. Nota técnica: capítulo nuevo "Detector response: corrections and systematic uncertainties"
+  (`4b_corr/corr.tex`, technote `255a79e`). **En FNAL:** volcados de protones de 3 GeV (gpvm04-06) y 7 GeV (gpvm07-08); d01i de
+  MC v103 (gpvm02) y v102 (gpvm03); v100, v101, v104, v105 en local. **Siguiente (10-dic):** (1) traer volcados y medir r_Q por
+  periodo y en función de la x de la parada (protones; MC de referencia el de 6 GeV); por run a 7 GeV; (2) cósmicos solo con T0
+  en la validación (`cosT0`), con toda la d01i juntada en `xs_v100to105d01i.root`; (3) entender `ar_charge10_cal` de protones
+  (1,19-1,23 a 3 GeV); (4) después, corrección por hit en `dEdxMCCorrection`. Pendiente del usuario: borrar en FNAL lo propuesto
+  (trozos y salidas ya en local). Commits sin subir desde `819b5b0` (highlandPD) y technote desde `1a11aac`.
 - **9-dic (handoff; detalle en `analisis_produccion.md`, "9-dic"). Objetivo: VALIDAR EL BDT** (`opt_bdt_h_cal` 0,18 / `_h1` 0,23) con
   cósmicos y protones secundarios que paran (`dataMC_bdtcontrol.C`). **El dE/dx solo como sistemático (usuario): cubrir la
   diferencia datos/MC, no perseguir su origen.** Hecho: (1) fracción sobre el corte datos/MC sin corregir: cósmicos 1,12/1,17/1,25,

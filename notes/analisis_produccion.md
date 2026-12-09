@@ -1025,3 +1025,34 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   -> dE con la cadena de datos; carga: x r_Q y factor por traza común. `run_bdtcontrol_var.sh` con `MODE=1` añade la fila
   "solo unidades C_cal". Tablas: `bdtvar_q/` (ancla vieja, sin T0), `bdtvar_t0/` (cósmicos solo con T0, MC parcial; macro
   con `cosT0`/`t0Anchor` aún en el scratchpad: pasarla al repositorio).
+- **Tabla definitiva en carga (9-dic, noche; `bdtvar_q1/tabla.txt`; corrección de 6 GeV en carga, ancla de MIP 1,00, por hit
+  aQ, por traza 0,045, variaciones + ancla +-0,7 %).** Fracción BDT > corte, datos/MC:
+
+    | | cósmicos 3 | 6 | 7 | protones 3 | 6 | 7 |
+    |---|---|---|---|---|---|---|
+    | sin corrección | 1,122 | 1,167 | 1,254 | 1,002 | 1,096 | 1,237 |
+    | solo unidades C_cal | 1,096 | 1,146 | 1,250 | 0,995 | 1,086 | 1,235 |
+    | nominal | 1,116 +- 0,034 | 1,141 +- 0,028 | 1,255 +- 0,036 | 0,918 +- 0,041 | **1,018 +- 0,044** | 1,163 +- 0,061 |
+    | sist. calorimetría | +0,020/-0,009 | +0,016/-0,021 | +0,018/-0,031 | +0,009/-0,014 | +0,038/-0,036 | +0,025/-0,036 |
+
+  **Protones a 6 GeV (donde se mide la corrección): 1,10 -> 1,02 +- 0,04 +- 0,04: cierra.** Cósmicos (todos, 96 % sin T0):
+  1,14; con el ancla vieja (todos los cósmicos) salían 1,06 y los protones igual (1,01): el ancla vieja compensaba el sesgo de
+  la x mal puesta de esa muestra, por la razón equivocada. **Los cósmicos sin T0 no valen para validar la calorimetría.**
+  Cósmicos solo con T0 (6 GeV, MC parcial; `bdtvar_t0/`): 1,15 -> 1,07 +- 0,18 (47/126 sobre el corte; no decide); entradas
+  calorimétricas casan al 1 % sin corregir; k_n +6 % (todos: +15 %); Michel datos 0,78-0,84.
+- **Escala de MIP por periodo y por run con cósmicos con T0 (9-dic, noche; `test/phase2/cosmic_mip_runs.C`, log
+  `cosmic_mip_runs.log`; MC de referencia 6 GeV d01i v101+v104+v105).** dedx_stop datos/MC (normalizado al MC del mismo
+  theta_XZ): **3 GeV 0,970 +- 0,004, 6 GeV 1,007 +- 0,004, 7 GeV 1,059 +- 0,005**, plano en theta_XZ. Por run: 3 GeV RMS
+  1,8 % (11 runs, ≈ estadística), 6 GeV 1,0 % (14), **7 GeV 3,6 % (12 runs, 0,995-1,115; 5145 = 55 % a 1,063, 5815 a 1,009)**.
+  Frente a |x| (x < 0): la diferencia entre periodos es mayor junto al cátodo (|x| < 50, deriva larga: 0,934 / 0,982 / 1,055),
+  donde paran los protones del haz: tipo vida media (idea del usuario). **Prueba con una escala de carga global por periodo**
+  (0,969 a 3 GeV, 1,043 a 7 GeV; copia en el scratchpad, `bdtvar_per/`): protones 0,92 (3) y 1,18 (7): no cierra; cósmicos
+  sin T0 de 3 GeV empeoran (1,12 -> 1,23: en esa muestra dedx_stop datos/MC +3 % frente a -3 % con T0). Conclusión: la
+  corrección hay que medirla por periodo con protones y en función de la deriva, no como escala global.
+  **Aparte: `ar_charge10_cal` de protones datos/MC 1,19-1,23 a 3 GeV (1,08 a 6) y no lo mueve ninguna escala** (suma de carga
+  en 10 cm: ¿número de hits?).
+- **Volcados de protones de 3 y 7 GeV (lanzados por el usuario el 9-dic, ~10:45 CST)**: gpvm04 `prot_data_3GeV_p00`, gpvm05
+  `_p01`, gpvm06 `_p02`, gpvm07 `prot_data_7GeV_a` (líneas 1-2420 de `data_7GeV.txt`), gpvm08 `prot_data_7GeV_b` (2421-fin);
+  `run_dump_parallel.sh`, 3 trozos; código FNAL `53f4a7d` (mismo que los de 6 GeV). Referencia de MC: los de 6 GeV (la
+  simulación del detector no depende del momento). Cuota FNAL: 96,5 de 110 GiB antes de borrar; propuesto al usuario borrar
+  trozos ya juntados y salidas ya en local (comprobadas byte a byte), ~27 GB.
