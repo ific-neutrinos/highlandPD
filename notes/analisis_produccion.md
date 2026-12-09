@@ -905,3 +905,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   más ancha en datos. **Ya existe `dEdxMCCorrection`** (usuario, 2023): por hit, escala por (theta_XZ de DirectionStart,
   dE/dx) + smearing Landau + Gauss, tablas `pdCorrections/data/dEdxMC_{1,2}.dat` (0-60 y 60-90 grados, escala 1,00-1,19 > 1:
   sin la recombinación de datos). Plan: rehacer sus tablas con este método.
+- **Limpieza de las rodajas (9-dic, tarde).** El bulto a la izquierda del pico (2-5 MeV/cm en rr 4-10) NO son protones que
+  paran: en el MC, en rr 8-10, 45 % protones que interaccionan (rr equivocado), 36 % otras partículas, 9 % p que paran. El
+  chi2 de protón no se usa para limpiar (usa el propio dE/dx frente a rr: seleccionaría las trazas de datos parecidas a la
+  plantilla del MC y sesgaría el cociente). **Etiqueta de Bragg** (mediana del dE/dx a rr < 2 cm > 6, solo para las rodajas
+  con rr >= 3 cm, umbral bajo para no sesgar los ángulos grandes): pasa 0,82 en datos / 0,83 en MC; bulto en rr 8-10 de 15 a
+  7 % de los hits. **Ajuste de dos componentes** (señal + bulto, otra Landau⊗Gauss con la MPV < 0,85 del pico): chi2/ndf del
+  MC de ~9 a ~2. **El cociente de MPV cambia < 0,5 % con cualquier limpieza** (logs `stopping_protons_lg_6GeV_h10_{b6,2c,b6_2c}.log`);
+  la FWHM sigue ~1,4 más ancha en datos. Propuesto nominal: etiqueta de Bragg + dos componentes; una componente, variación.
+  Figura `figs_stopping_protons/lg_b6_2c_slices.png` (`stopping_protons_slices2.C`).

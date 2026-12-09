@@ -56,7 +56,10 @@ namespace spa {
   // parametrización del tutorial langaus, par[1] ES la MPV de la Landau (mpc = par[1] + 0,22278 par[0]); se guardan por
   // separado la MPV de la Landau (escala), sigma_L (anchura de la Landau), sigma_G (resolución), y el pico y la FWHM de la
   // convolución (la FWHM no sufre la degeneración entre las dos anchuras).
-  struct LG { bool ok = false; double mpvL = -1, empvL = 0, sL = 0, esL = 0, sG = 0, esG = 0, peak = -1, fwhm = 0, chi2ndf = 0; };
+  struct LG { bool ok = false; double mpvL = -1, empvL = 0, sL = 0, esL = 0, sG = 0, esG = 0, peak = -1, fwhm = 0, chi2ndf = 0, fbkg = 0; };
+  bool gTwoComp = false;   // ajuste de dos componentes (señal + bulto de la izquierda)
+  double gLo2 = 0.3;       // límite inferior del ajuste de dos componentes, en unidades del máximo
+  double langaufun2(double* x, double* par){ return langaufun(x, par) + langaufun(x, par + 4); }
   double gLo = 0.7, gHi = 2.5;   // rango del ajuste, en unidades del máximo del histograma
   LG FitLG(TH1D* h, int minEntries = 300){
     LG r;
@@ -68,14 +71,30 @@ namespace spa {
     f.SetParLimits(0, 0.005*mode, 0.5*mode); f.SetParLimits(1, 0.5*mode, 1.5*mode); f.SetParLimits(3, 0.005*mode, 0.6*mode);
     f.SetNpx(1000);
     if(h->Fit(&f, "QRN0") != 0)return r;
+    double par[4]; for(int i = 0; i < 4; i++)par[i] = f.GetParameter(i);
+    double err[4]; for(int i = 0; i < 4; i++)err[i] = f.GetParError(i);
+    r.chi2ndf = f.GetNDF() > 0 ? f.GetChisquare()/f.GetNDF() : 0;
+    if(gTwoComp){
+      // señal + bulto de la izquierda (protones que interaccionan y otras partículas: rr equivocado), otra Landau⊗Gauss con
+      // la MPV por debajo del pico de la señal; rango más amplio por abajo para verlo
+      const double lo2 = std::max(h->GetXaxis()->GetXmin(), gLo2*mode);
+      TF1 f2(Form("lg2_%s", h->GetName()), langaufun2, lo2, hi, 8);
+      f2.SetParameters(par[0], par[1], par[2], par[3], 0.1*mode, 0.6*mode, 0.15*par[2], 0.15*mode);
+      f2.SetParLimits(0, 0.005*mode, 0.5*mode); f2.SetParLimits(1, 0.5*mode, 1.5*mode); f2.SetParLimits(3, 0.005*mode, 0.6*mode);
+      f2.SetParLimits(4, 0.01*mode, 0.6*mode); f2.SetParLimits(5, 0.25*mode, 0.85*mode); f2.SetParLimits(6, 0, par[2]); f2.SetParLimits(7, 0.02*mode, 0.6*mode);
+      f2.SetNpx(1000);
+      if(h->Fit(&f2, "QRN0") != 0)return r;
+      for(int i = 0; i < 4; i++){ par[i] = f2.GetParameter(i); err[i] = f2.GetParError(i); }
+      r.chi2ndf = f2.GetNDF() > 0 ? f2.GetChisquare()/f2.GetNDF() : 0;
+      r.fbkg = f2.GetParameter(6)/(f2.GetParameter(2) + f2.GetParameter(6));
+    }
     r.ok = true;
-    r.sL = f.GetParameter(0); r.esL = f.GetParError(0); r.mpvL = f.GetParameter(1); r.empvL = f.GetParError(1);
-    r.sG = f.GetParameter(3); r.esG = f.GetParError(3); r.chi2ndf = f.GetNDF() > 0 ? f.GetChisquare()/f.GetNDF() : 0;
-    r.peak = f.GetMaximumX(lo, hi);
-    // FWHM de la convolución (sin el corte del rango del ajuste)
-    f.SetRange(0.3*mode, 4*mode);
-    const double ymax = f.Eval(r.peak);
-    const double x1 = f.GetX(0.5*ymax, 0.3*mode, r.peak), x2 = f.GetX(0.5*ymax, r.peak, 4*mode);
+    r.sL = par[0]; r.esL = err[0]; r.mpvL = par[1]; r.empvL = err[1]; r.sG = par[3]; r.esG = err[3];
+    // pico y FWHM de la señal sola
+    TF1 fs(Form("lgs_%s", h->GetName()), langaufun, 0.3*mode, 4*mode, 4); fs.SetParameters(par); fs.SetNpx(2000);
+    r.peak = fs.GetMaximumX(0.3*mode, 4*mode);
+    const double ymax = fs.Eval(r.peak);
+    const double x1 = fs.GetX(0.5*ymax, 0.3*mode, r.peak), x2 = fs.GetX(0.5*ymax, r.peak, 4*mode);
     r.fwhm = x2 - x1;
     return r;
   }
@@ -141,7 +160,7 @@ namespace spa {
 
   int Bin(const std::vector<double>& b, double x){ for(size_t i = 0; i + 1 < b.size(); i++)if(x >= b[i] && x < b[i + 1])return i; return -1; }
 
-  void Fill(const char* dump, const char* xs, Sample& s, const char* tag, double tmCut, double hsegMax, bool trueP, bool applyCorr = false){
+  void Fill(const char* dump, const char* xs, Sample& s, const char* tag, double tmCut, double hsegMax, bool trueP, bool applyCorr = false, double braggCut = -1){
     const std::multimap<Key, Geo> geo = LoadXS(xs);
     s.hHseg = new TH1D(Form("hseg_%s", tag), ";cand_hseg_max (deg);tracks", 60, 0, 60); s.hHseg->SetDirectory(nullptr);
     for(int a = 0; a < kNA; a++){ s.hAng[a] = new TH1D(Form("ang%d_%s", a, tag), Form(";%s (deg);tracks", kATitle[a]), 18, 0, 90); s.hAng[a]->SetDirectory(nullptr); }
@@ -185,10 +204,16 @@ namespace spa {
       const double ang[kNA] = {std::atan2(dx, dz)*TMath::RadToDeg(), std::atan2(dy, dz)*TMath::RadToDeg(), std::acos(std::min(1., dx))*TMath::RadToDeg()};
       for(int a = 0; a < kNA; a++)s.hAng[a]->Fill(ang[a]);
       const int ibXZ = Bin(kAB, ang[0]);
+      // etiqueta de pico de Bragg (mediana del dE/dx a rr < 2 cm > braggCut): solo para las rodajas con rr >= 3 cm, para que
+      // la etiqueta no use los hits de la sonda; quita parte de los protones que interaccionan y de otras partículas
+      bool passBragg = true;
+      if(braggCut > 0){ std::vector<float> v; for(size_t k = 0; k < dedx->size(); k++)if((*dedx)[k] > 0 && (*rrStop)[k] < 2)v.push_back((*dedx)[k]);
+        std::sort(v.begin(), v.end()); passBragg = v.size() >= 2 && v[v.size()/2] > braggCut; }
       for(size_t k = 0; k < dedx->size(); k++){
         const float rr = (*rrStop)[k];
         float de = (*dedx)[k];
         if(de <= 0)continue;
+        if(!passBragg && rr >= 3)continue;
         if(applyCorr)de *= CorrFactor(ibXZ, de);
         if(de > 40)continue;
         const int ir = Bin(kRR, rr); if(ir < 0)continue;
@@ -202,7 +227,7 @@ namespace spa {
 
 void stopping_protons_angle(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC,
                             const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false,
-                            const char* corrFile = ""){
+                            const char* corrFile = "", double braggCut = -1, bool twoComp = false){
   // corrFile: .root de una pasada anterior; se aplica al MC la corrección por hit con sus rmpv_thetaXZ_<ib> (cierre)
   using namespace spa;
   gStyle->SetOptStat(0);
@@ -212,8 +237,10 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
     printf("Corrección por hit del MC desde %s\n", corrFile);
   }
   Sample sd, sm;
-  Fill(dumpData, xsData, sd, "data", tmCut, hsegMax, false);
-  Fill(dumpMC, xsMC, sm, "mc", tmCut, hsegMax, mcTrueP, corrFile[0] != 0);
+  gTwoComp = twoComp;
+  Fill(dumpData, xsData, sd, "data", tmCut, hsegMax, false, false, braggCut);
+  Fill(dumpMC, xsMC, sm, "mc", tmCut, hsegMax, mcTrueP, corrFile[0] != 0, braggCut);
+  printf("Etiqueta de Bragg: %s; ajuste de %s\n", braggCut > 0 ? Form("mediana rr < 2 cm > %.1f (rodajas rr >= 3)", braggCut) : "no", twoComp ? "dos componentes (señal + bulto)" : "una componente");
   const int col[5] = {kBlue + 1, kAzure + 7, kGreen + 2, kOrange + 7, kRed + 1};
   const int mk[5] = {20, 21, 22, 23, 33};
   const int NQ = 5;
@@ -233,7 +260,7 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
              sd.hAng[a]->Integral(sd.hAng[a]->FindBin(kAB[ib] + 1e-3), sd.hAng[a]->FindBin(kAB[ib + 1] - 1e-3)),
              sm.hAng[a]->Integral(sm.hAng[a]->FindBin(kAB[ib] + 1e-3), sm.hAng[a]->FindBin(kAB[ib + 1] - 1e-3)));
       printf("    %9s %7s %7s | %6s %6s %6s | %6s %6s %6s | %6s %6s %6s | %6s | %5s %5s\n", "rr (cm)", "hits d", "hits MC",
-             "MPV d", "MPV MC", "r", "sL d", "sL MC", "r", "sG d", "sG MC", "r", "pico r", "FWHM", "r", "chi2d", "chi2m");
+             "MPV d", "MPV MC", "r", "sL d", "sL MC", "r", "sG d", "sG MC", "r", "pico r", "FWHM", "r", "chi2d", "chi2m"); if(twoComp)printf("    (fondo: fracción del bulto en datos / MC al final de cada línea)\n");
       for(size_t ir = 0; ir + 1 < kRR.size(); ir++){
         TH1D *hd = sd.h[a][ib][ir][0], *hm = sm.h[a][ib][ir][0];
         const LG fd = FitLG(hd), fm = FitLG(hm);
@@ -244,6 +271,7 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
         printf("    %4.1f-%4.1f %7.0f %7.0f | %6.3f %6.3f %6.3f | %6.3f %6.3f %6.3f | %6.3f %6.3f %6.3f | %6.3f | %6.3f %6.3f | %5.1f %5.1f\n",
                kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries(), fd.mpvL, fm.mpvL, rm.first, fd.sL, fm.sL, rl.first,
                fd.sG, fm.sG, rg.first, rp, fm.fwhm, rf, fd.chi2ndf, fm.chi2ndf);
+        if(twoComp)printf("        bulto %.3f / %.3f\n", fd.fbkg, fm.fbkg);
         const double v[NQ] = {rm.first, rp, rl.first, rg.first, rf}, ev[NQ] = {rm.second, rm.second, rl.second, rg.second, 0.};
         for(int q = 0; q < NQ; q++){ const int n = g[q]->GetN(); g[q]->SetPoint(n, fm.mpvL, v[q]); g[q]->SetPointError(n, fm.empvL, ev[q]); }
         hd->Write(); hm->Write();
