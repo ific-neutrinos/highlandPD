@@ -19,6 +19,7 @@
 #include "TTree.h"
 #include "TH1D.h"
 #include "TF1.h"
+#include "TGraph.h"
 #include "TGraphErrors.h"
 #include "TMultiGraph.h"
 #include "TCanvas.h"
@@ -32,6 +33,7 @@
 #include <cstdio>
 #include <map>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace spa {
@@ -49,20 +51,33 @@ namespace spa {
     return par[2]*step*sum*invsq2pi/par[3];
   }
 
-  // MPV del dE/dx de un histograma: máximo de la Landau⊗Gauss ajustada alrededor del pico. Devuelve -1 si no hay estadística.
-  bool FitMPV(TH1D* h, double& mpv, double& err, int minEntries = 200){
-    mpv = -1; err = 0;
-    if(h->GetEntries() < minEntries)return false;
+  // Ajuste Landau⊗Gauss de un histograma de dE/dx (9-dic, tras la nota técnica de la tesis, cap. 3: el parámetro de
+  // posición de la Landau de ROOT no es su MPV, y el máximo de la convolución tampoco: depende de sigma_G). Con la
+  // parametrización del tutorial langaus, par[1] ES la MPV de la Landau (mpc = par[1] + 0,22278 par[0]); se guardan por
+  // separado la MPV de la Landau (escala), sigma_L (anchura de la Landau), sigma_G (resolución), y el pico y la FWHM de la
+  // convolución (la FWHM no sufre la degeneración entre las dos anchuras).
+  struct LG { bool ok = false; double mpvL = -1, empvL = 0, sL = 0, esL = 0, sG = 0, esG = 0, peak = -1, fwhm = 0, chi2ndf = 0; };
+  double gLo = 0.7, gHi = 2.5;   // rango del ajuste, en unidades del máximo del histograma
+  LG FitLG(TH1D* h, int minEntries = 300){
+    LG r;
+    if(h->GetEntries() < minEntries)return r;
     const double mode = h->GetBinCenter(h->GetMaximumBin());
-    const double lo = std::max(h->GetXaxis()->GetXmin(), 0.75*mode), hi = std::min(h->GetXaxis()->GetXmax(), 1.8*mode);
+    const double lo = std::max(h->GetXaxis()->GetXmin(), gLo*mode), hi = std::min(h->GetXaxis()->GetXmax(), gHi*mode);
     TF1 f(Form("lg_%s", h->GetName()), langaufun, lo, hi, 4);
     f.SetParameters(0.06*mode, mode, h->Integral("width"), 0.08*mode);
-    f.SetParLimits(0, 0.005*mode, 0.5*mode); f.SetParLimits(3, 0.005*mode, 0.6*mode);
-    const int st = h->Fit(&f, "QRN0");
-    if(st != 0)return false;
-    mpv = f.GetMaximumX(lo, hi);
-    err = f.GetParError(1);   // error de la MPV de la Landau como aproximación del de la máxima
-    return true;
+    f.SetParLimits(0, 0.005*mode, 0.5*mode); f.SetParLimits(1, 0.5*mode, 1.5*mode); f.SetParLimits(3, 0.005*mode, 0.6*mode);
+    f.SetNpx(1000);
+    if(h->Fit(&f, "QRN0") != 0)return r;
+    r.ok = true;
+    r.sL = f.GetParameter(0); r.esL = f.GetParError(0); r.mpvL = f.GetParameter(1); r.empvL = f.GetParError(1);
+    r.sG = f.GetParameter(3); r.esG = f.GetParError(3); r.chi2ndf = f.GetNDF() > 0 ? f.GetChisquare()/f.GetNDF() : 0;
+    r.peak = f.GetMaximumX(lo, hi);
+    // FWHM de la convolución (sin el corte del rango del ajuste)
+    f.SetRange(0.3*mode, 4*mode);
+    const double ymax = f.Eval(r.peak);
+    const double x1 = f.GetX(0.5*ymax, 0.3*mode, r.peak), x2 = f.GetX(0.5*ymax, r.peak, 4*mode);
+    r.fwhm = x2 - x1;
+    return r;
   }
 
   // rodajas de rr (cm): el primer cm fuera (el último hit no es fiable)
@@ -114,9 +129,19 @@ namespace spa {
     return i1 > i0 ? s/(i1 - i0) : -1;
   }
 
+  // Corrección por hit del dE/dx del MC (prueba de cierre): dE/dx -> g_ib(dE/dx) x dE/dx, con g_ib = r de la MPV de la
+  // Landau frente a la MPV del MC en el intervalo ib de theta_XZ (de una pasada anterior: rmpv_thetaXZ_<ib>), interpolada
+  // linealmente y constante fuera del intervalo medido. Solo depende del dE/dx del hit y del ángulo de la traza.
+  TGraph* gCorr[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+  double CorrFactor(int ib, double de){
+    if(ib < 0 || !gCorr[ib] || gCorr[ib]->GetN() < 2)return 1;
+    const double x0 = gCorr[ib]->GetX()[0], x1 = gCorr[ib]->GetX()[gCorr[ib]->GetN() - 1];
+    return gCorr[ib]->Eval(std::min(x1, std::max(x0, de)));
+  }
+
   int Bin(const std::vector<double>& b, double x){ for(size_t i = 0; i + 1 < b.size(); i++)if(x >= b[i] && x < b[i + 1])return i; return -1; }
 
-  void Fill(const char* dump, const char* xs, Sample& s, const char* tag, double tmCut, double hsegMax, bool trueP){
+  void Fill(const char* dump, const char* xs, Sample& s, const char* tag, double tmCut, double hsegMax, bool trueP, bool applyCorr = false){
     const std::multimap<Key, Geo> geo = LoadXS(xs);
     s.hHseg = new TH1D(Form("hseg_%s", tag), ";cand_hseg_max (deg);tracks", 60, 0, 60); s.hHseg->SetDirectory(nullptr);
     for(int a = 0; a < kNA; a++){ s.hAng[a] = new TH1D(Form("ang%d_%s", a, tag), Form(";%s (deg);tracks", kATitle[a]), 18, 0, 90); s.hAng[a]->SetDirectory(nullptr); }
@@ -159,9 +184,13 @@ namespace spa {
       const double dx = std::fabs(g->dir[0]), dy = std::fabs(g->dir[1]), dz = std::fabs(g->dir[2]);
       const double ang[kNA] = {std::atan2(dx, dz)*TMath::RadToDeg(), std::atan2(dy, dz)*TMath::RadToDeg(), std::acos(std::min(1., dx))*TMath::RadToDeg()};
       for(int a = 0; a < kNA; a++)s.hAng[a]->Fill(ang[a]);
+      const int ibXZ = Bin(kAB, ang[0]);
       for(size_t k = 0; k < dedx->size(); k++){
-        const float rr = (*rrStop)[k], de = (*dedx)[k];
-        if(de <= 0 || de > 40)continue;
+        const float rr = (*rrStop)[k];
+        float de = (*dedx)[k];
+        if(de <= 0)continue;
+        if(applyCorr)de *= CorrFactor(ibXZ, de);
+        if(de > 40)continue;
         const int ir = Bin(kRR, rr); if(ir < 0)continue;
         for(int a = 0; a < kNA; a++){ const int ib = Bin(kAB, ang[a]); if(ib >= 0)s.h[a][ib][ir][0]->Fill(de); }
       }
@@ -172,45 +201,69 @@ namespace spa {
 }
 
 void stopping_protons_angle(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC,
-                            const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false){
+                            const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false,
+                            const char* corrFile = ""){
+  // corrFile: .root de una pasada anterior; se aplica al MC la corrección por hit con sus rmpv_thetaXZ_<ib> (cierre)
   using namespace spa;
   gStyle->SetOptStat(0);
+  if(corrFile[0]){
+    TFile fc(corrFile);
+    for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gCorr[ib] = (TGraph*)g->Clone(Form("corr%d", ib)); } }
+    printf("Corrección por hit del MC desde %s\n", corrFile);
+  }
   Sample sd, sm;
   Fill(dumpData, xsData, sd, "data", tmCut, hsegMax, false);
-  Fill(dumpMC, xsMC, sm, "mc", tmCut, hsegMax, mcTrueP);
+  Fill(dumpMC, xsMC, sm, "mc", tmCut, hsegMax, mcTrueP, corrFile[0] != 0);
   const int col[5] = {kBlue + 1, kAzure + 7, kGreen + 2, kOrange + 7, kRed + 1};
   const int mk[5] = {20, 21, 22, 23, 33};
+  const int NQ = 5;
+  const char* qn[NQ] = {"rmpv", "rpeak", "rsl", "rsg", "rfwhm"};
+  const char* qt[NQ] = {"Landau MPV data / MC", "peak of Landau#otimesGauss data / MC", "#sigma_{L} data / MC", "#sigma_{G} data / MC", "FWHM data / MC"};
+  const double qlo[NQ] = {0.70, 0.70, 0.4, 0.4, 0.6}, qhi[NQ] = {1.10, 1.10, 1.8, 1.8, 1.8};
   TFile fo(Form("%s.root", figs), "RECREATE");
   for(int a = 0; a < kNA; a++){
-    printf("\n=== %s: MPV (Landau⊗Gauss) por rodaja de rr; r = datos/MC\n", kAName[a]);
-    TMultiGraph* mg = new TMultiGraph(); TLegend* lg = new TLegend(0.13, 0.13, 0.40, 0.38); lg->SetBorderSize(0); lg->SetFillStyle(0);
+    printf("\n=== %s: Landau⊗Gauss por rodaja de rr (MPV = de la Landau; pico y FWHM = de la convolución); r = datos/MC\n", kAName[a]);
+    TMultiGraph* mg[NQ]; for(int q = 0; q < NQ; q++)mg[q] = new TMultiGraph();
+    TLegend* lg = new TLegend(0.13, 0.13, 0.45, 0.40); lg->SetBorderSize(0); lg->SetFillStyle(0);
     for(int ib = 0; ib + 1 < (int)kAB.size(); ib++){
-      TGraphErrors* g = new TGraphErrors(); g->SetName(Form("r_%s_%d", kAName[a], ib));
+      TGraphErrors* g[NQ];
+      for(int q = 0; q < NQ; q++){ g[q] = new TGraphErrors(); g[q]->SetName(Form("%s_%s_%d", qn[q], kAName[a], ib));
+        g[q]->SetMarkerStyle(mk[ib]); g[q]->SetMarkerColor(col[ib]); g[q]->SetLineColor(col[ib]); g[q]->SetMarkerSize(1.1); }
       printf("  %s en [%.0f, %.0f): trazas datos %.0f, MC %.0f\n", kATitle[a], kAB[ib], kAB[ib + 1],
              sd.hAng[a]->Integral(sd.hAng[a]->FindBin(kAB[ib] + 1e-3), sd.hAng[a]->FindBin(kAB[ib + 1] - 1e-3)),
              sm.hAng[a]->Integral(sm.hAng[a]->FindBin(kAB[ib] + 1e-3), sm.hAng[a]->FindBin(kAB[ib + 1] - 1e-3)));
-      printf("    %9s %8s %8s %9s %9s %7s\n", "rr (cm)", "hits d", "hits MC", "MPV datos", "MPV MC", "r");
+      printf("    %9s %7s %7s | %6s %6s %6s | %6s %6s %6s | %6s %6s %6s | %6s | %5s %5s\n", "rr (cm)", "hits d", "hits MC",
+             "MPV d", "MPV MC", "r", "sL d", "sL MC", "r", "sG d", "sG MC", "r", "pico r", "FWHM", "r", "chi2d", "chi2m");
       for(size_t ir = 0; ir + 1 < kRR.size(); ir++){
         TH1D *hd = sd.h[a][ib][ir][0], *hm = sm.h[a][ib][ir][0];
-        double md, ed, mm, em;
-        const bool okd = FitMPV(hd, md, ed), okm = FitMPV(hm, mm, em);
-        if(!okd || !okm){ printf("    %4.1f-%4.1f %8.0f %8.0f   (sin ajuste)\n", kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries()); continue; }
-        const double r = md/mm, er = r*std::sqrt(std::pow(ed/md, 2) + std::pow(em/mm, 2));
-        printf("    %4.1f-%4.1f %8.0f %8.0f %9.3f %9.3f %7.3f\n", kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries(), md, mm, r);
-        const int n = g->GetN(); g->SetPoint(n, mm, r); g->SetPointError(n, em, er);
+        const LG fd = FitLG(hd), fm = FitLG(hm);
+        if(!fd.ok || !fm.ok){ printf("    %4.1f-%4.1f %7.0f %7.0f   (sin ajuste)\n", kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries()); continue; }
+        auto R = [](double x, double ex, double y, double ey){ const double r = x/y; return std::make_pair(r, r*std::sqrt(std::pow(ex/x, 2) + std::pow(ey/y, 2))); };
+        const auto rm = R(fd.mpvL, fd.empvL, fm.mpvL, fm.empvL), rl = R(fd.sL, fd.esL, fm.sL, fm.esL), rg = R(fd.sG, fd.esG, fm.sG, fm.esG);
+        const double rp = fd.peak/fm.peak, rf = fd.fwhm/fm.fwhm;
+        printf("    %4.1f-%4.1f %7.0f %7.0f | %6.3f %6.3f %6.3f | %6.3f %6.3f %6.3f | %6.3f %6.3f %6.3f | %6.3f | %6.3f %6.3f | %5.1f %5.1f\n",
+               kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries(), fd.mpvL, fm.mpvL, rm.first, fd.sL, fm.sL, rl.first,
+               fd.sG, fm.sG, rg.first, rp, fm.fwhm, rf, fd.chi2ndf, fm.chi2ndf);
+        const double v[NQ] = {rm.first, rp, rl.first, rg.first, rf}, ev[NQ] = {rm.second, rm.second, rl.second, rg.second, 0.};
+        for(int q = 0; q < NQ; q++){ const int n = g[q]->GetN(); g[q]->SetPoint(n, fm.mpvL, v[q]); g[q]->SetPointError(n, fm.empvL, ev[q]); }
         hd->Write(); hm->Write();
       }
-      g->SetMarkerStyle(mk[ib]); g->SetMarkerColor(col[ib]); g->SetLineColor(col[ib]); g->SetMarkerSize(1.2);
-      if(g->GetN() > 0){ mg->Add(g, "PL"); lg->AddEntry(g, Form("%s %.0f-%.0f#circ", kATitle[a], kAB[ib], kAB[ib + 1]), "pl"); }
-      g->Write();
+      if(g[0]->GetN() > 0){ for(int q = 0; q < NQ; q++)mg[q]->Add(g[q], "PL"); lg->AddEntry(g[0], Form("%s %.0f-%.0f#circ", kATitle[a], kAB[ib], kAB[ib + 1]), "pl"); }
+      for(int q = 0; q < NQ; q++)g[q]->Write();
     }
-    TCanvas cv("cv", "", 900, 650); gPad->SetGridy(); gPad->SetLeftMargin(0.12);
-    mg->SetTitle(Form(";MPV of dE/dx in MC (MeV/cm);MPV data / MPV MC"));
-    mg->Draw("A"); mg->SetMinimum(0.70); mg->SetMaximum(1.10);
-    TLine l(mg->GetXaxis()->GetXmin(), 1, mg->GetXaxis()->GetXmax(), 1); l.SetLineStyle(2); l.Draw();
-    lg->Draw();
-    TLatex tt; tt.SetNDC(); tt.SetTextSize(0.035);
-    tt.DrawLatex(0.12, 0.93, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, stopping secondary protons, straight (hseg_{max} < %.0f#circ)%s", hsegMax, mcTrueP ? ", MC true p" : ""));
+    TCanvas cv("cv", "", 1500, 1000); cv.Divide(2, 2);
+    const int show[4] = {0, 4, 2, 3};
+    for(int p = 0; p < 4; p++){
+      const int q = show[p];
+      cv.cd(p + 1); gPad->SetGridy(); gPad->SetLeftMargin(0.12);
+      mg[q]->SetTitle(Form(";Landau MPV of dE/dx in MC (MeV/cm);%s", qt[q]));
+      mg[q]->Draw("A"); mg[q]->SetMinimum(qlo[q]); mg[q]->SetMaximum(qhi[q]);
+      TLine* l = new TLine(mg[q]->GetXaxis()->GetXmin(), 1, mg[q]->GetXaxis()->GetXmax(), 1); l->SetLineStyle(2); l->Draw();
+      if(p == 0)lg->Draw();
+      TLatex tt; tt.SetNDC(); tt.SetTextSize(0.04);
+      tt.DrawLatex(0.12, 0.93, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, stopping p, straight (hseg < %.0f#circ)%s%s", hsegMax,
+                                    mcTrueP ? ", MC true p" : "", corrFile[0] ? ", MC corrected" : ""));
+    }
     cv.SaveAs(Form("%s_%s.png", figs, kAName[a])); cv.SaveAs(Form("%s_%s.pdf", figs, kAName[a]));
   }
   // distribuciones de los ángulos y de la rectitud

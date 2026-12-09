@@ -894,3 +894,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   rectitud (< 5, < 20) y con solo protones true en el MC (desplaza ~0,5-1 %). theta_XZ y el ángulo con E están
   correlacionados (sin separar aún; hace falta más MC). Charla de 2023 (sin recombinación): +8 % a 0-15, -14 % a 60-90.
   Usuario: el factor final r(dE/dx del hit, ángulo de la traza o local), sin rr; trazas rectas.
+- **Caracterización Landau⊗Gauss (9-dic, tarde; `stopping_protons_angle.C` reescrito; logs `stopping_protons_lg_6GeV_h10{,_corr1}.log`,
+  figuras `figs_stopping_protons/lg_*`).** Con la parametrización del tutorial langaus, par[1] ES la MPV de la Landau
+  (comprobado numéricamente); el máximo de la convolución depende además de sigma_G. Los protones lentos están en el régimen
+  de Vavilov (kappa ~ 1-2: casi gaussiano): sigma_L sale 0,03-0,1 MeV/cm y no se determina (degenerado con sigma_G); MPV de
+  la Landau y pico de la convolución difieren ~1 %. Anchura: FWHM de la convolución y sigma_G. **Datos más anchos que el MC:**
+  sigma_G datos/MC 1,3-1,5 a 4-9 MeV/cm y theta_XZ < 45 (1,2 a 45-60); FWHM 1,4 a dE/dx < 7. **Cierre de la escala:** con
+  g(dE/dx del hit, theta_XZ) = cociente de MPV frente a la MPV del MC (interpolado, constante fuera) aplicado hit a hit al
+  MC, el cociente de MPV vuelve a 1,000 +- 0,01 (salvo ajustes fallidos y la estadística de 45-60); la FWHM queda 1,1-1,5
+  más ancha en datos. **Ya existe `dEdxMCCorrection`** (usuario, 2023): por hit, escala por (theta_XZ de DirectionStart,
+  dE/dx) + smearing Landau + Gauss, tablas `pdCorrections/data/dEdxMC_{1,2}.dat` (0-60 y 60-90 grados, escala 1,00-1,19 > 1:
+  sin la recombinación de datos). Plan: rehacer sus tablas con este método.
