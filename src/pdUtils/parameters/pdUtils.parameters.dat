@@ -4,8 +4,8 @@ Space charge map (in pdUtils/data). The alternative map is SCE_Alternate_v4_EFie
 
 --- Calorimetry --------
 Nominal electric field (kV/cm) and ModBox recombination parameters used by
-Calorimetry. Note: RecombinationDataCorrection uses its own values
-(E = 0.553 kV/cm); it is not known whether the difference is intended.
+Calorimetry (as the reconstruction, CalibrationdEdXPDSP: detProp.Efield() corrected with the SCE map at each hit).
+RecombinationDataCorrection uses the same local field since 9-dic-2026 (before, a fixed 0.553 kV/cm).
  < pdUtils.Calorimetry.Efield  = 0.4867 >
  < pdUtils.Calorimetry.ModBoxA = 0.930  >
  < pdUtils.Calorimetry.ModBoxB = 0.212  >
@@ -15,6 +15,9 @@ Drift velocity (cm/us) and APA x position (cm), for the lifetime correction
  < pdUtils.Calorimetry.APAx   = 368.351  >
 
 Calibration constants from ADC area to electrons, per plane
+WARNING (9-dic-2026): these are the MC ones (plane 2: 1.0156e-3). The data reconstruction used
+1.038e-3 (pdune_sp_calorimetryalgdata, calorimetry_pdune.fcl). Recomputing dE/dx from dQdx in DATA with this class gives a
+dE/dx ~2 % too high at MIP (more at high dE/dx), and with the ArgoNeuT ModBox it also undoes RecombinationDataCorrection.
  < pdUtils.Calorimetry.CalAreaConstant.Plane0 = 1.04e-3   >
  < pdUtils.Calorimetry.CalAreaConstant.Plane1 = 1.04e-3   >
  < pdUtils.Calorimetry.CalAreaConstant.Plane2 = 1.0156e-3 >

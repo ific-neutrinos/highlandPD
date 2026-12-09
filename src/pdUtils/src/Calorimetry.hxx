@@ -68,6 +68,9 @@ public:
   void ApplyXCalibration(AnaHitPD &hit) const;
   void ApplyYZCalibration(AnaHitPD &hit) const;
 
+  /// WARNING (9-dic-2026): the CalAreaConstants are the MC ones (plane 2: 1.0156e-3). The data reconstruction used
+  /// 1.038e-3 (pdune_sp_calorimetryalgdata, calorimetry_pdune.fcl). Recomputing dE/dx from dQdx in DATA with this class gives a
+  /// dE/dx ~2 % too high at MIP (more at high dE/dx), and with the ArgoNeuT ModBox it also undoes RecombinationDataCorrection.
   void ApplyRecombination(AnaParticlePD* part) const;
   void ApplyRecombination(AnaHitPD &hit) const;
   void ApplyRecombination(AnaParticlePD* part, const CaloContext& ctx) const;
@@ -89,6 +92,7 @@ protected:
   void CreateXCalHistogram();
   void CreateYZCalHistogram();
 
+  /// WARNING: MC calibration constants (see ApplyRecombination); not valid for data
   double GetElectronsFromADCArea(double dQdx, int PlaneID) const {return dQdx/_CalAreaConstants[PlaneID];}
 
   TH1F* _h_norm;

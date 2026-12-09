@@ -310,6 +310,9 @@ void Calorimetry::ApplyRecombination(AnaHitPD &hit) const {
 void Calorimetry::ApplyRecombination(AnaHitPD &hit, const CaloContext& ctx) const {
 //********************************************************************
 
+  // WARNING (9-dic-2026): the CalAreaConstants are the MC ones (plane 2: 1.0156e-3). The data reconstruction used
+  // 1.038e-3 (pdune_sp_calorimetryalgdata, calorimetry_pdune.fcl). Recomputing dE/dx from dQdx in DATA with this class gives a
+  // dE/dx ~2 % too high at MIP (more at high dE/dx), and with the ArgoNeuT ModBox it also undoes RecombinationDataCorrection.
   double dQdx_e = GetElectronsFromADCArea(hit.dQdx,hit.PlaneID); //electrons from ADC area
   double rho = 1.38877;                                          //LAr density in g/cm³
   double Wion = 1000./4.237e7;                                   //Wion in MeV/e

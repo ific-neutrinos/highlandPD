@@ -1,3 +1,4 @@
+#include <iostream>
 #include "LifetimeVariation.hxx"
 #include "pdDataFiles.hxx"
 #include "pdServiceManager.hxx"
@@ -25,6 +26,14 @@ void LifetimeVariation::Apply(const ToyExperiment& toy, AnaEventC& event){
   // Get the SystBox for this event. The SystBox contains vector of objects that are relevant for this systematic.
   // In this way the loop over objects is restricted to the ones that really matter
   SystBoxB* box = GetSystBox(event);
+  // 9-dic-2026: this variation recomputes dE/dx with Calorimetry, which uses the MC calibration constants and the ArgoNeuT
+  // ModBox: in data it would bias dE/dx (~2 %) and undo RecombinationDataCorrection. Warn once if it ever runs on data.
+  static bool warned = false;
+  if(!warned && !static_cast<const AnaEventPD*>(&event)->GetIsMC()){
+    std::cerr << "WARNING LifetimeVariation: applied to a DATA event. Calorimetry uses the MC CalAreaConstants (1.0156e-3, data reco "
+              << "1.038e-3) and the ArgoNeuT ModBox: dE/dx of data will be wrong. See Calorimetry.hxx." << std::endl;
+    warned = true;
+  }
   const AnaEventPD* eventpd = static_cast<const AnaEventPD*>(&event);
 
   //Get the systematic source values
