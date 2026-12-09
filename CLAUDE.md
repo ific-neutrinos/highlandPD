@@ -17,7 +17,29 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/pesos_modelos.md`: propuesta de pesos por evento para los modelos hadrónicos (producción y transporte de K+), para las predicciones de cada modelo y su sistemático (27-nov).
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
-## Estado actual (8-dic-2026; detalle en las notas)
+## Estado actual (9-dic-2026; detalle en las notas)
+
+- **9-dic (handoff; detalle en `analisis_produccion.md`, "9-dic"). Objetivo: VALIDAR EL BDT** (`opt_bdt_h_cal` 0,18 / `_h1` 0,23) con
+  cósmicos y protones secundarios que paran (`dataMC_bdtcontrol.C`). **El dE/dx solo como sistemático (usuario): cubrir la
+  diferencia datos/MC, no perseguir su origen.** Hecho: (1) fracción sobre el corte datos/MC sin corregir: cósmicos 1,12/1,17/1,25,
+  protones 1,00/1,10/1,24 (3/6/7 GeV); 7 GeV = deriva de la calibración con el run (decisión pendiente: corregir por run o
+  quitarlo). (2) dE/dx de protones que paran por rodajas de rr y theta_XZ (`stopping_protons_angle.C`: Landau⊗Gauss, par[1] = MPV
+  de la Landau; etiqueta de Bragg + ajuste de dos componentes para el bulto de protones que interaccionan; sin chi2 para no sesgar):
+  MPV datos/MC 0,99 -> 0,88 con theta_XZ a dE/dx bajo y hasta 0,81 a dE/dx alto; datos ~1,4 más anchos. Corrección del MC: escala
+  g(dE/dx, theta_XZ) (cierra a 1 %) + smearing por hit a·min(dE/dx,8), a ~0,06 (cierra la FWHM). **Cósmicos (MIP) al revés: datos/MC
+  sube con el ángulo 1,00 -> 1,06: g anclada a la MIP con muones.** (3) Anchura: ~4,5 % de escala coherente por traza (igual en rr
+  3-6 y 15-30: no es el extremo) + ~6 % por hit; deriva en x explica ~1 % (datos +3 % a |x| 120-200); run no mirado (un solo run).
+  (4) BDT con la corrección (aprox. por variable): cósmicos 1,17 -> 1,11, protones 1,10 -> 1,04-1,07; smearing por hit y por traza
+  mueven <= 2-3 % (≈ ruido de semilla 0,02). Exceso restante de cósmicos: `k_n` (+15 %), no el dE/dx. (5) **Cósmicos de control:
+  96 % SIN T0** (x mal puesta): con T0 (3,8 %, 30.505 en datos de 6 GeV) el dE/dx baja ~2 % a 0-45 grados. MC d01h sin `cand_t0`.
+  **En marcha:** volcados de protones con hx/hy/hz en FNAL (MC v101, v102, v104, v105 en local `mc/prot_mc_v10X.root`; v103 en gpvm01 y
+  datos 6 GeV `p00b`/`p01`/`p02` en gpvm04-06, ~80-90 % a las 07:55 CST; matching: `xs_v10Xd01_d01h` y `xs_data_6GeV_p0X_d01i`).
+  **Pedido al usuario: pasada d01i del MC de 6 GeV** (v103 gpvm02; v100+v102 gpvm03; v101 gpvm07; v104 gpvm08; v105 gpvm09; salidas
+  `xs_v10Xd01_d01i.root`; código compilado = d01i, sin recompilar; cuota: 31 GB libres, borrar trozos al traer).
+  **Siguiente:** traer volcados y rehacer g y smearing con toda la estadística; con la d01i de MC: ancla y control de cósmicos solo
+  con T0 (opción en `dataMC_bdtcontrol.C` por preparar); sistemático del dE/dx en el BDT = dispersión con variaciones (escala
+  corregida/no, smearing por hit x0,5-1,5, por traza 0-x1,5, ancla todos/T0, semillas) a 3, 6 y 7 GeV; tabla de validación.
+  Después: corrección por hit en `dEdxMCCorrection` (tablas nuevas, semilla por evento, términos por traza y por hit); `k_n`.
 
 - **8-dic, noche (handoff para el 9-dic). Prioridades:** (1) FNAL (hace falta `kinit`; mi ssh dio `Permission denied`): logs de la d01i de datos (gpvm01-07), hadd a mano de 3 GeV `p00` en gpvm05, volcados de protones de gpvm08; traer a local. (2) **dE/dx con protones secundarios que paran, como en la charla del usuario** (`~/Documents/Work/talks/DUNE/protoDUNE_analysis/2023_11_15_protoDUNE_DRA_secondary_kaon_migue.pdf`, págs. 16-19: rodajas de rango residual, MPV de Landau⊗Gauss, datos/MC frente a la MPV del MC por intervalos de theta_XZ; en 2023 salió de +8 % (0-15 grados) a -14 % (60-90) a dE/dx alto): objetivo, un mapa de corrección r(dE/dx, ángulo) y un sistemático con esa dependencia en vez del 3 % plano. Probar también el ángulo con el campo de deriva (recombinación elipsoidal) además de theta_XZ (respuesta de los hilos). Dirección por hit: `Direction` del hit NO está en los minitrees (-999); usar los `TrjPoints` (Position, Direction, como `SpaceCharge.cxx`; comprobar que se guardan para los secundarios) o, si no, los hits vecinos. `dump_stopping_hits.C` ya guarda `hx,hy,hz` (sin commit hasta el 8-dic noche); hay que relanzar los volcados con la dirección y más estadística de MC. Luego: cierre con mu que paran y con el dE/dx de los candidatos a K. (3) Con la d01i de datos: `measB_data` a ciegas con el BDT calibrado (¿cambia el +14 % de 150-170 con la recombinación?). (4) Inclinación por los huecos (pendientes del 9-dic en `analisis_produccion.md`). Desblindeo del plot del momento: decisión del usuario, tras (2)-(3).
 - **8-dic, ~10:10 CST: pasada d01i de DATOS lanzada** (highlandPD `0a5de42`: recombinación encendida, `cand_t0`, `cand_trueend`): 6 GeV `p00`-`p02` en gpvm01-03, 7 GeV en gpvm04, 3 GeV `p00`-`p02` en gpvm05-07, salidas `xs_data_<p>GeV[_p0X]_d01i.root`. **3 GeV `p00` (gpvm05): el script se mató con Ctrl-C; los trozos siguen, pero hay que hacer el hadd a mano** (`hadd -f xs_data_3GeV_p00_d01i.root xs_data_3GeV_p00_d01i_trozos/xs_0[0-2].root`). Protones que paran en gpvm08: `prot_data_6GeV.root` (600 primeros ficheros de `data_6GeV_p00.txt`) y `prot_mc_v100.root` (`mc_v100d01.txt`); luego `stopping_protons.C` en local. MC d01i de 6 GeV (para `cand_t0` en MC): después de los datos. En Apptainer los PID de `ps` por ssh no valen para `kill`: usar `pkill -f <patrón>`. Muestra de protones (macros, 8-dic): etiqueta media truncada rr 10-30 cm > 3,0 + sin hijas + sin Michel + parada aislada 10 cm: pureza 79 % (MC local viejo); 18 % de protones que interaccionan sin productos visibles.
