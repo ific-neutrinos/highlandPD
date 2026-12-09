@@ -19,6 +19,12 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (9-dic-2026; detalle en las notas)
 
+- **9-dic, tarde (detalle en `analisis_produccion.md`, "g con toda la estadística"):** volcados de protones todos en local; g
+  rehecha (47k trazas de datos; cierre 0,5 %), por hit a ~0,05-0,06, por traza 0,06; el run no explica la parte coherente.
+  **Tabla de validación** (`run_bdtcontrol_var.sh`, `bdtcontrol_table.py`, `files/minitrees/bdtvar_full/tabla.txt`): sist. del
+  dE/dx 1-3 %; nominal datos/MC cósmicos 1,09/1,12/1,20, protones 0,92/1,04/1,16 (3/6/7 GeV). No cubre: k_n (cósmicos), 7 GeV,
+  **carga calibrada (`ar_charge10_cal` 1,08-1,21)** y la calibración por periodo (3 GeV sobrecorregido). d01i de MC en marcha
+  (v102 tras v100 en gpvm03). `p01` de protones en local sin usar.
 - **9-dic (handoff; detalle en `analisis_produccion.md`, "9-dic"). Objetivo: VALIDAR EL BDT** (`opt_bdt_h_cal` 0,18 / `_h1` 0,23) con
   cósmicos y protones secundarios que paran (`dataMC_bdtcontrol.C`). **El dE/dx solo como sistemático (usuario): cubrir la
   diferencia datos/MC, no perseguir su origen.** Hecho: (1) fracción sobre el corte datos/MC sin corregir: cósmicos 1,12/1,17/1,25,
