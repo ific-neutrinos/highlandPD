@@ -857,3 +857,31 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   llena** (`ceph.quota.max_bytes` = 110 GiB; usados 118.115.414.526 > 118.111.600.640). Los 9 trozos se pararon a la vez
   (~04:07) en las tres gpvm y el hadd dejó 0 bytes: no era OOM. Ocupan ~21 GB los `xs_*_d01h.root` de los
   `*_d01h_trozos/` (duplican las salidas juntadas, ya en local). Arreglo: borrar esos trozos (el usuario) y repetir.
+
+## 9-dic: validación del BDT con muestras de control (cósmicos y protones secundarios que paran)
+
+- **Pasada d01i de datos acabada y en local** (recombinación encendida): `data/xs_data_{3,6,7}GeV_d01i.root` (3 GeV `p00`
+  juntado en local desde los trozos); entradas de `ana` = d01h (6 GeV 660.705, 7 GeV 392.228; 3 GeV 478.444). Eventos de
+  los trozos = collect (928.947 / 1.275.376 / 534.714). MC: d01h (la recombinación solo toca datos).
+- **`stopping_protons.C`** (`prot_data_6GeV.root` = 600 ficheros de datos, `prot_mc_v100.root`; log
+  `stopping_protons_6GeV_v100.log`, figuras `figs_stopping_protons/`): muestra final 11.750 / 21.621, pureza MC 71 % (15 %
+  p que interaccionan); datos/MC del corte de la etiqueta 0,90. Mediana de dE/dx frente a rr: 0,98-0,99 en 5-30 cm, 0,97
+  (5-6), 0,95 (2-3), 0,90 (1-2); `dedx_stop` 0,89, `ar_charge10_cal` 0,97. Sin ángulo todavía (aparcado: prioridad BDT).
+- **`dataMC_bdtcontrol.C`** (nueva; logs `data/dataMC_bdtcontrol_{3,6,7}GeV_d01i.log`, figuras `figs_bdtcontrol/`): BDT
+  nominal `opt_bdt_h_cal` 0,18 / `_h1` 0,23 en dos muestras seleccionadas sin entradas del BDT: cósmicos que paran
+  (`clearcosmic`, chi2_mu < 20, caras > 10, parada en x < 0; MC 81 % mu, 11 % e/gamma) y protones secundarios que paran
+  (beam slice, caras > 10, parada a >= 10 cm de los huecos, sin hijas, `trmean_body` > 3; MC 86-89 % p). Los dos son
+  muestras de fondo: ~0,5 % sobre el corte.
+  - **Fracción sobre el corte, datos/MC:** cósmicos 1,12 +- 0,03 (3 GeV), 1,17 +- 0,03 (6), 1,25 +- 0,04 (7); protones
+    1,00 +- 0,05 (3), 1,10 +- 0,05 (6), 1,24 +- 0,07 (7). En cósmicos crece con el umbral (6 GeV: 1,02 a -0,2; 1,10 a 0,10;
+    1,19 a 0,20); en protones 0,97-0,98 en el núcleo.
+  - **Qué lo empuja (medias en la cola, BDT > 0,10):** cósmicos: `k_n` +15-16 % (más PFParticles en el inicio en datos),
+    `nmich10` +1-10 %, `cnn_michel` +7 % a 6 GeV; el resto al 1 %. Protones: `dedx_stop` 0,91 y `k_dedx` 0,93 (el dE/dx alto
+    de los datos más bajo, como en `stopping_protons.C`), `michel_own` +7-11 %, `ar_charge10_cal` +4-7 %.
+  - **7 GeV: calibración de datos que cambia con el run.** Cósmicos que paran por run (`dedx_stop`, `qcal_stop`,
+    `ar_charge10_cal`): runs 5141-5152 dE/dx 3,7-3,8 (qcal 1,58-1,68), 5181-5204 3,5-3,6 (1,38-1,45), 6 GeV 5758-5776 de
+    3,36 a 3,20 (qcal 1,28 -> 1,15, monótono), 3 GeV 5777-5797 3,17-3,09, 5815 3,14; MC 3,30. En 5145 el exceso crece con la
+    deriva (dedx_stop 3,2-3,3 cerca del APA, 3,8 junto al cátodo); en 5770 y 5786 plano. Compatible con una lifetime distinta
+    de la que supone la calibración (las trazas de datos no llevan corrección de lifetime en reco2). Las entradas de carga y
+    dE/dx de 7 GeV salen +12-20 % en cósmicos: **7 GeV no sirve para validar el BDT sin una corrección por run** (p. ej. con
+    los cósmicos que paran frente a x). Decisión pendiente del usuario.
