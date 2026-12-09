@@ -914,3 +914,15 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   MC de ~9 a ~2. **El cociente de MPV cambia < 0,5 % con cualquier limpieza** (logs `stopping_protons_lg_6GeV_h10_{b6,2c,b6_2c}.log`);
   la FWHM sigue ~1,4 más ancha en datos. Propuesto nominal: etiqueta de Bragg + dos componentes; una componente, variación.
   Figura `figs_stopping_protons/lg_b6_2c_slices.png` (`stopping_protons_slices2.C`).
+- **Smearing y comparación con el BDT (9-dic, noche).** Smearing gaussiano por hit tras la escala: sigma_extra = a x min(dE/dx, 8)
+  con a = 0,061 / 0,066 / 0,054 / 0,059 / 0,060 por theta_XZ (ajuste de sqrt(sG_d^2 - sG_MC^2); por encima de 8 MeV/cm la
+  anchura la domina el gradiente de la rodaja y el lineal sobre-ensancha). Cierre (logs `stopping_protons_lg_6GeV_ss_cap8*.log`):
+  MPV 1,00 +- 0,01, FWHM datos/MC 1,0-1,1 (antes 1,4); x0,5 deja 1,2-1,35 y x1,5 0,8-0,9: banda del sistemático.
+  **Cósmicos a dE/dx de MIP:** mediana de dedx_stop datos/MC sube con theta_XZ: 1,004 / 1,025 / 1,040 / 1,059 / 1,062 (intpeak
+  igual): al revés que los protones (que bajan). Hay que anclar g a dE/dx bajo con muones: extrapolar la g de protones a la MIP
+  empeora los cósmicos (1,17 -> 1,31). **BDT** (`dataMC_bdtcontrol.C` con `corrFile`, `smearScale`, `muAnchor`; aproximación a
+  nivel de variable: g(theta_XZ de la cuerda, v) v + Gaus(a min(v,8)/sqrt(n)); logs `data/dataMC_bdtcontrol_6GeV_d01i_{c0,ms,mss*}.log`):
+  fracción sobre el corte datos/MC, cósmicos 1,167 -> 1,110 (escala + anclaje) -> 1,108-1,114 (smearing x0,5-1,5); protones
+  1,096 -> 1,072 -> 1,059-1,070. El smearing apenas mueve el BDT (variables promedio de 5-7 hits). El exceso que queda en
+  cósmicos va con k_n (+15 %), no con el dE/dx. Pendiente: hacerlo por hit en el código (`dEdxMCCorrection`, tablas nuevas,
+  ángulo por hit) y g en 2D con muones y protones juntos (necesita volcado de hits de cósmicos).

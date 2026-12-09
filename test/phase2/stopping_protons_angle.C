@@ -28,6 +28,7 @@
 #include "TLatex.h"
 #include "TStyle.h"
 #include "TMath.h"
+#include "TRandom3.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -158,6 +159,33 @@ namespace spa {
     return gCorr[ib]->Eval(std::min(x1, std::max(x0, de)));
   }
 
+  // Smearing gaussiano por hit del MC (después de la escala): sigma_extra(dE/dx corregido, theta_XZ), de una pasada con la
+  // escala corregida (sext_thetaXZ_<ib>: sqrt(sigma_G,datos^2 - sigma_G,MC^2) frente a la MPV), interpolada y constante fuera.
+  TGraph* gSmear[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+  double gSmearScale = 1;   // variación del sistemático: sigma_extra x gSmearScale
+  TRandom3 gRnd(12345);
+  // Parametrización: sigma_extra = a_ib x dE/dx (resolución relativa), con a_ib ajustado a los puntos con dE/dx < 12 MeV/cm
+  // y sigma_extra > 0 (a dE/dx más alto la anchura la domina el gradiente dentro de la rodaja de rr); si hay < 3 puntos,
+  // la media de los demás intervalos.
+  double gSmearA[5] = {-1, -1, -1, -1, -1};
+  double gSmearCap = 1e9;   // sigma_extra constante por encima de este dE/dx (MeV/cm)
+  void FitSmear(){
+    double sum = 0; int n = 0;
+    for(int ib = 0; ib < 5; ib++){
+      if(!gSmear[ib])continue;
+      double sxy = 0, sxx = 0; int np = 0;
+      for(int i = 0; i < gSmear[ib]->GetN(); i++){ const double x = gSmear[ib]->GetX()[i], y = gSmear[ib]->GetY()[i];
+        if(x >= 12 || y <= 0)continue; sxy += x*y; sxx += x*x; np++; }
+      if(np >= 3){ gSmearA[ib] = sxy/sxx; sum += gSmearA[ib]; n++; }
+    }
+    for(int ib = 0; ib < 5; ib++)if(gSmearA[ib] < 0 && n > 0)gSmearA[ib] = sum/n;
+    printf("Smearing: sigma_extra = a x dE/dx, a ="); for(int ib = 0; ib < 5; ib++)printf(" %.4f", gSmearA[ib]); printf(" (x %.2f; constante por encima de %.1f MeV/cm)\n", gSmearScale, gSmearCap);
+  }
+  double SmearSigma(int ib, double de){
+    if(ib < 0 || gSmearA[ib] < 0)return 0;
+    return gSmearScale*gSmearA[ib]*std::min(de, gSmearCap);
+  }
+
   int Bin(const std::vector<double>& b, double x){ for(size_t i = 0; i + 1 < b.size(); i++)if(x >= b[i] && x < b[i + 1])return i; return -1; }
 
   void Fill(const char* dump, const char* xs, Sample& s, const char* tag, double tmCut, double hsegMax, bool trueP, bool applyCorr = false, double braggCut = -1){
@@ -215,6 +243,7 @@ namespace spa {
         if(de <= 0)continue;
         if(!passBragg && rr >= 3)continue;
         if(applyCorr)de *= CorrFactor(ibXZ, de);
+        if(applyCorr)de += gRnd.Gaus(0, SmearSigma(ibXZ, de));
         if(de > 40)continue;
         const int ir = Bin(kRR, rr); if(ir < 0)continue;
         for(int a = 0; a < kNA; a++){ const int ib = Bin(kAB, ang[a]); if(ib >= 0)s.h[a][ib][ir][0]->Fill(de); }
@@ -227,7 +256,8 @@ namespace spa {
 
 void stopping_protons_angle(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC,
                             const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false,
-                            const char* corrFile = "", double braggCut = -1, bool twoComp = false){
+                            const char* corrFile = "", double braggCut = -1, bool twoComp = false,
+                            const char* smearFile = "", double smearScale = 1, double smearCap = 1e9){
   // corrFile: .root de una pasada anterior; se aplica al MC la corrección por hit con sus rmpv_thetaXZ_<ib> (cierre)
   using namespace spa;
   gStyle->SetOptStat(0);
@@ -236,6 +266,13 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
     for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gCorr[ib] = (TGraph*)g->Clone(Form("corr%d", ib)); } }
     printf("Corrección por hit del MC desde %s\n", corrFile);
   }
+  if(smearFile[0]){
+    TFile fs(smearFile);
+    for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fs.Get(Form("sext_thetaXZ_%d", ib)); if(g){ g->Sort(); gSmear[ib] = (TGraph*)g->Clone(Form("smear%d", ib)); } }
+    gSmearScale = smearScale; gSmearCap = smearCap;
+    printf("Smearing por hit del MC desde %s\n", smearFile);
+    FitSmear();
+  }
   Sample sd, sm;
   gTwoComp = twoComp;
   Fill(dumpData, xsData, sd, "data", tmCut, hsegMax, false, false, braggCut);
@@ -243,10 +280,10 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
   printf("Etiqueta de Bragg: %s; ajuste de %s\n", braggCut > 0 ? Form("mediana rr < 2 cm > %.1f (rodajas rr >= 3)", braggCut) : "no", twoComp ? "dos componentes (señal + bulto)" : "una componente");
   const int col[5] = {kBlue + 1, kAzure + 7, kGreen + 2, kOrange + 7, kRed + 1};
   const int mk[5] = {20, 21, 22, 23, 33};
-  const int NQ = 5;
-  const char* qn[NQ] = {"rmpv", "rpeak", "rsl", "rsg", "rfwhm"};
-  const char* qt[NQ] = {"Landau MPV data / MC", "peak of Landau#otimesGauss data / MC", "#sigma_{L} data / MC", "#sigma_{G} data / MC", "FWHM data / MC"};
-  const double qlo[NQ] = {0.70, 0.70, 0.4, 0.4, 0.6}, qhi[NQ] = {1.10, 1.10, 1.8, 1.8, 1.8};
+  const int NQ = 6;
+  const char* qn[NQ] = {"rmpv", "rpeak", "rsl", "rsg", "rfwhm", "sext"};
+  const char* qt[NQ] = {"Landau MPV data / MC", "peak of Landau#otimesGauss data / MC", "#sigma_{L} data / MC", "#sigma_{G} data / MC", "FWHM data / MC", "#sigma_{extra} (MeV/cm)"};
+  const double qlo[NQ] = {0.70, 0.70, 0.4, 0.4, 0.6, 0}, qhi[NQ] = {1.10, 1.10, 1.8, 1.8, 1.8, 2};
   TFile fo(Form("%s.root", figs), "RECREATE");
   for(int a = 0; a < kNA; a++){
     printf("\n=== %s: Landau⊗Gauss por rodaja de rr (MPV = de la Landau; pico y FWHM = de la convolución); r = datos/MC\n", kAName[a]);
@@ -272,7 +309,8 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
                kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries(), fd.mpvL, fm.mpvL, rm.first, fd.sL, fm.sL, rl.first,
                fd.sG, fm.sG, rg.first, rp, fm.fwhm, rf, fd.chi2ndf, fm.chi2ndf);
         if(twoComp)printf("        bulto %.3f / %.3f\n", fd.fbkg, fm.fbkg);
-        const double v[NQ] = {rm.first, rp, rl.first, rg.first, rf}, ev[NQ] = {rm.second, rm.second, rl.second, rg.second, 0.};
+        const double sext = std::sqrt(std::max(0., fd.sG*fd.sG - fm.sG*fm.sG));
+        const double v[NQ] = {rm.first, rp, rl.first, rg.first, rf, sext}, ev[NQ] = {rm.second, rm.second, rl.second, rg.second, 0., 0.};
         for(int q = 0; q < NQ; q++){ const int n = g[q]->GetN(); g[q]->SetPoint(n, fm.mpvL, v[q]); g[q]->SetPointError(n, fm.empvL, ev[q]); }
         hd->Write(); hm->Write();
       }

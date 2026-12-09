@@ -38,10 +38,37 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include "TRandom3.h"
+#include "TGraph.h"
+#include "TFile.h"
+#include <cmath>
 
 int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
                       const char* out = "figs_bdtcontrol/bdtctl", double cut = 0.18, double cut2 = 0.23, double tmCut = 3.0,
-                      bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0){
+                      bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0,
+                      const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true){
+  // Corrección del dE/dx del MC (9-dic, aproximación a nivel de variable, de stopping_protons_angle.C): a k_dedx, dedx_stop e
+  // intpeak, v -> g(theta_XZ, v) v (g = cociente de MPV de la Landau, rmpv_thetaXZ_<ib> de corrFile, interpolado y constante
+  // fuera) + Gaus(0, smearScale a_ib min(v, 8)/sqrt(n)), con a_ib del ajuste de sigma_extra por hit y n = hits promediados
+  // (5 en k_dedx e intpeak, 7 en dedx_stop). theta_XZ de la cuerda inicio-parada del candidato. La forma buena es por hit
+  // (dEdxMCCorrection con tablas nuevas): esta no recoge el sesgo del máximo de intpeak con el smearing.
+  TGraph* gC[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+  const double aS[5] = {0.0614, 0.0664, 0.0540, 0.0592, 0.0603}, kAB[6] = {0, 15, 30, 45, 60, 90};
+  TRandom3 rnd(seed);
+  if(corrFile[0]){ TFile fc(corrFile); for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gC[ib] = (TGraph*)g->Clone(Form("gC%d", ib)); } }
+    // anclaje a dE/dx de MIP con los cósmicos que paran (mediana de dedx_stop datos/MC por theta_XZ de la cuerda, 6 GeV d01i/d01h,
+    // 9-dic): ahí el cociente SUBE con el ángulo (al revés que en los protones); g se interpola entre este punto y los de protones
+    const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969}, muR[5] = {1.004, 1.025, 1.040, 1.059, 1.062};
+    if(muAnchor)for(int ib = 0; ib < 5; ib++)if(gC[ib]){ gC[ib]->SetPoint(gC[ib]->GetN(), muX[ib], muR[ib]); gC[ib]->Sort(); }
+    printf("Corrección del dE/dx del MC: escala de %s%s, smearing x %.2f\n", corrFile, muAnchor ? " + anclaje de muones" : "", smearScale); }
+  auto Corr = [&](double v, double thXZ, int n){
+    if(v <= 0)return v;
+    int ib = 4; for(int i = 0; i < 5; i++)if(thXZ >= kAB[i] && thXZ < kAB[i+1]){ ib = i; break; }
+    TGraph* g = gC[ib]; double gv = 1;
+    if(g && g->GetN() > 0){ const double x0 = g->GetX()[0], x1 = g->GetX()[g->GetN() - 1]; gv = g->GetN() == 1 ? g->GetY()[0] : g->Eval(std::min(x1, std::max(x0, v))); }
+    double w = gv*v;
+    if(smearScale > 0)w += rnd.Gaus(0, smearScale*aS[ib]*std::min(w, 8.)/std::sqrt(double(n)));
+    return w; };
   gStyle->SetOptStat(0);
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   const char* vs[10] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak"};
@@ -81,14 +108,14 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     TObjArray* fl = TString(side ? dataFiles : mcFiles).Tokenize(",");
     for(int i = 0; i < fl->GetEntries(); i++)t.Add(((TObjString*)fl->At(i))->GetString());
     Int_t run, sub, evt, hs, nc, pop[N], lev[N], sv[N], cc[N], asn5[N], kn[N], nm10[N], nd[N], dns[N], tpdg[N];
-    Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N], stp[N][3], tmb[N];
+    Float_t stt[N][3], pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N], stp[N][3], tmb[N];
     t.SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t.SetBranchStatus(b, 1); t.SetBranchAddress(b, a); };
     I("run", &run); I("subrun", &sub); I("evt", &evt); I("hasslice", &hs); I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev);
     I("cand_savemode", sv); I("cand_clearcosmic", cc); I("cand_prange", pr); I("cand_chi2mu", chi2mu); I("cand_faces_stop", fs);
     I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
-    I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); I("cand_stop", stp);
+    I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); I("cand_stop", stp); I("cand_start", stt);
     I("cand_ndau", nd); I("cand_dau_nearstop", dns); I("cand_trmean_body", tmb);
     if(!side)I("cand_truepdg", tpdg);
     const Long64_t ne = t.GetEntries();
@@ -106,6 +133,11 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
         const int s = isCos ? 0 : 1;
         buf[0] = (asn5[j] > 0 && qst[j] > 0) ? qst[j]*asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j];
         buf[4] = mown[j]; buf[5] = nm10[j]; buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = qsp[j] > 0 ? qsp[j]*arc10[j] : -1; buf[9] = ipk[j];
+        if(!side && corrFile[0]){
+          const double dx = stp[j][0] - stt[j][0], dz = stp[j][2] - stt[j][2];
+          const double th = std::atan2(std::abs(dx), std::abs(dz))*180/M_PI;
+          buf[1] = Corr(buf[1], th, 5); buf[7] = Corr(buf[7], th, 7); buf[9] = Corr(buf[9], th, 5);
+        }
         if(!side && dedxScaleMC != 1.0){ buf[1] *= dedxScaleMC; buf[7] *= dedxScaleMC; buf[9] *= dedxScaleMC; }   // prueba: escala del dE/dx del MC
         const double sc = twin ? rd2.EvaluateMVA("BDT") : rd.EvaluateMVA("BDT");
         const bool pass = sc > (twin ? cut2 : cut);
