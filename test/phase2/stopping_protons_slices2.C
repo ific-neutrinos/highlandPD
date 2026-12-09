@@ -1,7 +1,8 @@
 // Rodajas datos/MC con el ajuste de dos componentes (señal + bulto) de stopping_protons_angle.C (9-dic).
 // root -l -b -q test/phase2/stopping_protons_slices2.C+  (desde files/minitrees)
 #include "stopping_protons_angle.C"
-void stopping_protons_slices2(const char* file = "figs_stopping_protons/lg_b6_2c.root", const char* out = "figs_stopping_protons/lg_b6_2c_slices.png"){
+void stopping_protons_slices2(const char* file = "figs_stopping_protons/lg_b6_2c.root", const char* out = "figs_stopping_protons/lg_b6_2c_slices.png",
+                              const char* xlab = "dE/dx (MeV/cm)", const char* tag = ""){
   using namespace spa; gTwoComp = true; gStyle->SetOptStat(0);
   TFile f(file);
   TCanvas c("c","",1800,1000); c.Divide(3,2);
@@ -29,7 +30,7 @@ void stopping_protons_slices2(const char* file = "figs_stopping_protons/lg_b6_2c
       f2->SetLineColor(s ? kRed+1 : kBlack); f2->SetLineWidth(2); fb->SetLineColor(s ? kRed+1 : kBlack); fb->SetLineStyle(2); fb->SetLineWidth(1);
       h->SetLineColor(s ? kRed+1 : kBlack); h->SetMarkerColor(s ? kRed+1 : kBlack); h->SetMarkerStyle(s ? 24 : 20); h->SetMarkerSize(0.6);
       if(s == 0){ h->GetXaxis()->SetRangeUser(0.25*mode, 2.3*mode); h->SetMaximum(1.3*h->GetMaximum());
-        h->SetTitle(Form("#theta_{XZ} %s#circ, rr %s cm;dE/dx (MeV/cm);hits (norm.)", tib[ibs[j]], tir[irs[jr]])); h->Draw("E1"); }
+        h->SetTitle(Form("#theta_{XZ} %s#circ, rr %s cm%s;%s;hits (norm.)", tib[ibs[j]], tir[irs[jr]], tag, xlab)); h->Draw("E1"); }
       else h->Draw("E1 same");
       f2->Draw("same"); fb->Draw("same");
     }

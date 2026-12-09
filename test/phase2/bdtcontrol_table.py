@@ -16,7 +16,7 @@ def read(f):
     return r if len(r) == 2 else None   # (cósmicos, protones)
 
 samples = ["cósmicos", "protones"]
-variations = [("hit05", "smearing por hit x0,5"), ("hit15", "smearing por hit x1,5"), ("trk0", "por traza 0"), ("trk15", "por traza x1,5")]
+variations = [("hit05", "smearing por hit x0,5"), ("hit15", "smearing por hit x1,5"), ("trk0", "por traza 0"), ("trk15", "por traza x1,5"), ("anc_up", "ancla MIP +0,7 %"), ("anc_dn", "ancla MIP -0,7 %")]
 for P in moms:
     raw = read(f"{d}/{P}GeV_raw.log")
     seeds = [r for r in (read(f) for f in sorted(glob.glob(f"{d}/{P}GeV_nom_s*.log"))) if r]

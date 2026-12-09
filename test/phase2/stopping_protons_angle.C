@@ -433,7 +433,7 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
     for(int p = 0; p < 4; p++){
       const int q = show[p];
       cv.cd(p + 1); gPad->SetGridy(); gPad->SetLeftMargin(0.12);
-      mg[q]->SetTitle(Form(";Landau MPV of dE/dx in MC (MeV/cm);%s", qt[q]));
+      mg[q]->SetTitle(Form(gVar == 1 ? ";Landau MPV of dQ/dx in MC (10^{4} e/cm);%s" : ";Landau MPV of dE/dx in MC (MeV/cm);%s", qt[q]));
       mg[q]->Draw("A"); mg[q]->SetMinimum(qlo[q]); mg[q]->SetMaximum(qhi[q]);
       TLine* l = new TLine(mg[q]->GetXaxis()->GetXmin(), 1, mg[q]->GetXaxis()->GetXmax(), 1); l->SetLineStyle(2); l->Draw();
       if(p == 0)lg->Draw();

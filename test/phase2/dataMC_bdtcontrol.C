@@ -47,7 +47,10 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
                       const char* out = "figs_bdtcontrol/bdtctl", double cut = 0.18, double cut2 = 0.23, double tmCut = 3.0,
                       bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0,
                       const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true, double trkSmear = 0,
-                      int corrMode = 0, bool ccalUnits = false){
+                      int corrMode = 0, bool ccalUnits = false, bool cosT0 = false, double mipAnchor = 0){
+  // cosT0 (9-dic): cósmicos de control solo con T0 (cand_t0 > -900, pasada d01i en datos y MC): la x está bien puesta.
+  // mipAnchor > 0: ancla de MIP plana con ese valor de dE/dx datos/MC (cósmicos con T0, cosmic_anchor_t0.C: 1,002 +- 0,007;
+  // decisión del usuario, 9-dic: 1,00, variación +-0,7 %); 0: la de todos los cósmicos (sube con el ángulo por la x sin T0).
   // corrMode 0: corrección a nivel de dE/dx (g(dE/dx, theta_XZ) de stopping_protons_angle.C var = 0).
   // corrMode 1 (9-dic, tarde): corrección en CARGA (corrFile de stopping_protons_angle.C var = 1: r_Q frente a la carga del MC
   //   en 10^4 e/cm). Variables de dE/dx del MC: v -> Q = f_MC^-1(v) -> Q' = r_Q(Q, theta_XZ) Q (1 + traza) + Gaus(aQ min(Q, 16)/sqrt(n))
@@ -94,7 +97,11 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
   if(corrMode == 1){
     TFile fc(corrFile);
     for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gQ[ib] = (TGraph*)g->Clone(Form("gQ%d", ib)); } }
-    const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969}, muR[5] = {1.004, 1.025, 1.040, 1.059, 1.062};
+    const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969}, muRall[5] = {1.004, 1.025, 1.040, 1.059, 1.062};
+    // con T0 (cosmic_anchor_t0_6GeV.log, 9-dic): 1,001 0,999 1,009 1,004 0,981
+    const double muRt0[5] = {1.001, 0.999, 1.009, 1.004, 0.981};
+    double muRflat[5]; for(int ib = 0; ib < 5; ib++)muRflat[ib] = mipAnchor;
+    const double* muR = mipAnchor > 0 ? muRflat : muRall; (void)muRt0;
     for(int ib = 0; ib < 5; ib++){
       const double qm = fMCinv(muX[ib]);
       double qd = qm; for(int it = 0; it < 60; it++){ const double d = fData(qd) - muR[ib]*muX[ib]; qd -= d/((fData(qd*1.001) - fData(qd))/(qd*0.001)); }
@@ -157,6 +164,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); I("cand_stop", stp); I("cand_start", stt);
     I("cand_ndau", nd); I("cand_dau_nearstop", dns); I("cand_trmean_body", tmb);
+    Float_t ct0[N]; if(cosT0)I("cand_t0", ct0);
     if(!side)I("cand_truepdg", tpdg);
     const Long64_t ne = t.GetEntries();
     for(Long64_t e = 0; e < ne; e++){
@@ -165,7 +173,8 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
       if(side == 0 && !kHalf.empty()){ const int hh = kfold::Half(kHalf, run, sub, evt); if(hh >= 0)twin = hh == 0; }
       for(int j = 0; j < std::min(nc, N); j++){
         if(lev[j] < 1 || sv[j] != 2 || std::min(fs[j], fa[j]) <= 10)continue;
-        const bool isCos = pop[j] == 1 && cc[j] == 1 && chi2mu[j] >= 0 && chi2mu[j] < 20 && (!cosXneg || stp[j][0] < 0);
+        const bool isCos = pop[j] == 1 && cc[j] == 1 && chi2mu[j] >= 0 && chi2mu[j] < 20 && (!cosXneg || stp[j][0] < 0) &&
+                           (!cosT0 || ct0[j] > -900);
         const double gap = stp[j][2] < -900 ? 1e9 : std::min(std::abs(stp[j][2] - 230.), std::abs(stp[j][2] - 462.));
         const bool isProt = pop[j] == 0 && hs && gap >= 10 && nd[j] == 0 && dns[j] == 0 && tmb[j] > tmCut &&
                             (!michelCut || (nm10[j] == 0 && mown[j] < 0.5));
