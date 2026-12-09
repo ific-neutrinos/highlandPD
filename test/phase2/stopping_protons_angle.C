@@ -108,7 +108,7 @@ namespace spa {
   const std::vector<double> kAB = {0, 15, 30, 45, 60, 90};   // intervalos de ángulo (grados)
 
   struct Key { int run, sub, evt, l10; bool operator<(const Key& o) const { return std::tie(run, sub, evt, l10) < std::tie(o.run, o.sub, o.evt, o.l10); } };
-  struct Geo { float zs, zp, dir[3], hseg; };
+  struct Geo { float zs, zp, dir[3], hseg, ps[3], pp[3]; };
 
   // candidatos del árbol xs indexados por evento y longitud (décimas de mm)
   std::multimap<Key, Geo> LoadXS(const char* file){
@@ -122,7 +122,7 @@ namespace spa {
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       t->GetEntry(e);
       for(int j = 0; j < std::min(nc, N); j++){
-        Geo g; g.zs = st[j][2]; g.zp = sp[j][2]; g.hseg = hs[j];
+        Geo g; g.zs = st[j][2]; g.zp = sp[j][2]; g.hseg = hs[j]; for(int k = 0; k < 3; k++){ g.ps[k] = st[j][k]; g.pp[k] = sp[j][k]; }
         double d[3], n = 0; for(int k = 0; k < 3; k++){ d[k] = sp[j][k] - st[j][k]; n += d[k]*d[k]; }
         n = std::sqrt(n); if(n <= 0)continue;
         for(int k = 0; k < 3; k++)g.dir[k] = d[k]/n;
@@ -137,7 +137,7 @@ namespace spa {
     std::vector<TH1D*> h[kNA][5][32];   // [tipo de ángulo][intervalo][rodaja] -> histograma de dE/dx (vector de 1)
     TH1D* hHseg; TH1D* hAng[kNA];
     long nSel = 0, nMatch = 0, nStraight = 0, nTrueP = 0;
-    struct Trk { int ib; std::vector<std::pair<float,float>> h; };   // theta_XZ y (rr, dE/dx corregido) de cada hit
+    struct Trk { int ib; int run = 0; float stop[3] = {0, 0, 0}, mid[3] = {0, 0, 0}; std::vector<std::pair<float,float>> h; };   // theta_XZ y (rr, dE/dx corregido) de cada hit
     std::vector<Trk> trk;
   };
 
@@ -145,6 +145,50 @@ namespace spa {
   // mediana(rr) - 1 con la mediana de la propia muestra y del propio intervalo de theta_XZ (la escala y su dependencia con el
   // ángulo se cancelan: solo anchuras); |u| < 0,5. Coherente = covarianza entre las medias de las dos mitades de la traza (en rr:
   // primera y segunda mitad, que no comparten hits vecinos); por hit = varianza total - coherente.
+  // Media de u por traza (rr 3-30 cm, medianas por intervalo de theta_XZ y rodaja de 0,5 cm de la propia muestra) frente a la
+  // posición (x, y, z del punto medio y |x| de la parada) y el run: ¿de dónde viene la parte coherente?
+  void TrackMeans(const Sample& s, std::vector<double>& um, std::vector<const Sample::Trk*>& tp){
+    const double r0 = 3, r1 = 30; const int NB = int((r1 - r0)/0.5);
+    std::vector<std::vector<float>> v(NB*5);
+    for(const auto& t : s.trk)for(const auto& x : t.h)if(x.first >= r0 && x.first < r1)v[t.ib*NB + std::min(NB - 1, int((x.first - r0)/0.5))].push_back(x.second);
+    std::vector<double> med(NB*5, -1);
+    for(size_t i = 0; i < v.size(); i++)if(v[i].size() > 20){ std::sort(v[i].begin(), v[i].end()); med[i] = v[i][v[i].size()/2]; }
+    for(const auto& t : s.trk){ double su = 0; int n = 0;
+      for(const auto& x : t.h){ if(x.first < r0 || x.first >= r1)continue; const double m = med[t.ib*NB + std::min(NB - 1, int((x.first - r0)/0.5))];
+        if(m <= 0)continue; const double y = x.second/m - 1; if(std::fabs(y) < 0.5){ su += y; n++; } }
+      if(n >= 8){ um.push_back(su/n); tp.push_back(&t); } }
+  }
+  void PrintVsPos(const Sample& sd, const Sample& sm){
+    std::vector<double> ud, umc; std::vector<const Sample::Trk*> td, tm;
+    TrackMeans(sd, ud, td); TrackMeans(sm, umc, tm);
+    auto rms = [](const std::vector<double>& u){ double a = 0, b = 0; for(double x : u){ a += x; b += x*x; } a /= u.size(); return std::sqrt(b/u.size() - a*a); };
+    printf("\nMedia de u por traza (rr 3-30): RMS datos %.4f, MC %.4f (trazas %zu / %zu)\n", rms(ud), rms(umc), ud.size(), umc.size());
+    const char* qn[7] = {"x medio (cm)", "|x| de la parada (cm)", "y medio (cm)", "z medio (cm)", "run", "theta_YZ (grados)", "theta_XZ (grados)"};
+    for(int q = 0; q < 7; q++){
+      std::vector<double> e;
+      if(q == 0)e = {-360, -300, -240, -180, -120, -60, 0, 60, 120, 180, 240, 300, 360};
+      else if(q == 1)e = {0, 40, 80, 120, 160, 200, 240, 280, 320, 360};
+      else if(q == 2)e = {0, 100, 200, 300, 400, 500, 600};
+      else if(q == 3)e = {0, 100, 200, 300, 400, 500, 600, 700};
+      else if(q >= 5)e = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90};
+      else { std::vector<int> r; for(auto t : td)r.push_back(t->run); std::sort(r.begin(), r.end()); r.erase(std::unique(r.begin(), r.end()), r.end());
+             for(int x : r)e.push_back(x - 0.5); if(!r.empty())e.push_back(r.back() + 0.5); }
+      printf("  frente a %s:   intervalo | datos <u> +- err (n) | MC <u> +- err (n) | datos - MC\n", qn[q]);
+      auto Ang = [](const Sample::Trk* t, int c){ const double d[3] = {t->stop[0] - t->mid[0], t->stop[1] - t->mid[1], t->stop[2] - t->mid[2]};
+        return std::atan2(std::fabs(d[c]), std::fabs(d[2]))*TMath::RadToDeg(); };
+      auto Val = [&](const Sample::Trk* t){ return q == 5 ? Ang(t, 1) : q == 6 ? Ang(t, 0) : q == 0 ? t->mid[0] : q == 1 ? std::fabs(t->stop[0]) : q == 2 ? t->mid[1] : q == 3 ? t->mid[2] : double(t->run); };
+      for(size_t b = 0; b + 1 < e.size(); b++){
+        double S[2] = {0, 0}, S2[2] = {0, 0}; long N[2] = {0, 0};
+        for(int k = 0; k < 2; k++){ const auto& u = k ? umc : ud; const auto& tt = k ? tm : td;
+          for(size_t i = 0; i < u.size(); i++){ const double x = Val(tt[i]); if(x >= e[b] && x < e[b+1]){ S[k] += u[i]; S2[k] += u[i]*u[i]; N[k]++; } } }
+        if(N[0] < 20 && (q == 4 || N[1] < 20))continue;
+        double m[2], er[2]; for(int k = 0; k < 2; k++){ m[k] = N[k] ? S[k]/N[k] : 0; er[k] = N[k] > 1 ? std::sqrt((S2[k]/N[k] - m[k]*m[k])/N[k]) : 0; }
+        if(q == 4)printf("    %8.0f | %+.4f +- %.4f (%ld)\n", e[b] + 0.5, m[0], er[0], N[0]);
+        else printf("    %6.0f-%-6.0f | %+.4f +- %.4f (%5ld) | %+.4f +- %.4f (%5ld) | %+.4f\n", e[b], e[b+1], m[0], er[0], N[0], m[1], er[1], N[1], m[0] - m[1]);
+      }
+    }
+  }
+
   struct Decomp { double tot = 0, coh = 0, hit = 0; long nt = 0; };
   Decomp Decompose(const Sample& s, int ibLo, int ibHi, double r0, double r1){
     const int NB = std::max(1, int((r1 - r0)/0.5));
@@ -254,6 +298,8 @@ namespace spa {
         const bool swapped = std::fabs(it->second.zs - zStop) < 0.1 && std::fabs(it->second.zp - zStart) < 0.1;
         if(same || swapped){ g = &it->second; break; }
       }
+      bool swp = false;
+      if(g){ swp = !(std::fabs(g->zs - zStart) < 0.1 && std::fabs(g->zp - zStop) < 0.1); }
       if(!g)continue;
       s.nMatch++; s.hHseg->Fill(g->hseg);
       if(g->hseg < 0 || g->hseg >= hsegMax)continue;
@@ -267,7 +313,8 @@ namespace spa {
       bool passBragg = true;
       if(braggCut > 0){ std::vector<float> v; for(size_t k = 0; k < dedx->size(); k++)if((*dedx)[k] > 0 && (*rrStop)[k] < 2)v.push_back((*dedx)[k]);
         std::sort(v.begin(), v.end()); passBragg = v.size() >= 2 && v[v.size()/2] > braggCut; }
-      Sample::Trk tk; tk.ib = ibXZ;
+      Sample::Trk tk; tk.ib = ibXZ; tk.run = run;
+      for(int k = 0; k < 3; k++){ tk.stop[k] = swp ? g->ps[k] : g->pp[k]; tk.mid[k] = 0.5*(g->ps[k] + g->pp[k]); }
       for(size_t k = 0; k < dedx->size(); k++){
         const float rr = (*rrStop)[k];
         float de = (*dedx)[k];
@@ -313,6 +360,7 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
   printf("Etiqueta de Bragg: %s; ajuste de %s\n", braggCut > 0 ? Form("mediana rr < 2 cm > %.1f (rodajas rr >= 3)", braggCut) : "no", twoComp ? "dos componentes (señal + bulto)" : "una componente");
 
   {
+    PrintVsPos(sd, sm);
     printf("\nDescomposición de la anchura relativa (u = dE/dx/mediana(rr, theta_XZ) - 1, |u| < 0,5): coherente por traza / por hit\n");
     printf("  theta_XZ  rr (cm)  | datos: total  coh   hit  | MC: total  coh   hit  | exceso (sqrt(d^2 - MC^2)): coh   hit  | trazas d / MC\n");
     const int lo[4] = {0, 1, 2, 3}, hi[4] = {0, 1, 2, 4}; const char* tn[4] = {"0-15", "15-30", "30-45", "45-90"};

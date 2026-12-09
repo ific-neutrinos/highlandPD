@@ -938,3 +938,13 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   1,071 / 1,045 / 1,055; **con otra semilla (5 %) protones 1,063: el ruido del smearing en el MC es ~0,02**, del orden del efecto.
   Pendiente: origen de la parte coherente (¿calibración en x/YZ o por run, vida media?: correlacionar la media de u por traza
   con x, y, z y el run); semilla por evento (hash de run, subrun, evento) en `dEdxMCCorrection` para que no dependa del troceo.
+- **Origen de la parte coherente (9-dic, noche).** (1) **Es una escala por traza, no un error del extremo:** exceso de los datos
+  (varianzas datos - MC) en rr 3-6: 0,0024 (4,9 %), rr 15-30: 0,0018 (4,3 %), covarianza entre las dos: 0,0021 (4,5 %): igual en
+  las dos regiones y entre ellas (un rr mal medido daría mucho más en 3-6 que en 15-30). `test/phase2/dedx_coherence_regions.C`.
+  (2) **Con la deriva:** media de u por traza datos - MC frente a |x| de la parada: 0,000 (0-40 cm), +0,003, +0,013 (80-120),
+  +0,024 (120-160), +0,029 (160-200): los datos suben con la deriva (como el arrastre de los cósmicos a 7 GeV: vida media /
+  calibración en x); en z también (+0,02-0,03 a z > 200), correlacionado con x por la dirección del haz. Explica solo ~1 % de
+  los ~4,5 %. (3) Con theta_YZ y theta_XZ (dentro del intervalo): plano (< 1 %). (4) **Run: no se puede mirar** (los 600
+  ficheros del volcado son todos del run 5757): con los volcados nuevos de FNAL. Log `stopping_protons_dec_pos.log`.
+  Conclusión provisional: smearing en dos niveles (escala por traza ~4,5 % + por hit) y, aparte, corrección de la deriva en x
+  de los datos (o como sistemático); quedan ~4 % por traza sin origen identificado (¿calibración YZ fina, run a run?).
