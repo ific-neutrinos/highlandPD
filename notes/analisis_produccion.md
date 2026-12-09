@@ -926,3 +926,15 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   1,096 -> 1,072 -> 1,059-1,070. El smearing apenas mueve el BDT (variables promedio de 5-7 hits). El exceso que queda en
   cósmicos va con k_n (+15 %), no con el dE/dx. Pendiente: hacerlo por hit en el código (`dEdxMCCorrection`, tablas nuevas,
   ángulo por hit) y g en 2D con muones y protones juntos (necesita volcado de hits de cósmicos).
+- **¿Smearing por hit o por traza? (9-dic, noche; pregunta del usuario).** Medido: u = dE/dx/mediana(rr, theta_XZ) - 1 (mediana
+  de la propia muestra y del propio intervalo de ángulo: la escala se cancela), coherente = covarianza entre las medias de las
+  dos mitades de la traza, por hit = resto (`stopping_protons_angle.C`, bloque "Descomposición"; logs `stopping_protons_dec_{nocorr,scale,ss}.log`).
+  Exceso de los datos sqrt(d^2 - MC^2): **coherente por traza ~0,045-0,055 y por hit ~0,06-0,07**, iguales en rr 3-10 y 10-30
+  y en theta_XZ 0-45 (a 45-90 coherente ~0,02-0,04, poca estadística). La escala g no lo cambia (el ángulo ya estaba separado).
+  El smearing por hit actual (a ~0,06) cierra la parte por hit (resto 0-0,04) y deja la coherente intacta. **Hace falta un
+  término por traza (factor gaussiano ~5 %) además del por hit**, y entonces el por hit debería bajar algo (a se sacó de la
+  anchura total). En el BDT (aprox. a nivel de variable, factor común a dedx_stop e intpeak, otro a k_dedx; logs
+  `data/dataMC_bdtcontrol_6GeV_d01i_t*.log`): cósmicos 1,108 -> 1,120 / 1,133 / 1,137 (2,5 / 5 / 7,5 %), protones 1,070 ->
+  1,071 / 1,045 / 1,055; **con otra semilla (5 %) protones 1,063: el ruido del smearing en el MC es ~0,02**, del orden del efecto.
+  Pendiente: origen de la parte coherente (¿calibración en x/YZ o por run, vida media?: correlacionar la media de u por traza
+  con x, y, z y el run); semilla por evento (hash de run, subrun, evento) en `dEdxMCCorrection` para que no dependa del troceo.

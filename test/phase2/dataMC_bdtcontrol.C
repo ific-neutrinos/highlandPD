@@ -46,7 +46,7 @@
 int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
                       const char* out = "figs_bdtcontrol/bdtctl", double cut = 0.18, double cut2 = 0.23, double tmCut = 3.0,
                       bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0,
-                      const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true){
+                      const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true, double trkSmear = 0){
   // Corrección del dE/dx del MC (9-dic, aproximación a nivel de variable, de stopping_protons_angle.C): a k_dedx, dedx_stop e
   // intpeak, v -> g(theta_XZ, v) v (g = cociente de MPV de la Landau, rmpv_thetaXZ_<ib> de corrFile, interpolado y constante
   // fuera) + Gaus(0, smearScale a_ib min(v, 8)/sqrt(n)), con a_ib del ajuste de sigma_extra por hit y n = hits promediados
@@ -137,6 +137,9 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
           const double dx = stp[j][0] - stt[j][0], dz = stp[j][2] - stt[j][2];
           const double th = std::atan2(std::abs(dx), std::abs(dz))*180/M_PI;
           buf[1] = Corr(buf[1], th, 5); buf[7] = Corr(buf[7], th, 7); buf[9] = Corr(buf[9], th, 5);
+          // parte coherente por traza (9-dic: ~5 % en datos que no está en el MC): el mismo factor a las variables de la traza
+          // (dedx_stop, intpeak); k_dedx es de otro PFParticle: su propio factor
+          if(trkSmear > 0){ const double f1 = 1 + rnd.Gaus(0, trkSmear), f2 = 1 + rnd.Gaus(0, trkSmear); buf[7] *= f1; buf[9] *= f1; buf[1] *= f2; }
         }
         if(!side && dedxScaleMC != 1.0){ buf[1] *= dedxScaleMC; buf[7] *= dedxScaleMC; buf[9] *= dedxScaleMC; }   // prueba: escala del dE/dx del MC
         const double sc = twin ? rd2.EvaluateMVA("BDT") : rd.EvaluateMVA("BDT");

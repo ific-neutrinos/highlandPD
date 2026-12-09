@@ -137,7 +137,37 @@ namespace spa {
     std::vector<TH1D*> h[kNA][5][32];   // [tipo de ángulo][intervalo][rodaja] -> histograma de dE/dx (vector de 1)
     TH1D* hHseg; TH1D* hAng[kNA];
     long nSel = 0, nMatch = 0, nStraight = 0, nTrueP = 0;
+    struct Trk { int ib; std::vector<std::pair<float,float>> h; };   // theta_XZ y (rr, dE/dx corregido) de cada hit
+    std::vector<Trk> trk;
   };
+
+  // Descomposición de la anchura relativa del dE/dx en una parte coherente por traza y otra por hit (9-dic): u = dE/dx /
+  // mediana(rr) - 1 con la mediana de la propia muestra y del propio intervalo de theta_XZ (la escala y su dependencia con el
+  // ángulo se cancelan: solo anchuras); |u| < 0,5. Coherente = covarianza entre las medias de las dos mitades de la traza (en rr:
+  // primera y segunda mitad, que no comparten hits vecinos); por hit = varianza total - coherente.
+  struct Decomp { double tot = 0, coh = 0, hit = 0; long nt = 0; };
+  Decomp Decompose(const Sample& s, int ibLo, int ibHi, double r0, double r1){
+    const int NB = std::max(1, int((r1 - r0)/0.5));
+    std::vector<std::vector<float>> v(NB*5);
+    for(const auto& t : s.trk){ if(t.ib < ibLo || t.ib > ibHi)continue;
+      for(const auto& x : t.h)if(x.first >= r0 && x.first < r1)v[t.ib*NB + std::min(NB - 1, int((x.first - r0)/0.5))].push_back(x.second); }
+    std::vector<double> med(NB*5, -1);
+    for(size_t i = 0; i < v.size(); i++)if(v[i].size() > 20){ std::sort(v[i].begin(), v[i].end()); med[i] = v[i][v[i].size()/2]; }
+    double su2 = 0, su = 0, sab = 0, sa = 0, sb = 0; long nh = 0, nt = 0;
+    for(const auto& t : s.trk){ if(t.ib < ibLo || t.ib > ibHi)continue;
+      std::vector<std::pair<float,double>> u;
+      for(const auto& x : t.h){ if(x.first < r0 || x.first >= r1)continue; const double m = med[t.ib*NB + std::min(NB - 1, int((x.first - r0)/0.5))];
+        if(m <= 0)continue; const double y = x.second/m - 1; if(std::fabs(y) < 0.5)u.push_back({x.first, y}); }
+      if(u.size() < 8)continue;
+      std::sort(u.begin(), u.end());
+      const size_t H = u.size()/2; double a = 0, b = 0;
+      for(size_t k = 0; k < u.size(); k++){ (k < H ? a : b) += u[k].second; su2 += u[k].second*u[k].second; su += u[k].second; nh++; }
+      a /= H; b /= (u.size() - H); sab += a*b; sa += a; sb += b; nt++;
+    }
+    Decomp d; if(nt < 20)return d;
+    const double vt = su2/nh - std::pow(su/nh, 2), c = sab/nt - (sa/nt)*(sb/nt);
+    d.tot = std::sqrt(vt); d.coh = std::sqrt(std::max(0., c)); d.hit = std::sqrt(std::max(0., vt - c)); d.nt = nt; return d;
+  }
 
   double TagTruncMean(const std::vector<float>& de, const std::vector<float>& rr){
     std::vector<double> v;
@@ -237,6 +267,7 @@ namespace spa {
       bool passBragg = true;
       if(braggCut > 0){ std::vector<float> v; for(size_t k = 0; k < dedx->size(); k++)if((*dedx)[k] > 0 && (*rrStop)[k] < 2)v.push_back((*dedx)[k]);
         std::sort(v.begin(), v.end()); passBragg = v.size() >= 2 && v[v.size()/2] > braggCut; }
+      Sample::Trk tk; tk.ib = ibXZ;
       for(size_t k = 0; k < dedx->size(); k++){
         const float rr = (*rrStop)[k];
         float de = (*dedx)[k];
@@ -245,9 +276,11 @@ namespace spa {
         if(applyCorr)de *= CorrFactor(ibXZ, de);
         if(applyCorr)de += gRnd.Gaus(0, SmearSigma(ibXZ, de));
         if(de > 40)continue;
+        if(passBragg && ibXZ >= 0)tk.h.push_back({rr, de});
         const int ir = Bin(kRR, rr); if(ir < 0)continue;
         for(int a = 0; a < kNA; a++){ const int ib = Bin(kAB, ang[a]); if(ib >= 0)s.h[a][ib][ir][0]->Fill(de); }
       }
+      if(passBragg && ibXZ >= 0)s.trk.push_back(tk);
     }
     printf("%s: trazas seleccionadas %ld, emparejadas %ld (%.1f %%), rectas (hseg_max < %.0f) %ld (%.1f %%)\n", tag, s.nSel, s.nMatch,
            100.*s.nMatch/std::max(1L, s.nSel), hsegMax, s.nStraight, 100.*s.nStraight/std::max(1L, s.nMatch));
@@ -278,7 +311,19 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
   Fill(dumpData, xsData, sd, "data", tmCut, hsegMax, false, false, braggCut);
   Fill(dumpMC, xsMC, sm, "mc", tmCut, hsegMax, mcTrueP, corrFile[0] != 0, braggCut);
   printf("Etiqueta de Bragg: %s; ajuste de %s\n", braggCut > 0 ? Form("mediana rr < 2 cm > %.1f (rodajas rr >= 3)", braggCut) : "no", twoComp ? "dos componentes (señal + bulto)" : "una componente");
-  const int col[5] = {kBlue + 1, kAzure + 7, kGreen + 2, kOrange + 7, kRed + 1};
+
+  {
+    printf("\nDescomposición de la anchura relativa (u = dE/dx/mediana(rr, theta_XZ) - 1, |u| < 0,5): coherente por traza / por hit\n");
+    printf("  theta_XZ  rr (cm)  | datos: total  coh   hit  | MC: total  coh   hit  | exceso (sqrt(d^2 - MC^2)): coh   hit  | trazas d / MC\n");
+    const int lo[4] = {0, 1, 2, 3}, hi[4] = {0, 1, 2, 4}; const char* tn[4] = {"0-15", "15-30", "30-45", "45-90"};
+    const double rr[3][2] = {{3, 10}, {10, 30}, {3, 30}};
+    for(int a = 0; a < 4; a++)for(int r = 0; r < 3; r++){
+      const Decomp d = Decompose(sd, lo[a], hi[a], rr[r][0], rr[r][1]), m = Decompose(sm, lo[a], hi[a], rr[r][0], rr[r][1]);
+      auto Ex = [](double x, double y){ const double v = x*x - y*y; return v >= 0 ? std::sqrt(v) : -std::sqrt(-v); };
+      printf("  %-8s %4.0f-%-4.0f | %.4f %.4f %.4f | %.4f %.4f %.4f | %+.4f %+.4f | %ld / %ld\n", tn[a], rr[r][0], rr[r][1],
+             d.tot, d.coh, d.hit, m.tot, m.coh, m.hit, Ex(d.coh, m.coh), Ex(d.hit, m.hit), d.nt, m.nt);
+    }
+  }  const int col[5] = {kBlue + 1, kAzure + 7, kGreen + 2, kOrange + 7, kRed + 1};
   const int mk[5] = {20, 21, 22, 23, 33};
   const int NQ = 6;
   const char* qn[NQ] = {"rmpv", "rpeak", "rsl", "rsg", "rfwhm", "sext"};
