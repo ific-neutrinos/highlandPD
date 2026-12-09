@@ -1011,3 +1011,17 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   - **Ojo, carga calibrada del BDT:** `cand_qcal_*` = dQdx·pitch/Integral está en ADC calibrados (XYZ, vida media) SIN dividir
     por C_cal: `as_mean5_cal` y `ar_charge10_cal` de datos y MC difieren de entrada en 1,038/1,0156 = 1,022. Hay que pasarlas a
     electrones (dividir por la C_cal de cada muestra) antes de comparar o de entrenar.
+- **Cósmicos con T0 y ancla de MIP (9-dic, tarde; `test/phase2/cosmic_anchor_t0.C`, log `cosmic_anchor_t0_6GeV.log`, MC d01i
+  v101+v104+v105, datos 6 GeV d01i).** Mediana de `dedx_stop` datos/MC por theta_XZ (cósmicos de control, parada x < 0):
+  todos 1,006 / 1,023 / 1,039 / 1,059 / 1,062; **con T0 1,001 / 0,999 / 1,009 / 1,004 / 0,981 (+- 0,013-0,024)**: la subida
+  con el ángulo de los cósmicos (lo único "al revés que los protones") era un artefacto de la x mal puesta sin T0 (vida media
+  y X aplicadas en el sitio equivocado). Media ponderada 1,002 +- 0,007, chi2 1,2/5. **Decisión del usuario: ancla de MIP =
+  1,00 en todos los ángulos**, variación +-0,7 %. Fracción con T0 distinta: MC 9,3 %, datos 5,8 % (selección amplia). La
+  columna qcal del log es el factor de calibración (dQdx·pitch/Integral), datos/MC 1,10: NO es un cociente de carga.
+- **Corrección en carga en el BDT (`dataMC_bdtcontrol.C`, `corrMode = 1`, `ccalUnits`).** r_Q de
+  `figs_stopping_protons/all_q_b6_2c.root`; smearing por hit en carga a = 0,0317 / 0,0349 / 0,0381 / 0,0468 / 0,0468
+  (`stopping_protons_all_q_ss.log`; 60-90 con el valor de 45-60); por traza nominal 0,045 (descomposición en carga: exceso
+  coherente 4,5-5 % a 0-30 grados, 3,7 % a 30-45, 2,8 % a 45-90). Variables de dE/dx: dE -> Q (Box ArgoNeuT inverso) -> r_Q Q
+  -> dE con la cadena de datos; carga: x r_Q y factor por traza común. `run_bdtcontrol_var.sh` con `MODE=1` añade la fila
+  "solo unidades C_cal". Tablas: `bdtvar_q/` (ancla vieja, sin T0), `bdtvar_t0/` (cósmicos solo con T0, MC parcial; macro
+  con `cosT0`/`t0Anchor` aún en el scratchpad: pasarla al repositorio).

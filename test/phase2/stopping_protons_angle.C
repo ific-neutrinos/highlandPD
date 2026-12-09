@@ -264,7 +264,7 @@ namespace spa {
       if(!gSmear[ib])continue;
       double sxy = 0, sxx = 0; int np = 0;
       for(int i = 0; i < gSmear[ib]->GetN(); i++){ const double x = gSmear[ib]->GetX()[i], y = gSmear[ib]->GetY()[i];
-        if(x >= 12 || y <= 0)continue; sxy += x*y; sxx += x*x; np++; }
+        if(x >= (gVar == 1 ? 21.7 : 12.) || y <= 0)continue; sxy += x*y; sxx += x*x; np++; }   // 12 MeV/cm ~ 21,7 x 10^4 e/cm
       if(np >= 3){ gSmearA[ib] = sxy/sxx; sum += gSmearA[ib]; n++; }
     }
     for(int ib = 0; ib < 5; ib++)if(gSmearA[ib] < 0 && n > 0)gSmearA[ib] = sum/n;

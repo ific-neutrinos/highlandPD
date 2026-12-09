@@ -46,7 +46,17 @@
 int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
                       const char* out = "figs_bdtcontrol/bdtctl", double cut = 0.18, double cut2 = 0.23, double tmCut = 3.0,
                       bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0,
-                      const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true, double trkSmear = 0){
+                      const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true, double trkSmear = 0,
+                      int corrMode = 0, bool ccalUnits = false){
+  // corrMode 0: corrección a nivel de dE/dx (g(dE/dx, theta_XZ) de stopping_protons_angle.C var = 0).
+  // corrMode 1 (9-dic, tarde): corrección en CARGA (corrFile de stopping_protons_angle.C var = 1: r_Q frente a la carga del MC
+  //   en 10^4 e/cm). Variables de dE/dx del MC: v -> Q = f_MC^-1(v) -> Q' = r_Q(Q, theta_XZ) Q (1 + traza) + Gaus(aQ min(Q, 16)/sqrt(n))
+  //   -> v' = f_datos(Q'), con f_MC = Box ArgoNeuT y f_datos = Box ArgoNeuT + RecombinationDataCorrection (E = 0,525 kV/cm, la
+  //   media del campo local). Variables de carga del MC (as_mean5_cal, ar_charge10_cal): x r_Q(theta_XZ) (en la carga de
+  //   2,5 MeV/cm para as_mean5 y en la de dedx_stop para ar_charge10) x el mismo factor por traza; smearing por hit en as_mean5.
+  //   Ancla de MIP: el cociente de los cósmicos que paran (muR) pasado a carga con la misma cadena.
+  // ccalUnits: carga calibrada de datos x C_MC/C_datos (1,0156e-3/1,038e-3): cand_qcal_* no divide por C_cal, así que datos y
+  //   MC están en ADC distintos; con esto se comparan en electrones (en las unidades del MC, con las que se entrenó el BDT).
   // Corrección del dE/dx del MC (9-dic, aproximación a nivel de variable, de stopping_protons_angle.C): a k_dedx, dedx_stop e
   // intpeak, v -> g(theta_XZ, v) v (g = cociente de MPV de la Landau, rmpv_thetaXZ_<ib> de corrFile, interpolado y constante
   // fuera) + Gaus(0, smearScale a_ib min(v, 8)/sqrt(n)), con a_ib del ajuste de sigma_extra por hit y n = hits promediados
@@ -58,7 +68,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
   // Antes (600 ficheros, v100): 0,0614 0,0664 0,0540 0,0592 0,0603.
   const double aS[5] = {0.0509, 0.0534, 0.0589, 0.0589, 0.0589}, kAB[6] = {0, 15, 30, 45, 60, 90};
   TRandom3 rnd(seed);
-  if(corrFile[0]){ TFile fc(corrFile); for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gC[ib] = (TGraph*)g->Clone(Form("gC%d", ib)); } }
+  if(corrFile[0] && corrMode == 0){ TFile fc(corrFile); for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gC[ib] = (TGraph*)g->Clone(Form("gC%d", ib)); } }
     // anclaje a dE/dx de MIP con los cósmicos que paran (mediana de dedx_stop datos/MC por theta_XZ de la cuerda, 6 GeV d01i/d01h,
     // 9-dic): ahí el cociente SUBE con el ángulo (al revés que en los protones); g se interpola entre este punto y los de protones
     const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969}, muR[5] = {1.004, 1.025, 1.040, 1.059, 1.062};
@@ -72,6 +82,33 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     double w = gv*v;
     if(smearScale > 0)w += rnd.Gaus(0, smearScale*aS[ib]*std::min(w, 8.)/std::sqrt(double(n)));
     return w; };
+  // cadena carga <-> dE/dx (10^4 e/cm, MeV/cm)
+  const double kRho = 1.38877, kW = 23.6e-6, kE = 0.525;
+  auto fMC = [&](double q){ const double b = 0.212/(kRho*kE); return (std::exp(b*kW*q*1e4) - 0.93)/b; };
+  auto fMCinv = [&](double de){ const double b = 0.212/(kRho*kE); const double a = 0.93 + b*de; return a > 0 ? std::log(a)/(b*kW)/1e4 : 0; };
+  auto fData = [&](double q){ const double d0 = fMC(q), u = 0.93 + 0.212*d0/(kRho*kE); if(u <= 0)return d0;
+    return (0.995*std::exp(0.195/0.212*std::log(u)) - 0.92)*kRho*kE/0.195; };
+  // a del smearing por hit en carga (stopping_protons_all_q_ss.log); se rellena abajo
+  double aQ[5] = {0, 0, 0, 0, 0};
+  TGraph* gQ[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+  if(corrMode == 1){
+    TFile fc(corrFile);
+    for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gQ[ib] = (TGraph*)g->Clone(Form("gQ%d", ib)); } }
+    const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969}, muR[5] = {1.004, 1.025, 1.040, 1.059, 1.062};
+    for(int ib = 0; ib < 5; ib++){
+      const double qm = fMCinv(muX[ib]);
+      double qd = qm; for(int it = 0; it < 60; it++){ const double d = fData(qd) - muR[ib]*muX[ib]; qd -= d/((fData(qd*1.001) - fData(qd))/(qd*0.001)); }
+      if(muAnchor && gQ[ib]){ gQ[ib]->SetPoint(gQ[ib]->GetN(), qm, qd/qm); gQ[ib]->Sort(); }
+      printf("  ancla de MIP en carga, theta_XZ %d: Q_MC %.2f, r_Q %.4f (r_dE %.3f)\n", ib, qm, qd/qm, muR[ib]);
+    }
+    // stopping_protons_all_q_ss.log (9-dic): 0,0317 0,0349 0,0381 0,0468 0,0520; en 60-90 poca estadística: el de 45-60
+    const double aQin[5] = {0.0317, 0.0349, 0.0381, 0.0468, 0.0468};
+    for(int ib = 0; ib < 5; ib++)aQ[ib] = aQin[ib]*smearScale;
+    printf("Corrección en carga del MC: r_Q de %s%s, smearing por hit x %.2f, por traza %.3f\n", corrFile, muAnchor ? " + ancla de MIP" : "", smearScale, trkSmear);
+  }
+  auto RQ = [&](int ib, double q){ TGraph* g = gQ[ib]; if(!g || g->GetN() == 0)return 1.;
+    const double x0 = g->GetX()[0], x1 = g->GetX()[g->GetN() - 1]; return g->GetN() == 1 ? g->GetY()[0] : g->Eval(std::min(x1, std::max(x0, q))); };
+  auto ThBin = [&](double th){ for(int i = 0; i < 5; i++)if(th >= kAB[i] && th < kAB[i+1])return i; return 4; };
   gStyle->SetOptStat(0);
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   const char* vs[10] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak"};
@@ -136,7 +173,18 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
         const int s = isCos ? 0 : 1;
         buf[0] = (asn5[j] > 0 && qst[j] > 0) ? qst[j]*asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j];
         buf[4] = mown[j]; buf[5] = nm10[j]; buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = qsp[j] > 0 ? qsp[j]*arc10[j] : -1; buf[9] = ipk[j];
-        if(!side && corrFile[0]){
+        if(side && ccalUnits){ const double cu = 1.0156e-3/1.038e-3; if(buf[0] > 0)buf[0] *= cu; if(buf[8] > 0)buf[8] *= cu; }
+        if(!side && corrMode == 1){
+          const double dx = stp[j][0] - stt[j][0], dz = stp[j][2] - stt[j][2];
+          const int ib = ThBin(std::atan2(std::abs(dx), std::abs(dz))*180/M_PI);
+          const double f1 = trkSmear > 0 ? 1 + rnd.Gaus(0, trkSmear) : 1, f2 = trkSmear > 0 ? 1 + rnd.Gaus(0, trkSmear) : 1;
+          auto CQ = [&](double v, int n, double f){ if(v <= 0)return v; const double q = fMCinv(v); if(q <= 0)return v;
+            double q2 = RQ(ib, q)*q*f; if(aQ[ib] > 0)q2 += rnd.Gaus(0, aQ[ib]*std::min(q2, 16.)/std::sqrt(double(n))); return fData(q2); };
+          buf[1] = CQ(buf[1], 5, f2); const double ds0 = buf[7]; buf[7] = CQ(buf[7], 7, f1); buf[9] = CQ(buf[9], 5, f1);
+          if(buf[0] > 0){ buf[0] *= RQ(ib, fMCinv(2.5))*f1; if(aQ[ib] > 0 && asn5[j] > 0)buf[0] *= 1 + rnd.Gaus(0, aQ[ib]/std::sqrt(double(asn5[j]))); }
+          if(buf[8] > 0)buf[8] *= RQ(ib, fMCinv(ds0 > 0 ? ds0 : 2.5))*f1;
+        }
+        else if(!side && corrFile[0]){
           const double dx = stp[j][0] - stt[j][0], dz = stp[j][2] - stt[j][2];
           const double th = std::atan2(std::abs(dx), std::abs(dz))*180/M_PI;
           buf[1] = Corr(buf[1], th, 5); buf[7] = Corr(buf[7], th, 7); buf[9] = Corr(buf[9], th, 5);

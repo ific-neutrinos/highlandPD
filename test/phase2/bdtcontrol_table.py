@@ -24,6 +24,8 @@ for P in moms:
     print(f"\n=== {P} GeV (fracción BDT > corte, datos/MC) ===")
     print(f"{'':28s}" + "".join(f"{s:>22s}" for s in samples))
     if raw: print(f"{'sin corrección':28s}" + "".join(f"{raw[i][4]:>14.3f} +- {raw[i][5]:.3f}" for i in range(2)))
+    cc = read(f"{d}/{P}GeV_ccal.log")
+    if cc: print(f"{'solo unidades C_cal':28s}" + "".join(f"{cc[i][4]:>14.3f} +- {cc[i][5]:.3f}" for i in range(2)))
     nom = [st.mean(r[i][4] for r in seeds) for i in range(2)]
     sd = [st.stdev(r[i][4] for r in seeds) if len(seeds) > 1 else 0 for i in range(2)]
     stat = [seeds[0][i][5] for i in range(2)]
