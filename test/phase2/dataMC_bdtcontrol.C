@@ -11,6 +11,7 @@
 //         Michel falsos. Validan las variables de dE/dx alto (la K: k_dedx, as_mean5, dedx_stop, intpeak).
 // BDT con carga calibrada (as_mean5_cal, ar_charge10_cal), gemelo por k-fold en el MC (kfoldRef) y por paridad de la
 // entrada en los datos, como dataMC_bdtscore.C y measB_data.C; corte cut (nominal) / cut2 (gemelo).
+// dedxScaleMC (prueba del 9-dic): multiplica k_dedx, dedx_stop e intpeak del MC (no la carga) antes de evaluar el BDT.
 // Medias de las entradas en la cola (salida > tailCut, 0,10 por defecto) para ver qué empuja la diferencia.
 // Figuras: MC apilado por la partícula true (la categoría mayoritaria abajo), normalizado al número de candidatos de datos.
 //
@@ -40,7 +41,7 @@
 
 int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
                       const char* out = "figs_bdtcontrol/bdtctl", double cut = 0.18, double cut2 = 0.23, double tmCut = 3.0,
-                      bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10){
+                      bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0){
   gStyle->SetOptStat(0);
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   const char* vs[10] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak"};
@@ -105,6 +106,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
         const int s = isCos ? 0 : 1;
         buf[0] = (asn5[j] > 0 && qst[j] > 0) ? qst[j]*asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j];
         buf[4] = mown[j]; buf[5] = nm10[j]; buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = qsp[j] > 0 ? qsp[j]*arc10[j] : -1; buf[9] = ipk[j];
+        if(!side && dedxScaleMC != 1.0){ buf[1] *= dedxScaleMC; buf[7] *= dedxScaleMC; buf[9] *= dedxScaleMC; }   // prueba: escala del dE/dx del MC
         const double sc = twin ? rd2.EvaluateMVA("BDT") : rd.EvaluateMVA("BDT");
         const bool pass = sc > (twin ? cut2 : cut);
         const int k = side ? 0 : Cat(tpdg[j]);

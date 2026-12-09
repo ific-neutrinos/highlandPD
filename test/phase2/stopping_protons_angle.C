@@ -1,0 +1,227 @@
+// Factor de conversión del dE/dx datos/MC en función del dE/dx del hit y del ángulo de la traza (9-dic-2026), con protones
+// secundarios que paran (método de la charla del 15-nov-2023, págs. 16-19).
+//
+// Idea: en cada rodaja de rango residual desde la parada (rr), un protón que para tiene el mismo dE/dx verdadero en datos y en
+// MC. La MPV del dE/dx de los hits de la rodaja (ajuste Landau⊗Gauss) da r = MPV_datos/MPV_MC, que se escribe en función de
+// la MPV del MC: r(dE/dx, ángulo). El rr solo sirve para emparejar datos y MC en la calibración; el factor final no depende
+// de él y vale para cualquier traza (decisión del usuario).
+//
+// Entradas: los volcados de dump_stopping_hits.C (hits del plano de colección, selección de stopping_protons.C) y, para la
+// dirección y lo recta que es la traza, el árbol xs del mismo análisis (los volcados del 8-dic no llevan la posición de los
+// hits): se empareja cada traza con su candidato por (run, subrun, evt, longitud, z de inicio y de parada). Dirección =
+// parada - inicio (con SCE). Trazas rectas: cand_hseg_max (mayor ángulo entre segmentos de 3 cm) < hsegMax grados.
+// Ángulos (0-90 grados): theta_XZ = atan(|dx|/|dz|) (respuesta de los hilos de colección), theta_YZ = atan(|dy|/|dz|),
+// alpha = ángulo con el campo de deriva (eje x): acos(|dx|) (recombinación elipsoidal).
+//
+//   root -l -b -q 'test/phase2/stopping_protons_angle.C+("data/prot_data_6GeV.root", "data/xs_data_6GeV_p00_d01i.root",
+//       "mc/prot_mc_v100.root", "mc/xs_v100d01_d01h.root", "figs_stopping_protons/angle", 3.0, 10.)'
+#include "TFile.h"
+#include "TTree.h"
+#include "TH1D.h"
+#include "TF1.h"
+#include "TGraphErrors.h"
+#include "TMultiGraph.h"
+#include "TCanvas.h"
+#include "TLegend.h"
+#include "TLine.h"
+#include "TLatex.h"
+#include "TStyle.h"
+#include "TMath.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <tuple>
+#include <vector>
+
+namespace spa {
+  // Landau⊗Gauss (tutorial langaus de ROOT): par[0] anchura de la Landau, par[1] MPV de la Landau, par[2] área, par[3] sigma
+  double langaufun(double* x, double* par){
+    const double invsq2pi = 0.3989422804014, mpshift = -0.22278298;
+    const double np = 100.0, sc = 5.0;
+    const double mpc = par[1] - mpshift*par[0];
+    const double xlow = x[0] - sc*par[3], xupp = x[0] + sc*par[3], step = (xupp - xlow)/np;
+    double sum = 0;
+    for(double i = 1.0; i <= np/2; i++){
+      double xx = xlow + (i - .5)*step; double fland = TMath::Landau(xx, mpc, par[0])/par[0]; sum += fland*TMath::Gaus(x[0], xx, par[3]);
+      xx = xupp - (i - .5)*step; fland = TMath::Landau(xx, mpc, par[0])/par[0]; sum += fland*TMath::Gaus(x[0], xx, par[3]);
+    }
+    return par[2]*step*sum*invsq2pi/par[3];
+  }
+
+  // MPV del dE/dx de un histograma: máximo de la Landau⊗Gauss ajustada alrededor del pico. Devuelve -1 si no hay estadística.
+  bool FitMPV(TH1D* h, double& mpv, double& err, int minEntries = 200){
+    mpv = -1; err = 0;
+    if(h->GetEntries() < minEntries)return false;
+    const double mode = h->GetBinCenter(h->GetMaximumBin());
+    const double lo = std::max(h->GetXaxis()->GetXmin(), 0.75*mode), hi = std::min(h->GetXaxis()->GetXmax(), 1.8*mode);
+    TF1 f(Form("lg_%s", h->GetName()), langaufun, lo, hi, 4);
+    f.SetParameters(0.06*mode, mode, h->Integral("width"), 0.08*mode);
+    f.SetParLimits(0, 0.005*mode, 0.5*mode); f.SetParLimits(3, 0.005*mode, 0.6*mode);
+    const int st = h->Fit(&f, "QRN0");
+    if(st != 0)return false;
+    mpv = f.GetMaximumX(lo, hi);
+    err = f.GetParError(1);   // error de la MPV de la Landau como aproximación del de la máxima
+    return true;
+  }
+
+  // rodajas de rr (cm): el primer cm fuera (el último hit no es fiable)
+  const std::vector<double> kRR = {1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30};
+  const int kNA = 3;                                    // tipos de ángulo
+  const char* kAName[kNA] = {"thetaXZ", "thetaYZ", "alphaE"};
+  const char* kATitle[kNA] = {"#theta_{XZ}", "#theta_{YZ}", "angle to E field"};
+  const std::vector<double> kAB = {0, 15, 30, 45, 60, 90};   // intervalos de ángulo (grados)
+
+  struct Key { int run, sub, evt, l10; bool operator<(const Key& o) const { return std::tie(run, sub, evt, l10) < std::tie(o.run, o.sub, o.evt, o.l10); } };
+  struct Geo { float zs, zp, dir[3], hseg; };
+
+  // candidatos del árbol xs indexados por evento y longitud (décimas de mm)
+  std::multimap<Key, Geo> LoadXS(const char* file){
+    std::multimap<Key, Geo> m;
+    TFile f(file); TTree* t = (TTree*)f.Get("ana");
+    const int N = 1000; Int_t run, sub, evt, nc; Float_t len[N], st[N][3], sp[N][3], hs[N];
+    t->SetBranchStatus("*", 0);
+    for(const char* b : {"run", "subrun", "evt", "ncand", "cand_length", "cand_start", "cand_stop", "cand_hseg_max"})t->SetBranchStatus(b, 1);
+    t->SetBranchAddress("run", &run); t->SetBranchAddress("subrun", &sub); t->SetBranchAddress("evt", &evt); t->SetBranchAddress("ncand", &nc);
+    t->SetBranchAddress("cand_length", len); t->SetBranchAddress("cand_start", st); t->SetBranchAddress("cand_stop", sp); t->SetBranchAddress("cand_hseg_max", hs);
+    for(Long64_t e = 0; e < t->GetEntries(); e++){
+      t->GetEntry(e);
+      for(int j = 0; j < std::min(nc, N); j++){
+        Geo g; g.zs = st[j][2]; g.zp = sp[j][2]; g.hseg = hs[j];
+        double d[3], n = 0; for(int k = 0; k < 3; k++){ d[k] = sp[j][k] - st[j][k]; n += d[k]*d[k]; }
+        n = std::sqrt(n); if(n <= 0)continue;
+        for(int k = 0; k < 3; k++)g.dir[k] = d[k]/n;
+        m.insert({{run, sub, evt, (int)std::lround(len[j]*100)}, g});
+      }
+    }
+    printf("%s: %zu candidatos\n", file, m.size());
+    return m;
+  }
+
+  struct Sample {
+    std::vector<TH1D*> h[kNA][5][32];   // [tipo de ángulo][intervalo][rodaja] -> histograma de dE/dx (vector de 1)
+    TH1D* hHseg; TH1D* hAng[kNA];
+    long nSel = 0, nMatch = 0, nStraight = 0, nTrueP = 0;
+  };
+
+  double TagTruncMean(const std::vector<float>& de, const std::vector<float>& rr){
+    std::vector<double> v;
+    for(size_t k = 0; k < de.size(); k++)if(de[k] > 0 && de[k] <= 100 && rr[k] >= 10 && rr[k] < 30)v.push_back(de[k]);
+    if(v.size() < 5)return -1;
+    std::sort(v.begin(), v.end());
+    const size_t i0 = size_t(0.1*v.size()), i1 = size_t(0.6*v.size());
+    double s = 0; for(size_t i = i0; i < i1; i++)s += v[i];
+    return i1 > i0 ? s/(i1 - i0) : -1;
+  }
+
+  int Bin(const std::vector<double>& b, double x){ for(size_t i = 0; i + 1 < b.size(); i++)if(x >= b[i] && x < b[i + 1])return i; return -1; }
+
+  void Fill(const char* dump, const char* xs, Sample& s, const char* tag, double tmCut, double hsegMax, bool trueP){
+    const std::multimap<Key, Geo> geo = LoadXS(xs);
+    s.hHseg = new TH1D(Form("hseg_%s", tag), ";cand_hseg_max (deg);tracks", 60, 0, 60); s.hHseg->SetDirectory(nullptr);
+    for(int a = 0; a < kNA; a++){ s.hAng[a] = new TH1D(Form("ang%d_%s", a, tag), Form(";%s (deg);tracks", kATitle[a]), 18, 0, 90); s.hAng[a]->SetDirectory(nullptr); }
+    for(int a = 0; a < kNA; a++)for(int ib = 0; ib < 5; ib++)for(size_t ir = 0; ir + 1 < kRR.size(); ir++){
+      TH1D* h = new TH1D(Form("h_%s_%d_%d_%zu", tag, a, ib, ir), ";dE/dx (MeV/cm);hits", 400, 0, 40); h->SetDirectory(nullptr);
+      s.h[a][ib][ir].push_back(h); }
+    TFile f(dump); TTree* t = (TTree*)f.Get("trk");
+    Int_t run, sub, evt, ndau, ndauTrk, ndauShw, nMichOwn, arNMich[3], tpdg, tproc;
+    Float_t dEndStop, length, facesStart, facesStop, zStart, zStop;
+    std::vector<float> *dedx = nullptr, *rrStop = nullptr;
+    t->SetBranchAddress("run", &run); t->SetBranchAddress("subrun", &sub); t->SetBranchAddress("evt", &evt);
+    t->SetBranchAddress("length", &length); t->SetBranchAddress("faces_start", &facesStart); t->SetBranchAddress("faces_stop", &facesStop);
+    t->SetBranchAddress("zstart", &zStart); t->SetBranchAddress("zstop", &zStop); t->SetBranchAddress("dend_stop", &dEndStop);
+    t->SetBranchAddress("ndau", &ndau); t->SetBranchAddress("ndau_trk", &ndauTrk); t->SetBranchAddress("ndau_shw", &ndauShw);
+    t->SetBranchAddress("nmichel_own", &nMichOwn); t->SetBranchAddress("ar_nmichel", arNMich);
+    t->SetBranchAddress("truepdg", &tpdg); t->SetBranchAddress("trueprocend", &tproc);
+    t->SetBranchAddress("dedx", &dedx); t->SetBranchAddress("rr_stop", &rrStop);
+    for(Long64_t i = 0; i < t->GetEntries(); i++){
+      t->GetEntry(i);
+      // selección de stopping_protons.C
+      int nGood = 0; for(size_t k = 0; k < dedx->size(); k++)if((*dedx)[k] > 0 && (*rrStop)[k] >= 0)nGood++;
+      const double gap = std::min(std::fabs(zStop - 230.), std::fabs(zStop - 462.));
+      if(nGood < 5 || facesStart <= 10 || facesStop <= 10 || gap <= 10)continue;
+      if(ndau != 0 || ndauTrk != 0 || ndauShw != 0 || arNMich[1] != 0 || nMichOwn != 0)continue;
+      if(TagTruncMean(*dedx, *rrStop) <= tmCut || (dEndStop >= 0 && dEndStop <= 10))continue;
+      if(trueP && !(tpdg == 2212 && tproc != 8))continue;   // solo protones que paran (MC, comprobación)
+      s.nSel++;
+      // emparejar con el candidato del árbol xs
+      const Geo* g = nullptr;
+      auto rg = geo.equal_range({run, sub, evt, (int)std::lround(length*100)});
+      for(auto it = rg.first; it != rg.second; ++it){
+        const bool same = std::fabs(it->second.zs - zStart) < 0.1 && std::fabs(it->second.zp - zStop) < 0.1;
+        const bool swapped = std::fabs(it->second.zs - zStop) < 0.1 && std::fabs(it->second.zp - zStart) < 0.1;
+        if(same || swapped){ g = &it->second; break; }
+      }
+      if(!g)continue;
+      s.nMatch++; s.hHseg->Fill(g->hseg);
+      if(g->hseg < 0 || g->hseg >= hsegMax)continue;
+      s.nStraight++;
+      const double dx = std::fabs(g->dir[0]), dy = std::fabs(g->dir[1]), dz = std::fabs(g->dir[2]);
+      const double ang[kNA] = {std::atan2(dx, dz)*TMath::RadToDeg(), std::atan2(dy, dz)*TMath::RadToDeg(), std::acos(std::min(1., dx))*TMath::RadToDeg()};
+      for(int a = 0; a < kNA; a++)s.hAng[a]->Fill(ang[a]);
+      for(size_t k = 0; k < dedx->size(); k++){
+        const float rr = (*rrStop)[k], de = (*dedx)[k];
+        if(de <= 0 || de > 40)continue;
+        const int ir = Bin(kRR, rr); if(ir < 0)continue;
+        for(int a = 0; a < kNA; a++){ const int ib = Bin(kAB, ang[a]); if(ib >= 0)s.h[a][ib][ir][0]->Fill(de); }
+      }
+    }
+    printf("%s: trazas seleccionadas %ld, emparejadas %ld (%.1f %%), rectas (hseg_max < %.0f) %ld (%.1f %%)\n", tag, s.nSel, s.nMatch,
+           100.*s.nMatch/std::max(1L, s.nSel), hsegMax, s.nStraight, 100.*s.nStraight/std::max(1L, s.nMatch));
+  }
+}
+
+void stopping_protons_angle(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC,
+                            const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false){
+  using namespace spa;
+  gStyle->SetOptStat(0);
+  Sample sd, sm;
+  Fill(dumpData, xsData, sd, "data", tmCut, hsegMax, false);
+  Fill(dumpMC, xsMC, sm, "mc", tmCut, hsegMax, mcTrueP);
+  const int col[5] = {kBlue + 1, kAzure + 7, kGreen + 2, kOrange + 7, kRed + 1};
+  const int mk[5] = {20, 21, 22, 23, 33};
+  TFile fo(Form("%s.root", figs), "RECREATE");
+  for(int a = 0; a < kNA; a++){
+    printf("\n=== %s: MPV (Landau⊗Gauss) por rodaja de rr; r = datos/MC\n", kAName[a]);
+    TMultiGraph* mg = new TMultiGraph(); TLegend* lg = new TLegend(0.13, 0.13, 0.40, 0.38); lg->SetBorderSize(0); lg->SetFillStyle(0);
+    for(int ib = 0; ib + 1 < (int)kAB.size(); ib++){
+      TGraphErrors* g = new TGraphErrors(); g->SetName(Form("r_%s_%d", kAName[a], ib));
+      printf("  %s en [%.0f, %.0f): trazas datos %.0f, MC %.0f\n", kATitle[a], kAB[ib], kAB[ib + 1],
+             sd.hAng[a]->Integral(sd.hAng[a]->FindBin(kAB[ib] + 1e-3), sd.hAng[a]->FindBin(kAB[ib + 1] - 1e-3)),
+             sm.hAng[a]->Integral(sm.hAng[a]->FindBin(kAB[ib] + 1e-3), sm.hAng[a]->FindBin(kAB[ib + 1] - 1e-3)));
+      printf("    %9s %8s %8s %9s %9s %7s\n", "rr (cm)", "hits d", "hits MC", "MPV datos", "MPV MC", "r");
+      for(size_t ir = 0; ir + 1 < kRR.size(); ir++){
+        TH1D *hd = sd.h[a][ib][ir][0], *hm = sm.h[a][ib][ir][0];
+        double md, ed, mm, em;
+        const bool okd = FitMPV(hd, md, ed), okm = FitMPV(hm, mm, em);
+        if(!okd || !okm){ printf("    %4.1f-%4.1f %8.0f %8.0f   (sin ajuste)\n", kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries()); continue; }
+        const double r = md/mm, er = r*std::sqrt(std::pow(ed/md, 2) + std::pow(em/mm, 2));
+        printf("    %4.1f-%4.1f %8.0f %8.0f %9.3f %9.3f %7.3f\n", kRR[ir], kRR[ir + 1], hd->GetEntries(), hm->GetEntries(), md, mm, r);
+        const int n = g->GetN(); g->SetPoint(n, mm, r); g->SetPointError(n, em, er);
+        hd->Write(); hm->Write();
+      }
+      g->SetMarkerStyle(mk[ib]); g->SetMarkerColor(col[ib]); g->SetLineColor(col[ib]); g->SetMarkerSize(1.2);
+      if(g->GetN() > 0){ mg->Add(g, "PL"); lg->AddEntry(g, Form("%s %.0f-%.0f#circ", kATitle[a], kAB[ib], kAB[ib + 1]), "pl"); }
+      g->Write();
+    }
+    TCanvas cv("cv", "", 900, 650); gPad->SetGridy(); gPad->SetLeftMargin(0.12);
+    mg->SetTitle(Form(";MPV of dE/dx in MC (MeV/cm);MPV data / MPV MC"));
+    mg->Draw("A"); mg->SetMinimum(0.70); mg->SetMaximum(1.10);
+    TLine l(mg->GetXaxis()->GetXmin(), 1, mg->GetXaxis()->GetXmax(), 1); l.SetLineStyle(2); l.Draw();
+    lg->Draw();
+    TLatex tt; tt.SetNDC(); tt.SetTextSize(0.035);
+    tt.DrawLatex(0.12, 0.93, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, stopping secondary protons, straight (hseg_{max} < %.0f#circ)%s", hsegMax, mcTrueP ? ", MC true p" : ""));
+    cv.SaveAs(Form("%s_%s.png", figs, kAName[a])); cv.SaveAs(Form("%s_%s.pdf", figs, kAName[a]));
+  }
+  // distribuciones de los ángulos y de la rectitud
+  TCanvas c2("c2", "", 1600, 450); c2.Divide(4, 1);
+  TH1D* hh[4][2] = {{sd.hHseg, sm.hHseg}, {sd.hAng[0], sm.hAng[0]}, {sd.hAng[1], sm.hAng[1]}, {sd.hAng[2], sm.hAng[2]}};
+  for(int p = 0; p < 4; p++){
+    c2.cd(p + 1);
+    TH1D* m = (TH1D*)hh[p][1]->Clone(Form("mn%d", p)); m->Scale(hh[p][0]->Integral()/std::max(1., m->Integral()));
+    m->SetLineColor(kRed + 1); m->SetLineWidth(2); m->Draw("hist"); m->SetMaximum(1.3*std::max(m->GetMaximum(), hh[p][0]->GetMaximum()));
+    hh[p][0]->SetMarkerStyle(20); hh[p][0]->SetMarkerSize(0.7); hh[p][0]->Draw("E1 same");
+  }
+  c2.SaveAs(Form("%s_angles.png", figs));
+  fo.Close();
+}

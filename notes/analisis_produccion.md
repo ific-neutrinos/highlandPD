@@ -885,3 +885,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
     de la que supone la calibración (las trazas de datos no llevan corrección de lifetime en reco2). Las entradas de carga y
     dE/dx de 7 GeV salen +12-20 % en cósmicos: **7 GeV no sirve para validar el BDT sin una corrección por run** (p. ej. con
     los cósmicos que paran frente a x). Decisión pendiente del usuario.
+- **dE/dx datos/MC frente al ángulo con protones secundarios que paran (`stopping_protons_angle.C`, 9-dic; logs
+  `stopping_protons_angle_6GeV_{h10,h10_truep,h5,h20}.log`, figuras `figs_stopping_protons/angle_*`).** Selección de
+  `stopping_protons.C`; dirección y rectitud del árbol xs (emparejado por evento y longitud: 100 %); rectas
+  `cand_hseg_max` < 10 grados (41 %; 4.908 trazas de datos, 8.724 de MC v100). MPV Landau⊗Gauss por rodaja de rr y
+  r = MPV_datos/MPV_MC frente a MPV_MC. **Fuerte dependencia en theta_XZ:** r a dE/dx < 7 / > 10 MeV/cm: 0-15 grados
+  1,00 / 0,98; 15-30 0,99 / 0,95; 30-45 0,96 / 0,90; 45-60 0,93 / 0,82; 60-90 0,89 / (sin estadística). Estable con la
+  rectitud (< 5, < 20) y con solo protones true en el MC (desplaza ~0,5-1 %). theta_XZ y el ángulo con E están
+  correlacionados (sin separar aún; hace falta más MC). Charla de 2023 (sin recombinación): +8 % a 0-15, -14 % a 60-90.
+  Usuario: el factor final r(dE/dx del hit, ángulo de la traza o local), sin rr; trazas rectas.
