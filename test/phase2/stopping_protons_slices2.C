@@ -1,7 +1,7 @@
 // Rodajas datos/MC con el ajuste de dos componentes (señal + bulto) de stopping_protons_angle.C (9-dic).
 // root -l -b -q test/phase2/stopping_protons_slices2.C+  (desde files/minitrees)
 #include "stopping_protons_angle.C"
-void slices2(const char* file = "figs_stopping_protons/lg_b6_2c.root", const char* out = "figs_stopping_protons/lg_b6_2c_slices.png"){
+void stopping_protons_slices2(const char* file = "figs_stopping_protons/lg_b6_2c.root", const char* out = "figs_stopping_protons/lg_b6_2c_slices.png"){
   using namespace spa; gTwoComp = true; gStyle->SetOptStat(0);
   TFile f(file);
   TCanvas c("c","",1800,1000); c.Divide(3,2);

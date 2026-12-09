@@ -1,6 +1,6 @@
 // Rodajas de dE/dx datos frente a MC (y MC con la corrección de escala) de dos pasadas de stopping_protons_angle.C (9-dic).
 // root -l -b -q test/phase2/stopping_protons_slices.C   (desde files/minitrees, con figs_stopping_protons/lg.root y lg_corr1.root)
-void slices(){
+void stopping_protons_slices(){
   gStyle->SetOptStat(0);
   TFile f0("figs_stopping_protons/lg.root"), f1("figs_stopping_protons/lg_corr1.root");
   TCanvas c("c","",1800,1000); c.Divide(3,2);
