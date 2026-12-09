@@ -16,6 +16,10 @@
 //   root -l -b -q 'test/phase2/stopping_protons_angle.C+("data/prot_data_6GeV.root", "data/xs_data_6GeV_p00_d01i.root",
 //       "mc/prot_mc_v100.root", "mc/xs_v100d01_d01h.root", "figs_stopping_protons/angle", 3.0, 10.)'
 #include "TFile.h"
+#include "TChain.h"
+#include "TObjArray.h"
+#include "TObjString.h"
+#include "TString.h"
 #include "TTree.h"
 #include "TH1D.h"
 #include "TF1.h"
@@ -110,10 +114,15 @@ namespace spa {
   struct Key { int run, sub, evt, l10; bool operator<(const Key& o) const { return std::tie(run, sub, evt, l10) < std::tie(o.run, o.sub, o.evt, o.l10); } };
   struct Geo { float zs, zp, dir[3], hseg, ps[3], pp[3]; };
 
+  TChain* MakeChain(const char* files, const char* tree){
+    TChain* c = new TChain(tree); TObjArray* fl = TString(files).Tokenize(",");
+    for(int i = 0; i < fl->GetEntries(); i++)c->Add(((TObjString*)fl->At(i))->GetString());
+    delete fl; return c; }
+
   // candidatos del árbol xs indexados por evento y longitud (décimas de mm)
   std::multimap<Key, Geo> LoadXS(const char* file){
     std::multimap<Key, Geo> m;
-    TFile f(file); TTree* t = (TTree*)f.Get("ana");
+    TChain* t = MakeChain(file, "ana");   // lista separada por comas
     const int N = 1000; Int_t run, sub, evt, nc; Float_t len[N], st[N][3], sp[N][3], hs[N];
     t->SetBranchStatus("*", 0);
     for(const char* b : {"run", "subrun", "evt", "ncand", "cand_length", "cand_start", "cand_stop", "cand_hseg_max"})t->SetBranchStatus(b, 1);
@@ -269,7 +278,7 @@ namespace spa {
     for(int a = 0; a < kNA; a++)for(int ib = 0; ib < 5; ib++)for(size_t ir = 0; ir + 1 < kRR.size(); ir++){
       TH1D* h = new TH1D(Form("h_%s_%d_%d_%zu", tag, a, ib, ir), ";dE/dx (MeV/cm);hits", 400, 0, 40); h->SetDirectory(nullptr);
       s.h[a][ib][ir].push_back(h); }
-    TFile f(dump); TTree* t = (TTree*)f.Get("trk");
+    TChain* t = MakeChain(dump, "trk");   // lista separada por comas
     Int_t run, sub, evt, ndau, ndauTrk, ndauShw, nMichOwn, arNMich[3], tpdg, tproc;
     Float_t dEndStop, length, facesStart, facesStop, zStart, zStop;
     std::vector<float> *dedx = nullptr, *rrStop = nullptr;

@@ -948,3 +948,34 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   ficheros del volcado son todos del run 5757): con los volcados nuevos de FNAL. Log `stopping_protons_dec_pos.log`.
   Conclusión provisional: smearing en dos niveles (escala por traza ~4,5 % + por hit) y, aparte, corrección de la deriva en x
   de los datos (o como sistemático); quedan ~4 % por traza sin origen identificado (¿calibración YZ fina, run a run?).
+- **g con toda la estadística y tabla de validación (9-dic, tarde de FNAL).** Volcados de protones con hx/hy/hz en local
+  (`data/prot_data_6GeV{,_p00b,_p01,_p02}.root`: 600 + 2.577 + 3.176 + 3.177 ficheros de `data_6GeV_p0X`, sin solapes;
+  `mc/prot_mc_v10[0-5].root`). `stopping_protons_angle.C` lee listas separadas por comas (TChain). Pasada con 600 + `p00b` +
+  `p02` (`p01` llegó después; sin usar aún) y v100-v105: 47.456 / 43.199 trazas rectas (antes 4.908 / 8.724). Logs
+  `stopping_protons_full_{b6_2c,b6_2c_s,ss_cap8}.log`, g = `figs_stopping_protons/full_b6_2c.root`.
+  - Escala: misma forma que con 600 ficheros; cierre de la MPV a 0,5 % en 0-60 grados (60-90: 1.038 trazas, ajustes sueltos).
+  - Smearing por hit a = 0,051 / 0,053 / 0,059 / 0,073 / 0,118 (45-90 con poca estadística y el MC ya más ancho por hit tras
+    el smearing: se usa 0,059). Cierre: FWHM datos/MC 1,05-1,15 (queda la parte coherente).
+  - Coherente por traza tras el smearing por hit: exceso 0,061-0,068 (0-30 grados), 0,054 (30-45), ~0,04 (45-90); RMS de la
+    media por traza datos 0,098 / MC 0,078. Nominal del smearing por traza 0,06.
+  - **Run (12 runs de 6 GeV, 5758-5776): la media de u por traza varía < 1 %** (5771-5772 +1 %, resto 0 +- 0,5 %): el run no
+    explica la parte coherente; la deriva en x da +2 % a |x| > 120 cm.
+  - **Tabla de validación** (`test/phase2/run_bdtcontrol_var.sh` + `bdtcontrol_table.py`; logs y `tabla.txt` en
+    `files/minitrees/bdtvar_full/`; ronda previa con la g de 600 ficheros en `bdtvar_g600/`). Fracción BDT > corte, datos/MC;
+    nominal = media de 5 semillas (escala g + anclaje de muones + por hit x1 + por traza 0,06); sistemático = mayor
+    desviación de las variaciones (por hit x0,5/x1,5, por traza 0/x1,5) con la dispersión de semillas en cuadratura:
+
+    | | cósmicos 3 | 6 | 7 | protones 3 | 6 | 7 |
+    |---|---|---|---|---|---|---|
+    | sin corrección | 1,122 | 1,167 | 1,254 | 1,002 | 1,096 | 1,237 |
+    | nominal | 1,085 +- 0,032 | 1,118 +- 0,027 | 1,204 +- 0,034 | 0,923 +- 0,042 | 1,035 +- 0,045 | 1,163 +- 0,064 |
+    | semillas | 0,006 | 0,011 | 0,011 | 0,016 | 0,011 | 0,015 |
+    | sist. dE/dx | +0,015/-0,031 | +0,019/-0,021 | +0,028/-0,021 | +0,026/-0,017 | +0,024/-0,011 | +0,025/-0,034 |
+
+    El sistemático del dE/dx es 1-3 %; la variación que más pesa es la del término por traza. **Lo que no cubre:** (a) el
+    exceso de cósmicos (k_n, +15-18 % en la cola); (b) 7 GeV (+16-20 %, calibración por run); (c) **las variables de carga
+    calibrada no las toca la corrección y están lejos: en protones `ar_charge10_cal` datos/MC 1,21 / 1,08 / 1,19 (3/6/7 GeV),
+    `as_mean5_cal` 0,98 / 0,99 / 1,07**; tras corregir, `k_dedx` 1,01 / 1,04 / 1,10, `dedx_stop` 0,98 / 0,98 / 1,03, `intpeak`
+    1,05 / 1,01 / 1,08. A 3 GeV la corrección deja los protones en 0,92 (sin corregir 1,00): la g de 6 GeV no vale tal cual
+    para otros periodos (el nivel de calibración cambia con el momento/run). Pendiente: anclaje T0 (con la d01i de MC) y
+    decidir cómo tratar la carga calibrada y la calibración por periodo.

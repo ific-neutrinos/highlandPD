@@ -53,7 +53,10 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
   // (5 en k_dedx e intpeak, 7 en dedx_stop). theta_XZ de la cuerda inicio-parada del candidato. La forma buena es por hit
   // (dEdxMCCorrection con tablas nuevas): esta no recoge el sesgo del máximo de intpeak con el smearing.
   TGraph* gC[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
-  const double aS[5] = {0.0614, 0.0664, 0.0540, 0.0592, 0.0603}, kAB[6] = {0, 15, 30, 45, 60, 90};
+  // a_ib del smearing por hit (stopping_protons_full_ss_cap8.log, 9-dic, toda la estadística: 0,051 0,053 0,059 0,073 0,118;
+  // en 45-90 grados poca estadística y el MC ya queda más ancho por hit tras el smearing: se usa el valor de 30-45).
+  // Antes (600 ficheros, v100): 0,0614 0,0664 0,0540 0,0592 0,0603.
+  const double aS[5] = {0.0509, 0.0534, 0.0589, 0.0589, 0.0589}, kAB[6] = {0, 15, 30, 45, 60, 90};
   TRandom3 rnd(seed);
   if(corrFile[0]){ TFile fc(corrFile); for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gC[ib] = (TGraph*)g->Clone(Form("gC%d", ib)); } }
     // anclaje a dE/dx de MIP con los cósmicos que paran (mediana de dedx_stop datos/MC por theta_XZ de la cuerda, 6 GeV d01i/d01h,
