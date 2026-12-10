@@ -17,9 +17,36 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/pesos_modelos.md`: propuesta de pesos por evento para los modelos hadrónicos (producción y transporte de K+), para las predicciones de cada modelo y su sistemático (27-nov).
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
-## Estado actual (9-dic-2026; detalle en las notas)
+## Estado actual (10-dic-2026; detalle en las notas)
 
-- **9-dic, noche (handoff para el 10-dic; detalle en `analisis_produccion.md`, desde "g con toda la estadística" hasta
+- **10-dic, tarde (handoff para la noche; detalle en `analisis_produccion.md`, "10-dic"). Objetivo: lanzar ESTA NOCHE la
+  pasada d01j (decisión del usuario, opción B: corrección del MC en código, reentrenar el BDT y su gemelo, rehacer la
+  validación, congelar y desblindar).** Hecho: `dEdxMCCorrection` reescrita en carga (`ade78c9`, comprobada en local; tablas
+  `src/pdCorrections/data/dEdxMC_charge.dat` con el **ancla de la MIP provisional**); fallo arreglado: la recombinación de
+  datos no tocaba las trazas forzadas (dE/dx de los candidatos tipo shower en datos sin corregir hasta la d01i) + dQdx de datos
+  en unidades del MC (`f49d762`); `ApplydEdxCorrection = 1` en xs y pairXS y `test/phase2/run_d01j.sh` (`c775de7`).
+  **Pasos de esta noche, en orden:**
+  (1) En FNAL (gpvm03: `cos_t0_data_6GeV.root`, `cos_t0_mc_v100.root`; gpvm04: `around_mc_v100.root`; dir. de highlandPD de
+  FNAL) comprobar que acabaron (`grep eventos cos_t0_*.log around_mc.log`, `pgrep -u miagarc root.exe`) y traerlos a local
+  (`mc/` y `data/` de `files/minitrees`; `around_data_6GeV.root` ya está). Si los de cósmicos no han acabado: valorar
+  matarlos y relanzar en trozos con menos ficheros (el ancla no necesita `p00` entero).
+  (2) Hits vecinos: `around_cmp.C+("mc/around_mc_v100.root","data/around_data_6GeV.root")`; decidir con el usuario si basta la
+  opción (ii) (solo smearing) o hace falta escala.
+  (3) Ancla: `cosmic_anchor_q.C+("mc/cos_t0_mc_v100.root","data/cos_t0_data_6GeV.root")`; mirar el ajuste (y medianas) y
+  cambiar las líneas `MIP` de `dEdxMC_charge.dat` por las que imprime; comprobar que la Q de la MIP queda por debajo de los
+  puntos de protones (~11) y que r_Q no da un salto raro; commit.
+  (4) El usuario: push de highlandPD; en FNAL `git pull` y recompilar highlandPD **solo cuando no corra nada** (los volcados usan
+  la librería compartida de `/exp`); en cada dunegpvm, en tmux con el entorno: `test/phase2/run_d01j.sh 01` ... `09` (cola por
+  máquina, 3 procesos, MC de 6 GeV primero; comprueba que `ApplydEdxCorrection = 1`; log `d01j_gpvmNN.log`). gpvm05-09 piden
+  `kinit` a mi ssh (clave caducada); 03 y 04 van.
+  (5) Mañana: juntar v100-v105 (`xs_v100to105d01j.root`), reentrenar el BDT y el gemelo (k-fold por clave), rehacer la
+  validación (protones, cósmicos con T0, bandas laterales con 150-400 y 170-400, barrido del umbral, 1 GeV cuando llegue),
+  congelar (una línea en las notas) y desblindar B.
+  **1 GeV:** workflows 23911-23913 (MC v1_01-v1_03) corriendo; v1_00, v1_04 y datos esperan al prestage (lanzar con el mismo
+  tarball `368a779a`, `FCL_TAG=1GeV`, 10 ficheros por trabajo; receta en `grid_produccion.md`). **C:** plan de MCS con 1 GeV
+  en `camino_prd.md` (aparcado). Commits sin subir: highlandPD desde `819b5b0` (último `c775de7` + notas).
+
+- **9-dic, noche (handoff para el 10-dic, ya hecho; detalle en `analisis_produccion.md`, desde "g con toda la estadística" hasta
   "Volcados de protones de 3 y 7 GeV"). Objetivo: validar el BDT con la corrección del MC en carga.** Hecho: cadena dQ/dx ->
   dE/dx cerrada hit a hit; `RecombinationDataCorrection` con el campo local (`6d913a7`); avisos de la C_cal del MC en
   `Calorimetry` (`023780f`); corrección del MC en CARGA r_Q(Q, theta_XZ) con protones de 6 GeV (MPV = par[1], FWHM), smearing

@@ -1056,3 +1056,54 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   `run_dump_parallel.sh`, 3 trozos; código FNAL `53f4a7d` (mismo que los de 6 GeV). Referencia de MC: los de 6 GeV (la
   simulación del detector no depende del momento). Cuota FNAL: 96,5 de 110 GiB antes de borrar; propuesto al usuario borrar
   trozos ya juntados y salidas ya en local (comprobadas byte a byte), ~27 GB.
+
+## 10-dic: validación cerrada con macros, bandas laterales de B, corrección del MC en código, d01j preparada
+
+- **Validación del BDT con macros (tabla 15 de la nota, technote `cb17bbf`).** Cósmicos solo con T0: datos/MC 1,00 / 1,03 /
+  0,92 (+-0,14) a 3/6/7 GeV (la subida de la muestra entera era la vida media de los cósmicos sin T0). Protones: 0,92 / 1,01 /
+  1,16; el desacuerdo a 3 y 7 GeV es de **composición**: los piones son ~3 % de los candidatos y ~30 % de los que pasan el
+  corte (un pion pasa ~15 veces más que un protón); con `cand_chi2p < 10` (99,4 % protones) 1,07 +- 0,10 / 1,05 +- 0,09 / 1,10
+  +- 0,12. El repesado entrada a entrada (`dataMC_bdtcontrol.C`) no señala ninguna variable. Barrido del umbral: pendiente
+  suave, 5-10 %. Macros: `run_bdtcontrol_{t0rw,pclean,var2}.sh`, `rq_periods.C`, `stopping_protons_selection.C`, `width_figs.C`.
+- **Bandas laterales de B a ciegas** (`measB_data.C` con la corrección nominal de la calorimetría y espectros por categoría y
+  traza/cascada; figura `measB_sidebands.C` -> `figs/measB_sidebands_6GeV.{png,pdf}`; logs
+  `data/measB_data_6GeV_d01i_hcal_gap10_corr_blind*.log`). Banda 150-190: datos/MC 1,119 +- 0,039; 260-400: 1,040; chi2 85/45
+  (99/45 sin la corrección). Eficiencia del BDT datos/MC: 1,02 y 0,97. El exceso viene de antes del BDT (1,09-1,12); el codo, en
+  candidatos tipo traza a 150-160 tras el BDT (1,41 +- 0,12, ~2,3 sigma con la estadística del MC); cascadas: iguales tras el
+  BDT, +10-19 % antes. Conclusión: compatible con una fluctuación. **Propuesto: ajuste nominal 150-400 y 170-400 como
+  sistemático del intervalo.** No se exige traza ni se da `isshower` al BDT (21-49 % de los mu de señal son cascadas y la
+  variable está mal modelada); el sistemático de traza/cascada, con los mu del haz de 1 GeV. **Ojo: en la d01i los candidatos
+  tipo shower no llevaban la recombinación de datos (abajo): mirar si cambia el exceso de cascadas antes del BDT.**
+- **Decisión del usuario: opción B** (corrección en código, pasada d01j, reentrenar el BDT y su gemelo, rehacer la validación,
+  congelar y desblindar). Reentrenar es obligado: se corrigió el MC tras ver diferencias en la calorimetría.
+- **Corrección del MC en código (`ade78c9`).** `dEdxMCCorrection` reescrita (la vieja, en dE/dx con `dEdxMC_1/2`, no la usaba
+  nadie; tablas viejas quitadas): por hit del plano 2, Q = dQdx/C_cal(MC); Q' = r_Q(Q, theta_XZ)·Q·f_traza + N(0, a·min(Q',16));
+  dQdx e Integral x Q'/Q (el factor de calibración no cambia); dE/dx = ModBox de la reconstrucción con el campo local +
+  `RecombinationDataCorrection::DataRecombination` (la cadena de datos). theta_XZ de la cuerda inicio-fin con SCE. Trazas
+  forzadas con su ángulo y el f_traza de la partícula; HitsNoCalo que son hits corregidos de la partícula, el mismo factor;
+  el resto de hits sin calorimetría (y los no asociados): solo smearing relativo con la a media (opción ii, pendiente de
+  confirmar). Semilla por evento y partícula. Tablas: `src/pdCorrections/data/dEdxMC_charge.dat` (`export_rQ_table.C` desde
+  `figs_stopping_protons/all_q_b6_2c.root`); **ancla de la MIP PROVISIONAL** (la de las macros, dE/dx 1,00 pasado a carga
+  con E fijo): se sustituye por la medida en carga. r_Q no depende del campo (es un cociente de cargas): no se remide.
+  Comprobación local (`test_dEdxMCCorrection.C`, 720.000 hits): la cadena del MC cierra exacta (dE/dx guardado =
+  ModBox(dQdx/C_cal, E local)); r_Q aplicado exacto; dE/dx frente a la macro 1,0001 (RMS 2,2 %: campo local frente a fijo);
+  anchura relativa 5,8/5,5/5,2/5,4/5,5 % frente a 5,7/5,5/5,2/5,5/5,5 % esperado. Ejecutable de xs con la corrección
+  (510 eventos de MC local): sin errores nuevos, CPU +3,5 %; medias: trmean -0,3 %, k_dedx -3,3 %, dedx_stop -4,1 %,
+  intpeak -4,1 %, qcal_stop/start +-0,01 %, ar/as_charge10 +0,5 %, prange igual.
+- **Fallo arreglado en datos (`f49d762`):** `RecombinationDataCorrection` no corregía los hits de la traza forzada: en todas
+  las pasadas hasta la d01i, el dE/dx de los candidatos tipo shower en datos era el de la reconstrucción. Ahora sí, con el chi2
+  de la traza forzada recalculado (`pdAnaUtils::Chi2PID` sobre un vector de hits). Además, `dataChargeUnits` (encendido en xs y
+  pairXS): dQdx de datos x 1,0156e-3/1,038e-3 (lo que en las macros era `ccalUnits`). La tesis no cambia (false y sin trazas
+  forzadas). Orden de las correcciones: 0 SCE (datos y MC), 1 `dEdxMCCorrection` (MC), 2 `RecombinationDataCorrection` (datos).
+  Las variaciones `RecombinationVariation`/`LifetimeVariation` recalculan el dE/dx del MC con la cadena del MC y deshacen la
+  corrección: revisar antes de encenderlas (ahora apagadas).
+- **Volcados en FNAL (lanzados por el usuario ~08:01 CST; highlandPD `8a935c9`):** gpvm03 `cos_t0_data_6GeV.root` (`p00`
+  entero) y `cos_t0_mc_v100.root` (`dump_stopping_hits.C` sample 1: cósmicos con T0); gpvm04 `around_data_6GeV.root`
+  (**acabado** 10:23, 150.000 eventos, 233.000 candidatos, 17,5 M hits; **en local** `data/around_data_6GeV.root`) y
+  `around_mc_v100.root` (v100 entero; a las 10:57 seguía, 148 MB). Los de cósmicos guardan el árbol al final (238 bytes hasta
+  entonces). Primer vistazo de los hits vecinos con el MC viejo local (510 eventos, no vale para decidir): no asociados
+  datos/MC 1,00 (theta < 30) y 0,89 (>= 30); calo de otras partículas 0,98 / 1,07; propios sin calo 0,83 / 0,93.
+- **1 GeV (muestras de control):** listas hechas; **23911 = MC v1_01, 23912 = v1_02, 23913 = v1_03** (tarball `368a779a`,
+  `FCL_TAG=1GeV`, 10 ficheros por trabajo). v1_00 (97 % en disco), v1_04 (10 %) y datos (20 %) esperan al prestage.
+- **C (propuesta del usuario, aparcada hasta desblindar B):** MCS y resolución angular medidas con los mu y protones de 1 GeV
+  (`camino_prd.md`, sección 8). Los minitrees de 1 GeV lo permiten (hits 3D de la partícula del haz).
