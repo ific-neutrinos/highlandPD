@@ -1122,6 +1122,9 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   pasado a carga) como nominal de la d01j**; sistemático +-0,7 % y la cola de 60-90 grados (-4,7 %).
 - **d01j: `run_d01j.sh` borra los `.root` de los trozos tras un hadd bueno** (cuota de `/exp` 110 GiB, 67 GB usados el 10-dic;
   una pasada son ~23 GB más los trozos).
+- **d01j lanzada (10-dic, 17:02 CST)** por el usuario en gpvm01-09 con `51fedf4` (recompilado 17:01), `run_d01j.sh 01..09`
+  en tmux `d01j`. Colas: 01 v100, datos 6 GeV p00, v106; 02 v101, p01, v107; 03 v102, p02, v108; 04 v103, datos 7 GeV; 05 v104,
+  datos 3 GeV p00; 06 v105, p01; 07 3 GeV v100, p02; 08 7 GeV MC; 09 3 GeV v101, v102, v109.
 - **1 GeV (muestras de control):** listas hechas; **23911 = MC v1_01, 23912 = v1_02, 23913 = v1_03** (tarball `368a779a`,
   `FCL_TAG=1GeV`, 10 ficheros por trabajo). v1_00 (97 % en disco), v1_04 (10 %) y datos (20 %) esperan al prestage.
 - **C (propuesta del usuario, aparcada hasta desblindar B):** MCS y resolución angular medidas con los mu y protones de 1 GeV

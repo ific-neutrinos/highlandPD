@@ -19,7 +19,19 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (10-dic-2026; detalle en las notas)
 
-- **10-dic, tarde (handoff para la noche; detalle en `analisis_produccion.md`, "10-dic"). Objetivo: lanzar ESTA NOCHE la
+- **10-dic, noche (handoff para el 11-dic; detalle en `analisis_produccion.md`, "10-dic"). PASADA d01j LANZADA a las 17:02
+  CST** en gpvm01-09 (highlandPD `51fedf4`, librería de las 17:01; colas de `run_d01j.sh`, logs `d01j_gpvmNN.log`, trozos en
+  `xs_*_d01j_trozos/`; el script borra los `.root` de los trozos tras un hadd bueno, por la cuota de `/exp`: 67/110 GB usados).
+  A las 17:04 seguían abriendo minitrees, sin errores (los `header` son ruido); **lo primero mañana: comprobar que acabó bien**
+  (`grep -H "acaba\|trozos\|Falló" d01j_gpvm*.log`, logs de trozos sin `segmentation`/`exception`). Hoy: hits vecinos ->
+  opción (ii), solo smearing (`09bf2fd`); el volcado de cósmicos con T0 no valió (sin `cand_savemode == 2` y con corte de eje);
+  ancla provisional confirmada con `trmean_body` de la d01i (1,004 +- 0,004; `cosmic_anchor_body.C`) y decidida como nominal.
+  **Mañana, en orden:** (1) comprobar y traer la d01j (MC de 6 GeV primero); (2) juntar v100-v105 en `xs_v100to105d01j.root`
+  y reentrenar el BDT y su gemelo (k-fold por clave, `kfoldRef` = `xs_v100to105d01c.root`); (3) rehacer la validación con la
+  d01j (protones, cósmicos con T0, bandas laterales 150-400 y 170-400, barrido del umbral; mirar si cambia el exceso de
+  cascadas antes del BDT ahora que las trazas forzadas llevan la recombinación); (4) congelar (una línea en las notas) y
+  desblindar B (decisión del usuario). Pendiente aparte: arreglar el volcado de cósmicos (`dump_stopping_hits.C` sample 1).
+- **10-dic, tarde (handoff para la noche, ya hecho; detalle en `analisis_produccion.md`, "10-dic"). Objetivo: lanzar ESTA NOCHE la
   pasada d01j (decisión del usuario, opción B: corrección del MC en código, reentrenar el BDT y su gemelo, rehacer la
   validación, congelar y desblindar).** Hecho: `dEdxMCCorrection` reescrita en carga (`ade78c9`, comprobada en local; tablas
   `src/pdCorrections/data/dEdxMC_charge.dat` con el **ancla de la MIP provisional**); fallo arreglado: la recombinación de
