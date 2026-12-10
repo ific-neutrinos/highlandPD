@@ -155,7 +155,7 @@ void secondaryKaonProductionXSAnalysis::DefineCorrections(){
   if(_ApplydEdxCorrection)
     corr().AddCorrection(1, "dEdx MC correction"            , new dEdxMCCorrection());
   if(_ApplyRecombinationCorrection)
-    corr().AddCorrection(2, "Recombination data correction" , new RecombinationDataCorrection());
+    corr().AddCorrection(2, "Recombination data correction" , new RecombinationDataCorrection(true));
 }
 
 //********************************************************************

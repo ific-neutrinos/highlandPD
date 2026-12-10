@@ -195,12 +195,17 @@ AnaTrueParticlePD* pdAnaUtils::GetTrueParticle(const std::vector<AnaTrueParticle
 
 //*****************************************************************************
 std::pair< double, int > pdAnaUtils::Chi2PID(const AnaParticlePD& part, const int pdg, const double maxRR){
+//*****************************************************************************
+
+  return Chi2PID(part.Hits[2], pdg, maxRR);
+}
+
+//*****************************************************************************
+std::pair< double, int > pdAnaUtils::Chi2PID(const std::vector<AnaHitPD>& hits, const int pdg, const double maxRR){
 //*****************************************************************************	
 
   double pid_chi2 = 0.; 
   int npt = 0;
-
-  Int_t plane=2;
 
   TProfile* profile;
   
@@ -212,19 +217,19 @@ std::pair< double, int > pdAnaUtils::Chi2PID(const AnaParticlePD& part, const in
     return std::make_pair(9999., -1);
   }
   
-  if( part.Hits[plane].size() < 1 )
+  if( hits.size() < 1 )
     return std::make_pair(9999., -1);
 
   //Ignore first and last point
-  for( UInt_t i = 1; i < part.Hits[plane].size()-1; ++i ){
+  for( UInt_t i = 1; i < hits.size()-1; ++i ){
     //Skip large pulse heights
-    if( part.Hits[plane][i].dEdx > 1000. || part.Hits[plane][i].dEdx==-999)
+    if( hits[i].dEdx > 1000. || hits[i].dEdx==-999)
       continue;
 
     //only hits up to the maximum residual range (the templates go up to 26 cm)
-    if(part.Hits[plane][i].ResidualRange > maxRR)continue;
+    if(hits[i].ResidualRange > maxRR)continue;
 
-    int bin = profile->FindBin( part.Hits[plane][i].ResidualRange );
+    int bin = profile->FindBin( hits[i].ResidualRange );
 
     if( bin >= 1 && bin <= profile->GetNbinsX() ){
       
@@ -239,12 +244,12 @@ std::pair< double, int > pdAnaUtils::Chi2PID(const AnaParticlePD& part, const in
         template_dedx_err = ( profile->GetBinError( bin - 1 ) + profile->GetBinError( bin + 1 ) ) / 2.;        
       }
 
-      double dedx_res = 0.04231 + 0.0001783 * part.Hits[plane][i].dEdx * part.Hits[plane][i].dEdx;      
-      dedx_res *= part.Hits[plane][i].dEdx; 
+      double dedx_res = 0.04231 + 0.0001783 * hits[i].dEdx * hits[i].dEdx;      
+      dedx_res *= hits[i].dEdx; 
       
       
       //Chi2 += ( track_dedx - template_dedx )^2  / ( (template_dedx_err)^2 + (dedx_res)^2 )      
-      pid_chi2 += ( pow( (part.Hits[plane][i].dEdx - template_dedx), 2 ) / ( pow(template_dedx_err, 2) + pow(dedx_res, 2) ) ); 
+      pid_chi2 += ( pow( (hits[i].dEdx - template_dedx), 2 ) / ( pow(template_dedx_err, 2) + pow(dedx_res, 2) ) ); 
             
       ++npt;      
     }	
@@ -1015,6 +1020,17 @@ void pdAnaUtils::RecomputeChi2PID(AnaParticlePD& part){
   std::pair<double,int> chi2muon = Chi2PID(part, 13);
   part.Chi2Muon   = chi2muon.first;
   part.Chi2ndf    = chi2muon.second;
+}
+
+//*****************************************************************************
+void pdAnaUtils::RecomputeChi2PID(AnaForcedTrackPD& ft){
+//*****************************************************************************
+
+  std::pair<double,int> chi2prot = Chi2PID(ft.Hits[2], 2212);
+  ft.Chi2Proton = chi2prot.first;
+  std::pair<double,int> chi2muon = Chi2PID(ft.Hits[2], 13);
+  ft.Chi2Muon   = chi2muon.first;
+  ft.Chi2ndf    = chi2muon.second;
 }
 
 //*****************************************************************************

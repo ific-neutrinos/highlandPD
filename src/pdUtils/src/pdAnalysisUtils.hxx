@@ -55,6 +55,11 @@ namespace pdAnaUtils{
   /// by any correction or variation that changes the hit dE/dx or residual range.
   void RecomputeChi2PID(AnaParticlePD& part);
 
+  /// Same with the hits of a vector (collection plane), and for a forced track (10-dic-2026)
+  std::pair< double, int > Chi2PID(const std::vector<AnaHitPD>& hits, const int pdg,
+                                   const double maxRR = std::numeric_limits<double>::infinity());
+  void RecomputeChi2PID(AnaForcedTrackPD& ft);
+
   /// Copy Chi2Proton, Chi2Muon and Chi2ndf from another particle (UndoSystematic)
   void CopyChi2PID(AnaParticlePD& part, const AnaParticlePD& from);
 
