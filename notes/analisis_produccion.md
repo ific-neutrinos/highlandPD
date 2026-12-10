@@ -1111,6 +1111,17 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   escala común no ayuda. **Decisión del usuario: opción (ii), solo smearing** en los hits sin calorimetría; el resto (+-3-5 %,
   hasta -9 % en propios sin calo de protones inclinados) como sistemático de las variables de carga cercana (`ar_charge10`,
   etc.) en la validación del BDT. Solo 6 GeV: no explica `ar_charge10_cal` 1,19-1,23 de protones a 3 GeV.
+- **Ancla de la MIP en carga: el volcado de cósmicos con T0 NO VALE (10-dic, 16:47 CST).** `cos_t0_{data_6GeV,mc_v100}.root`
+  (`dump_stopping_hits.C` sample 1): 1.281 trazas en datos (`p00`) y 798 en MC, de 32 cm de media y con hits solo hasta ~6 cm
+  de la parada; en rr 30-150 cm quedan 37/28 y el ajuste sale absurdo. Causa: el volcado no exige guardado completo
+  (`cand_savemode == 2`, que sí exige `cosmic_anchor_t0.C`) y aplica el corte de eje (AxisMin <= 150) de la preselección.
+  Arreglo pendiente (no se relanza ahora). Lección: probar en local con pocos ficheros y la macro de después antes de lanzar.
+  **Comprobación con la d01i** (`test/phase2/cosmic_anchor_body.C`, `cand_trmean_body` de cósmicos con T0, x < 0; MC
+  v100-v105, datos de 6 GeV): datos/MC 1,022 +- 0,010 / 1,012 +- 0,007 / 0,998 +- 0,008 / 0,999 +- 0,010 / 0,953 +- 0,017
+  (0-15 ... 60-90 grados), media ponderada **1,004 +- 0,004**. **Decisión del usuario: ancla provisional (dE/dx de la MIP 1,00
+  pasado a carga) como nominal de la d01j**; sistemático +-0,7 % y la cola de 60-90 grados (-4,7 %).
+- **d01j: `run_d01j.sh` borra los `.root` de los trozos tras un hadd bueno** (cuota de `/exp` 110 GiB, 67 GB usados el 10-dic;
+  una pasada son ~23 GB más los trozos).
 - **1 GeV (muestras de control):** listas hechas; **23911 = MC v1_01, 23912 = v1_02, 23913 = v1_03** (tarball `368a779a`,
   `FCL_TAG=1GeV`, 10 ficheros por trabajo). v1_00 (97 % en disco), v1_04 (10 %) y datos (20 %) esperan al prestage.
 - **C (propuesta del usuario, aparcada hasta desblindar B):** MCS y resolución angular medidas con los mu y protones de 1 GeV

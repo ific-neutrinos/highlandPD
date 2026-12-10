@@ -31,7 +31,9 @@ for s in $Q; do
   L=${s%%:*}; O=${s##*:}
   [[ -f "$L" ]] || { echo "$(date) falta la lista $L" | tee -a "$LOG"; continue; }
   echo "$(date) empieza $O ($(wc -l < "$L") ficheros)" | tee -a "$LOG"
-  "$D/run_xs_parallel.sh" "$L" "$O" 3 >> "$LOG" 2>&1
+  R=$("$D/run_xs_parallel.sh" "$L" "$O" 3 2>&1); echo "$R" >> "$LOG"
   echo "$(date) acaba $O ($(ls -l "$O" 2>/dev/null | awk '{print $5}') bytes)" | tee -a "$LOG"
+  # cuota de /exp (110 GiB): si el hadd salió bien, se borran los .root de los trozos (quedan sus logs)
+  if [[ "$R" == *"Hecho: $O"* ]]; then rm -f "${O%.root}_trozos"/xs_[0-9][0-9].root; echo "$(date) trozos de $O borrados" | tee -a "$LOG"; fi
 done
 echo "$(date) cola de gpvm$M acabada" | tee -a "$LOG"
