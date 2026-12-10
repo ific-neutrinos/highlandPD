@@ -30,8 +30,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   FNAL) comprobar que acabaron (`grep eventos cos_t0_*.log around_mc.log`, `pgrep -u miagarc root.exe`) y traerlos a local
   (`mc/` y `data/` de `files/minitrees`; `around_data_6GeV.root` ya está). Si los de cósmicos no han acabado: valorar
   matarlos y relanzar en trozos con menos ficheros (el ancla no necesita `p00` entero).
-  (2) Hits vecinos: `around_cmp.C+("mc/around_mc_v100.root","data/around_data_6GeV.root")`; decidir con el usuario si basta la
-  opción (ii) (solo smearing) o hace falta escala.
+  (2) Hits vecinos: HECHO (`09bf2fd`): opción (ii), solo smearing, decidida por el usuario; el resto como sistemático.
   (3) Ancla: `cosmic_anchor_q.C+("mc/cos_t0_mc_v100.root","data/cos_t0_data_6GeV.root")`; mirar el ajuste (y medianas) y
   cambiar las líneas `MIP` de `dEdxMC_charge.dat` por las que imprime; comprobar que la Q de la MIP queda por debajo de los
   puntos de protones (~11) y que r_Q no da un salto raro; commit.
