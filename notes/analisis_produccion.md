@@ -1081,8 +1081,8 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   dQdx e Integral x Q'/Q (el factor de calibración no cambia); dE/dx = ModBox de la reconstrucción con el campo local +
   `RecombinationDataCorrection::DataRecombination` (la cadena de datos). theta_XZ de la cuerda inicio-fin con SCE. Trazas
   forzadas con su ángulo y el f_traza de la partícula; HitsNoCalo que son hits corregidos de la partícula, el mismo factor;
-  el resto de hits sin calorimetría (y los no asociados): solo smearing relativo con la a media (opción ii, pendiente de
-  confirmar). Semilla por evento y partícula. Tablas: `src/pdCorrections/data/dEdxMC_charge.dat` (`export_rQ_table.C` desde
+  el resto de hits sin calorimetría (y los no asociados): solo smearing relativo con la a media (opción ii, **confirmada
+  por el usuario el 10-dic** con los hits vecinos, abajo). Semilla por evento y partícula. Tablas: `src/pdCorrections/data/dEdxMC_charge.dat` (`export_rQ_table.C` desde
   `figs_stopping_protons/all_q_b6_2c.root`); **ancla de la MIP PROVISIONAL** (la de las macros, dE/dx 1,00 pasado a carga
   con E fijo): se sustituye por la medida en carga. r_Q no depende del campo (es un cociente de cargas): no se remide.
   Comprobación local (`test_dEdxMCCorrection.C`, 720.000 hits): la cadena del MC cierra exacta (dE/dx guardado =
@@ -1103,6 +1103,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   `around_mc_v100.root` (v100 entero; a las 10:57 seguía, 148 MB). Los de cósmicos guardan el árbol al final (238 bytes hasta
   entonces). Primer vistazo de los hits vecinos con el MC viejo local (510 eventos, no vale para decidir): no asociados
   datos/MC 1,00 (theta < 30) y 0,89 (>= 30); calo de otras partículas 0,98 / 1,07; propios sin calo 0,83 / 0,93.
+- **Hits vecinos con toda la estadística (10-dic, 12:40 CST; `around_cmp.C`, log `test/phase2/around_cmp_20261210.log`;
+  MC v100 entero, 73.070 eventos, 15,7 M hits, `mc/around_mc_v100.root`).** Mediana de la carga a < 10 cm de la parada, datos/MC
+  sin corregir (theta_XZ < 30 / >= 30; todos los candidatos | trmean_body > 3): no asociados 0,965/0,979 | 0,976/0,957; calo
+  de otra partícula 1,026/1,026 | 1,050/1,031; sin calo de otra partícula 1,000/1,003 | 1,004/1,016; propios sin calo
+  0,975/0,949 | 0,960/0,912; referencia (propios con calo) 1,010/0,968 | 1,045/0,993. El signo cambia con la categoría: una
+  escala común no ayuda. **Decisión del usuario: opción (ii), solo smearing** en los hits sin calorimetría; el resto (+-3-5 %,
+  hasta -9 % en propios sin calo de protones inclinados) como sistemático de las variables de carga cercana (`ar_charge10`,
+  etc.) en la validación del BDT. Solo 6 GeV: no explica `ar_charge10_cal` 1,19-1,23 de protones a 3 GeV.
 - **1 GeV (muestras de control):** listas hechas; **23911 = MC v1_01, 23912 = v1_02, 23913 = v1_03** (tarball `368a779a`,
   `FCL_TAG=1GeV`, 10 ficheros por trabajo). v1_00 (97 % en disco), v1_04 (10 %) y datos (20 %) esperan al prestage.
 - **C (propuesta del usuario, aparcada hasta desblindar B):** MCS y resolución angular medidas con los mu y protones de 1 GeV

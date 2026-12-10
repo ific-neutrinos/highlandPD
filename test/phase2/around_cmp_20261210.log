@@ -1,0 +1,13 @@
+Processing /tmp/claude-1001/s/860409283139/scratchpad/around_cmp.C+("mc/around_mc_v100.root","data/around_data_6GeV.root")...
+== todos los candidatos
+  no asociados           MC 839786 datos 1028001 | mediana q (10^4 e) th<30: MC 4.19 datos 4.04 d/MC 0.965 | th>=30: MC 3.95 datos 3.87 d/MC 0.979
+  calo otra part.        MC 4426338 datos 4829087 | mediana q (10^4 e) th<30: MC 4.67 datos 4.79 d/MC 1.026 | th>=30: MC 4.94 datos 5.07 d/MC 1.026
+  sin calo otra part.    MC 5227973 datos 5740071 | mediana q (10^4 e) th<30: MC 4.92 datos 4.92 d/MC 1.000 | th>=30: MC 4.99 datos 5.00 d/MC 1.003
+  propios sin calo       MC 1286273 datos 1523594 | mediana q (10^4 e) th<30: MC 3.99 datos 3.89 d/MC 0.975 | th>=30: MC 4.00 datos 3.79 d/MC 0.949
+  propios calo (ref.)    MC 3930898 datos 4365538 | mediana q (10^4 e) th<30: MC 5.98 datos 6.04 d/MC 1.010 | th>=30: MC 7.63 datos 7.38 d/MC 0.968
+== trmean_body > 3 (protones)
+  no asociados           MC 115000 datos 135598 | mediana q (10^4 e) th<30: MC 3.87 datos 3.77 d/MC 0.976 | th>=30: MC 3.54 datos 3.39 d/MC 0.957
+  calo otra part.        MC 568660 datos 618928 | mediana q (10^4 e) th<30: MC 4.52 datos 4.75 d/MC 1.050 | th>=30: MC 4.92 datos 5.07 d/MC 1.031
+  sin calo otra part.    MC 666473 datos 691514 | mediana q (10^4 e) th<30: MC 4.77 datos 4.78 d/MC 1.004 | th>=30: MC 4.78 datos 4.86 d/MC 1.016
+  propios sin calo       MC 130980 datos 152593 | mediana q (10^4 e) th<30: MC 3.83 datos 3.68 d/MC 0.960 | th>=30: MC 3.33 datos 3.03 d/MC 0.912
+  propios calo (ref.)    MC 650923 datos 684184 | mediana q (10^4 e) th<30: MC 9.90 datos 10.34 d/MC 1.045 | th>=30: MC 13.30 datos 13.22 d/MC 0.993
