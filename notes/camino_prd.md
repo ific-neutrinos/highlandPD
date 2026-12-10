@@ -74,6 +74,19 @@ análisis se hará también a 3 y 7 GeV.
 
 - 3 y 7 GeV (MC y datos): la región de transición Bertini-FTF es la motivación; el BDT puede necesitar reentrenarse.
 
+- **C: MCS y resolución angular medidas en datos con las muestras de 1 GeV (propuesta del usuario, 10-dic; aparcada
+  hasta desblindar B).** La MCS depende solo de pβ y de la longitud del segmento (Highland): medida en datos, junto con la
+  resolución angular del detector y con el mismo cálculo de ángulos con hits (`cand_hseg_*`), se traslada a los K por
+  intervalos de pβ. Muones (haz de 1 GeV y cósmicos con T0 que paran, para pβ bajo) = muestra limpia, solo
+  electromagnética: calibran núcleo, cola de dispersión simple y cola de la resolución (lo que limitaba C: 1,7-4,5 %).
+  Protones del haz que paran (cubren pβ 730 -> 0, la escala de los K) = cierre del método completo, porque tienen
+  elástica hadrónica como los K: medir la elástica pAr con el mismo método y compararla con datos externos. En el
+  ajuste, como plantilla (forma del MC corregida datos/MC con los muones, incertidumbre de la corrección como
+  sistemático), no como resta. Escalas: elástica K+Ar a ~400 MeV/c ~ħc/(pR) ≈ 7 grados; MCS en 1,5 cm a pβ = 250 MeV
+  ≈ 1 grado. Útil también a theta > 20 grados (su fondo es la cola). **Comprobado (10-dic): los minitrees de 1 GeV
+  guardan la partícula del haz con todos sus hits con posición 3D en los tres planos (~1,7 hits/cm en colección): no
+  hay que rehacer la producción** (los `TrjPoints` salen a -999 en el punto mirado; no hacen falta).
+
 ## 9. Cierre
 
 - Congelar el análisis con los pseudo-datos; abrir los datos (B primero); comparar con el resultado publicado de la tesis.
