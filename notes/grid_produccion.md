@@ -425,3 +425,20 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   tampoco tiene la raíz G5: error 19); `to_persistent.sh` (`a3f9601`) pasa `--cafile=~/ca-bundle-al9.crt --capath=/nonexistent`
   a htgettoken (renovación y `HTGETTOKENOPTS`; `PERSIST_CAFILE=` para no usarlo). Primer token a mano con esas opciones
   (kerberos, sin navegador). Setup con `PD_TOKEN=none`. Ritmo inicial ~50 ficheros/min (el 20-nov, ~110).
+
+## 1 GeV: muestras de control del BDT (10-dic, decisión del usuario: módulo completo en datos y MC)
+
+- Hoja de runs del usuario (Google Sheets `1O4o9_q8F-...`, export CSV): 49 runs de 1 GeV (1.089.389 triggers). **Con el
+  criterio de 7 GeV (cátodo a 180 kV, como el MC): 26 runs, 710.492 triggers:** 5219 5225 5235 5240 5244 5308 5311 5315
+  5338 5387 5423 5424 5426 5455 5456 5457 5458 5460 5809 5810 5814 5816 5817 5842 5843 5844. Fuera: 5216 (130 kV),
+  5249-5304 (140-160 kV), 5313 (175 kV), 5341 (160 kV). 5219-5244 "electron contamination"; 5809-5841 trigger con todas las
+  partículas (e incluidos), desde 5842 solo hadrones. Definiciones por run `protodune-sp_runset_<run>_reco2_v09_30_00_v0`.
+- MC: `PDSPProd4a_MC_1GeV_reco1_sce_datadriven_v1_00`-`v1_09` (5.054, 7.790, 7.504, 8.200, 6.139, 5.725, 7.098, 7.160,
+  8.412, 6.677 ficheros; 69.759 en total; ficheros `..._p1GeV_35ms_sce_datadriven_...`). Plan: v1_00-v1_04 primero.
+- Listas `filelist_data_1GeV_runs.txt` y `filelist_mc_1GeV_v1_0X.txt` (`submit.sh` saca BEAM_MOM=1 del nombre).
+- **Lanzado el 10-dic** (tarball `/cvmfs/fifeuser4.opensciencegrid.org/sw/dune/368a779a412114718e18a789025ff2d893f6194e`,
+  `FCL_TAG=1GeV`, 10 ficheros por trabajo): **23911 = MC v1_01** (772 trabajos), **23912 = v1_02** (742), **23913 = v1_03**
+  (813). Recoger con `collect.sh <wf> mc 20261210_1GeV_v10X`. Esperan al prestage: v1_00 (97 % en disco: con 10 ficheros
+  por trabajo un 3 % en cinta toca ~26 % de los trabajos), v1_04 (10 %), datos (20 %).
+- En el análisis: la traza primaria del haz ya puede ser candidato (`Compute`), pero los mu del haz de 1 GeV (~4 m) caen
+  fuera de `kPMax` (600 MeV/c de rango de mu) y su inicio está en la cara frontal: hace falta un modo de 1 GeV.
