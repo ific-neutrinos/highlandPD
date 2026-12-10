@@ -22,6 +22,7 @@
 #include "TString.h"
 #include "TTree.h"
 #include "TH1D.h"
+#include "TH2D.h"
 #include "TF1.h"
 #include "TGraph.h"
 #include "TGraphErrors.h"
@@ -68,6 +69,8 @@ namespace spa {
   // hit a hit con dqdx_closure.C). La carga de datos no lleva RecombinationDataCorrection (solo toca el dE/dx). La selección
   // (etiqueta de media truncada y de Bragg) sigue con el dE/dx.
   int gVar = 0;
+  // 10-dic: cortes en |x| de la parada (datos y MC) y por run (solo datos), para medir r_Q por periodo y frente a la deriva
+  double gXAbsLo = -1, gXAbsHi = 1e9; int gRunSel = -1; TString gLabel = "6 GeV";
   const double kCcalData = 1.038e-3, kCcalMC = 1.0156e-3;
   double gLo2 = 0.3;       // límite inferior del ajuste de dos componentes, en unidades del máximo
   double langaufun2(double* x, double* par){ return langaufun(x, par) + langaufun(x, par + 4); }
@@ -151,7 +154,7 @@ namespace spa {
   struct Sample {
     std::vector<TH1D*> h[kNA][5][32];   // [tipo de ángulo][intervalo][rodaja] -> histograma de dE/dx (vector de 1)
     TH1D* hHseg; TH1D* hAng[kNA];
-    long nSel = 0, nMatch = 0, nStraight = 0, nTrueP = 0;
+    long nSel = 0, nMatch = 0, nStraight = 0, nTrueP = 0, nXRun = 0;
     struct Trk { int ib; int run = 0; float stop[3] = {0, 0, 0}, mid[3] = {0, 0, 0}; std::vector<std::pair<float,float>> h; };   // theta_XZ y (rr, dE/dx corregido) de cada hit
     std::vector<Trk> trk;
   };
@@ -228,6 +231,34 @@ namespace spa {
     d.tot = std::sqrt(vt); d.coh = std::sqrt(std::max(0., c)); d.hit = std::sqrt(std::max(0., vt - c)); d.nt = nt; return d;
   }
 
+  // 10-dic, figuras de la anchura (nota técnica): por grupo de theta_XZ (0-15, 15-30, 30-45, 45-90) y rr 3-30 cm, con la misma u
+  // de Decompose (u = Q/mediana(rr, theta_XZ) - 1, |u| < 0,5): media de u por traza (parte coherente), u - media de su traza
+  // (parte por hit) y media de la segunda mitad frente a la primera (TProfile: la pendiente mide la correlación).
+  void WriteWidthHists(const Sample& s, const char* tag){
+    const int lo[4] = {0, 1, 2, 3}, hi[4] = {0, 1, 2, 4}; const double r0 = 3, r1 = 30; const int NB = int((r1 - r0)/0.5);
+    for(int a = 0; a < 4; a++){
+      std::vector<std::vector<float>> v(NB*5);
+      for(const auto& t : s.trk){ if(t.ib < lo[a] || t.ib > hi[a])continue;
+        for(const auto& x : t.h)if(x.first >= r0 && x.first < r1)v[t.ib*NB + std::min(NB - 1, int((x.first - r0)/0.5))].push_back(x.second); }
+      std::vector<double> med(NB*5, -1);
+      for(size_t i = 0; i < v.size(); i++)if(v[i].size() > 20){ std::sort(v[i].begin(), v[i].end()); med[i] = v[i][v[i].size()/2]; }
+      TH1D hm(Form("wu_trk_%s_%d", tag, a), ";mean of u over the track;tracks", 80, -0.4, 0.4);
+      TH1D hh(Form("wu_hit_%s_%d", tag, a), ";u - mean of u of its track;hits", 100, -0.5, 0.5);
+      TH2D h2(Form("wu_half_%s_%d", tag, a), ";mean of u, first half (rr low);mean of u, second half (rr high)", 40, -0.4, 0.4, 40, -0.4, 0.4);
+      for(const auto& t : s.trk){ if(t.ib < lo[a] || t.ib > hi[a])continue;
+        std::vector<std::pair<float,double>> u;
+        for(const auto& x : t.h){ if(x.first < r0 || x.first >= r1)continue; const double m = med[t.ib*NB + std::min(NB - 1, int((x.first - r0)/0.5))];
+          if(m <= 0)continue; const double y = x.second/m - 1; if(std::fabs(y) < 0.5)u.push_back({x.first, y}); }
+        if(u.size() < 8)continue;
+        std::sort(u.begin(), u.end());
+        double mu = 0; for(auto& p : u)mu += p.second; mu /= u.size();
+        const size_t H = u.size()/2; double A = 0, B = 0; for(size_t k = 0; k < u.size(); k++)(k < H ? A : B) += u[k].second; A /= H; B /= (u.size() - H);
+        hm.Fill(mu); h2.Fill(A, B); for(auto& p : u)hh.Fill(p.second - mu);
+      }
+      hm.Write(); hh.Write(); h2.Write();
+    }
+  }
+
   double TagTruncMean(const std::vector<float>& de, const std::vector<float>& rr){
     std::vector<double> v;
     for(size_t k = 0; k < de.size(); k++)if(de[k] > 0 && de[k] <= 100 && rr[k] >= 10 && rr[k] < 30)v.push_back(de[k]);
@@ -264,7 +295,7 @@ namespace spa {
       if(!gSmear[ib])continue;
       double sxy = 0, sxx = 0; int np = 0;
       for(int i = 0; i < gSmear[ib]->GetN(); i++){ const double x = gSmear[ib]->GetX()[i], y = gSmear[ib]->GetY()[i];
-        if(x >= (gVar == 1 ? 21.7 : 12.) || y <= 0)continue; sxy += x*y; sxx += x*x; np++; }   // 12 MeV/cm ~ 21,7 x 10^4 e/cm
+        if(x >= (gVar >= 1 ? 21.7 : 12.) || y <= 0)continue; sxy += x*y; sxx += x*x; np++; }   // 12 MeV/cm ~ 21,7 x 10^4 e/cm
       if(np >= 3){ gSmearA[ib] = sxy/sxx; sum += gSmearA[ib]; n++; }
     }
     for(int ib = 0; ib < 5; ib++)if(gSmearA[ib] < 0 && n > 0)gSmearA[ib] = sum/n;
@@ -273,6 +304,15 @@ namespace spa {
   double SmearSigma(int ib, double de){
     if(ib < 0 || gSmearA[ib] < 0)return 0;
     return gSmearScale*gSmearA[ib]*std::min(de, gSmearCap);
+  }
+
+  // cadena de datos en carga (10^4 e/cm) -> dE/dx (MeV/cm): Box con ArgoNeuT y después RecombinationDataCorrection (0,92 / 0,195,
+  // C_old/C_new 0,995), con E fijo 0,525 kV/cm (media de los hits de los protones; mismo código que dataMC_bdtcontrol.C)
+  double FData(double q){
+    const double kRho = 1.38877, kW = 23.6e-6, kE = 0.525, b = 0.212/(kRho*kE);
+    const double d0 = (std::exp(b*kW*q*1e4) - 0.93)/b, u = 0.93 + 0.212*d0/(kRho*kE);
+    if(u <= 0)return d0;
+    return (0.995*std::exp(0.195/0.212*std::log(u)) - 0.92)*kRho*kE/0.195;
   }
 
   int Bin(const std::vector<double>& b, double x){ for(size_t i = 0; i + 1 < b.size(); i++)if(x >= b[i] && x < b[i + 1])return i; return -1; }
@@ -296,7 +336,7 @@ namespace spa {
     t->SetBranchAddress("nmichel_own", &nMichOwn); t->SetBranchAddress("ar_nmichel", arNMich);
     t->SetBranchAddress("truepdg", &tpdg); t->SetBranchAddress("trueprocend", &tproc);
     t->SetBranchAddress("dedx", &dedx); t->SetBranchAddress("rr_stop", &rrStop);
-    if(gVar == 1)t->SetBranchAddress("dqdx", &dqdx);
+    if(gVar >= 1)t->SetBranchAddress("dqdx", &dqdx);
     for(Long64_t i = 0; i < t->GetEntries(); i++){
       t->GetEntry(i);
       // selección de stopping_protons.C
@@ -332,13 +372,24 @@ namespace spa {
         std::sort(v.begin(), v.end()); passBragg = v.size() >= 2 && v[v.size()/2] > braggCut; }
       Sample::Trk tk; tk.ib = ibXZ; tk.run = run;
       for(int k = 0; k < 3; k++){ tk.stop[k] = swp ? g->ps[k] : g->pp[k]; tk.mid[k] = 0.5*(g->ps[k] + g->pp[k]); }
+      if(std::fabs(tk.stop[0]) < gXAbsLo || std::fabs(tk.stop[0]) >= gXAbsHi)continue;
+      if(gRunSel > 0 && TString(tag).BeginsWith("data") && run != gRunSel)continue;
+      s.nXRun++;
       for(size_t k = 0; k < dedx->size(); k++){
         const float rr = (*rrStop)[k];
         float de = gVar == 1 ? (*dqdx)[k]*qScale : (*dedx)[k];
         if(de <= 0 || (*dedx)[k] <= 0)continue;
         if(!passBragg && rr >= 3)continue;
-        if(applyCorr)de *= CorrFactor(ibXZ, de);
-        if(applyCorr)de += gRnd.Gaus(0, SmearSigma(ibXZ, de));
+        if(gVar == 2 && applyCorr){
+          // 10-dic: var = 2, dE/dx con la corrección en CARGA: Q (10^4 e/cm) -> r_Q Q + smearing por hit -> dE/dx con la cadena de
+          // datos (Box ArgoNeuT + RecombinationDataCorrection, E = 0,525 kV/cm como en dataMC_bdtcontrol.C)
+          double q = (*dqdx)[k]*qScale; if(q <= 0)continue;
+          q *= CorrFactor(ibXZ, q); q += gRnd.Gaus(0, SmearSigma(ibXZ, q));
+          de = FData(q);
+        } else {
+          if(applyCorr)de *= CorrFactor(ibXZ, de);
+          if(applyCorr)de += gRnd.Gaus(0, SmearSigma(ibXZ, de));
+        }
         if(de > 40)continue;
         if(passBragg && ibXZ >= 0)tk.h.push_back({rr, de});
         const int ir = Bin(kRR, rr); if(ir < 0)continue;
@@ -346,18 +397,20 @@ namespace spa {
       }
       if(passBragg && ibXZ >= 0)s.trk.push_back(tk);
     }
-    printf("%s: trazas seleccionadas %ld, emparejadas %ld (%.1f %%), rectas (hseg_max < %.0f) %ld (%.1f %%)\n", tag, s.nSel, s.nMatch,
-           100.*s.nMatch/std::max(1L, s.nSel), hsegMax, s.nStraight, 100.*s.nStraight/std::max(1L, s.nMatch));
+    printf("%s: trazas seleccionadas %ld, emparejadas %ld (%.1f %%), rectas (hseg_max < %.0f) %ld (%.1f %%), con |x| y run %ld\n", tag, s.nSel, s.nMatch,
+           100.*s.nMatch/std::max(1L, s.nSel), hsegMax, s.nStraight, 100.*s.nStraight/std::max(1L, s.nMatch), s.nXRun);
   }
 }
 
 void stopping_protons_angle(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC,
                             const char* figs = "figs_stopping_protons/angle", double tmCut = 3.0, double hsegMax = 10., bool mcTrueP = false,
                             const char* corrFile = "", double braggCut = -1, bool twoComp = false,
-                            const char* smearFile = "", double smearScale = 1, double smearCap = 1e9, int var = 0){
+                            const char* smearFile = "", double smearScale = 1, double smearCap = 1e9, int var = 0,
+                            double xAbsLo = -1, double xAbsHi = 1e9, int runSel = -1, const char* label = "6 GeV"){
   // corrFile: .root de una pasada anterior; se aplica al MC la corrección por hit con sus rmpv_thetaXZ_<ib> (cierre)
   using namespace spa;
-  gVar = var;
+  gVar = var; gXAbsLo = xAbsLo; gXAbsHi = xAbsHi; gRunSel = runSel; gLabel = label;
+  printf("Corte |x| de la parada [%.0f, %.0f) cm; run %d (datos); etiqueta %s\n", xAbsLo, xAbsHi, runSel, label);
   gStyle->SetOptStat(0);
   if(corrFile[0]){
     TFile fc(corrFile);
@@ -396,6 +449,7 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
   const char* qt[NQ] = {"Landau MPV data / MC", "peak of Landau#otimesGauss data / MC", "#sigma_{L} data / MC", "#sigma_{G} data / MC", "FWHM data / MC", "#sigma_{extra} (MeV/cm)"};
   const double qlo[NQ] = {0.70, 0.70, 0.4, 0.4, 0.6, 0}, qhi[NQ] = {1.10, 1.10, 1.8, 1.8, 1.8, 2};
   TFile fo(Form("%s.root", figs), "RECREATE");
+  WriteWidthHists(sd, "data"); WriteWidthHists(sm, "mc");
   for(int a = 0; a < kNA; a++){
     printf("\n=== %s: Landau⊗Gauss por rodaja de rr (MPV = de la Landau; pico y FWHM = de la convolución); r = datos/MC\n", kAName[a]);
     TMultiGraph* mg[NQ]; for(int q = 0; q < NQ; q++)mg[q] = new TMultiGraph();
@@ -438,7 +492,7 @@ void stopping_protons_angle(const char* dumpData, const char* xsData, const char
       TLine* l = new TLine(mg[q]->GetXaxis()->GetXmin(), 1, mg[q]->GetXaxis()->GetXmax(), 1); l->SetLineStyle(2); l->Draw();
       if(p == 0)lg->Draw();
       TLatex tt; tt.SetNDC(); tt.SetTextSize(0.04);
-      tt.DrawLatex(0.12, 0.93, Form("#bf{DUNE:ProtoDUNE-SP} 6 GeV, stopping p, straight (hseg < %.0f#circ)%s%s", hsegMax,
+      tt.DrawLatex(0.12, 0.93, Form("#bf{DUNE:ProtoDUNE-SP} %s, stopping p, straight (hseg < %.0f#circ)%s%s", gLabel.Data(), hsegMax,
                                     mcTrueP ? ", MC true p" : "", corrFile[0] ? ", MC corrected" : ""));
     }
     cv.SaveAs(Form("%s_%s.png", figs, kAName[a])); cv.SaveAs(Form("%s_%s.pdf", figs, kAName[a]));

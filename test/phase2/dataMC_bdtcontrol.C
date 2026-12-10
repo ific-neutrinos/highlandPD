@@ -36,18 +36,29 @@
 #include <map>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 #include <cstdio>
 #include <string>
 #include "TRandom3.h"
 #include "TGraph.h"
 #include "TFile.h"
 #include <cmath>
+#include <vector>
 
 int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* weights, const char* weights2, const char* kfoldRef,
                       const char* out = "figs_bdtcontrol/bdtctl", double cut = 0.18, double cut2 = 0.23, double tmCut = 3.0,
                       bool cosXneg = true, bool michelCut = false, double pNom = 6, double tailCut = 0.10, double dedxScaleMC = 1.0,
                       const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true, double trkSmear = 0,
-                      int corrMode = 0, bool ccalUnits = false, bool cosT0 = false, double mipAnchor = 0){
+                      int corrMode = 0, bool ccalUnits = false, bool cosT0 = false, double mipAnchor = 0,
+                      const char* trkAng = "", const char* aHit = "", double rQscale = 1,
+                      double protHsegMax = 1e9, double protChi2pMax = 1e9){
+  // 10-dic (variaciones justificadas por las medidas, corrMode 1): trkAng = anchura por traza por intervalo de theta_XZ
+  // ("0.047,0.043,..."; si no está vacío sustituye a trkSmear), aHit = a del smearing por hit por intervalo (sustituye a los de
+  // stopping_protons_all_q_ss.log; después x smearScale), rQscale = escala de los puntos de r_Q de los protones (no del ancla).
+  auto ParseList = [](const char* l, double* v){ int n = 0; TObjArray* a = TString(l).Tokenize(",");
+    for(int i = 0; i < a->GetEntries() && i < 5; i++)v[n++] = ((TObjString*)a->At(i))->GetString().Atof(); delete a; for(int i = n; i < 5 && n > 0; i++)v[i] = v[n - 1]; return n; };
+  double trkW[5]; for(int i = 0; i < 5; i++)trkW[i] = trkSmear;
+  if(trkAng[0])ParseList(trkAng, trkW);
   // cosT0 (9-dic): cósmicos de control solo con T0 (cand_t0 > -900, pasada d01i en datos y MC): la x está bien puesta.
   // mipAnchor > 0: ancla de MIP plana con ese valor de dE/dx datos/MC (cósmicos con T0, cosmic_anchor_t0.C: 1,002 +- 0,007;
   // decisión del usuario, 9-dic: 1,00, variación +-0,7 %); 0: la de todos los cósmicos (sube con el ángulo por la x sin T0).
@@ -96,7 +107,8 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
   TGraph* gQ[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
   if(corrMode == 1){
     TFile fc(corrFile);
-    for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gQ[ib] = (TGraph*)g->Clone(Form("gQ%d", ib)); } }
+    for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(g){ g->Sort(); gQ[ib] = (TGraph*)g->Clone(Form("gQ%d", ib));
+      for(int i = 0; i < gQ[ib]->GetN(); i++)gQ[ib]->SetPoint(i, gQ[ib]->GetX()[i], rQscale*gQ[ib]->GetY()[i]); } }
     const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969}, muRall[5] = {1.004, 1.025, 1.040, 1.059, 1.062};
     // con T0 (cosmic_anchor_t0_6GeV.log, 9-dic): 1,001 0,999 1,009 1,004 0,981
     const double muRt0[5] = {1.001, 0.999, 1.009, 1.004, 0.981};
@@ -109,9 +121,11 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
       printf("  ancla de MIP en carga, theta_XZ %d: Q_MC %.2f, r_Q %.4f (r_dE %.3f)\n", ib, qm, qd/qm, muR[ib]);
     }
     // stopping_protons_all_q_ss.log (9-dic): 0,0317 0,0349 0,0381 0,0468 0,0520; en 60-90 poca estadística: el de 45-60
-    const double aQin[5] = {0.0317, 0.0349, 0.0381, 0.0468, 0.0468};
+    double aQin[5] = {0.0317, 0.0349, 0.0381, 0.0468, 0.0468};
+    if(aHit[0])ParseList(aHit, aQin);
     for(int ib = 0; ib < 5; ib++)aQ[ib] = aQin[ib]*smearScale;
-    printf("Corrección en carga del MC: r_Q de %s%s, smearing por hit x %.2f, por traza %.3f\n", corrFile, muAnchor ? " + ancla de MIP" : "", smearScale, trkSmear);
+    printf("Corrección en carga del MC: r_Q de %s (x %.4f)%s, smearing por hit x %.2f, a =", corrFile, rQscale, muAnchor ? " + ancla de MIP" : "", smearScale);
+    for(int ib = 0; ib < 5; ib++)printf(" %.4f", aQ[ib]); printf("; por traza"); for(int ib = 0; ib < 5; ib++)printf(" %.4f", trkW[ib]); printf("\n");
   }
   auto RQ = [&](int ib, double q){ TGraph* g = gQ[ib]; if(!g || g->GetN() == 0)return 1.;
     const double x0 = g->GetX()[0], x1 = g->GetX()[g->GetN() - 1]; return g->GetN() == 1 ? g->GetY()[0] : g->Eval(std::min(x1, std::max(x0, q))); };
@@ -147,7 +161,9 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
       hm[s][v][c]->SetFillColor(col[c]); hm[s][v][c]->SetLineColor(col[c]); } }
   // fracción por encima del corte: nominal (cut/cut2) y barrido con el mismo umbral para las dos mitades
   const int NT = 9; const double tScan[NT] = {-0.2, -0.1, 0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30};
-  double tailSum[2][NS][NV] = {{{0}}}, tailN[2][NS] = {{0}};   // medias en la cola (salida > tailCut)
+  double tailSum[2][NS][NV] = {{{0}}}, tailN[2][NS] = {{0}};
+  struct RwCand { int s; bool pass; int bin[10]; };
+  std::vector<RwCand> rwMC;   // medias en la cola (salida > tailCut)
   double nEv[2] = {0, 0}, nCand[2][NS] = {{0}}, nPass[2][NS] = {{0}}, nScan[2][NS][NT] = {{{0}}}, nPassCat[NS][NC] = {{0}};
   const int N = 1000;
   for(int side = 0; side < 2; side++){
@@ -164,6 +180,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); I("cand_stop", stp); I("cand_start", stt);
     I("cand_ndau", nd); I("cand_dau_nearstop", dns); I("cand_trmean_body", tmb);
+    Float_t hsm[N], c2p[N]; I("cand_hseg_max", hsm); I("cand_chi2p", c2p);   // 10-dic: limpieza de piones en los protones
     Float_t ct0[N]; if(cosT0)I("cand_t0", ct0);
     if(!side)I("cand_truepdg", tpdg);
     const Long64_t ne = t.GetEntries();
@@ -177,6 +194,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
                            (!cosT0 || ct0[j] > -900);
         const double gap = stp[j][2] < -900 ? 1e9 : std::min(std::abs(stp[j][2] - 230.), std::abs(stp[j][2] - 462.));
         const bool isProt = pop[j] == 0 && hs && gap >= 10 && nd[j] == 0 && dns[j] == 0 && tmb[j] > tmCut &&
+                            (protHsegMax > 1e8 || (hsm[j] >= 0 && hsm[j] < protHsegMax)) && (protChi2pMax > 1e8 || (c2p[j] >= 0 && c2p[j] < protChi2pMax)) &&
                             (!michelCut || (nm10[j] == 0 && mown[j] < 0.5));
         if(!isCos && !isProt)continue;
         const int s = isCos ? 0 : 1;
@@ -186,7 +204,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
         if(!side && corrMode == 1){
           const double dx = stp[j][0] - stt[j][0], dz = stp[j][2] - stt[j][2];
           const int ib = ThBin(std::atan2(std::abs(dx), std::abs(dz))*180/M_PI);
-          const double f1 = trkSmear > 0 ? 1 + rnd.Gaus(0, trkSmear) : 1, f2 = trkSmear > 0 ? 1 + rnd.Gaus(0, trkSmear) : 1;
+          const double f1 = trkW[ib] > 0 ? 1 + rnd.Gaus(0, trkW[ib]) : 1, f2 = trkW[ib] > 0 ? 1 + rnd.Gaus(0, trkW[ib]) : 1;
           auto CQ = [&](double v, int n, double f){ if(v <= 0)return v; const double q = fMCinv(v); if(q <= 0)return v;
             double q2 = RQ(ib, q)*q*f; if(aQ[ib] > 0)q2 += rnd.Gaus(0, aQ[ib]*std::min(q2, 16.)/std::sqrt(double(n))); return fData(q2); };
           buf[1] = CQ(buf[1], 5, f2); const double ds0 = buf[7]; buf[7] = CQ(buf[7], 7, f1); buf[9] = CQ(buf[9], 5, f1);
@@ -206,10 +224,13 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
         const bool pass = sc > (twin ? cut2 : cut);
         const int k = side ? 0 : Cat(tpdg[j]);
         double val[NV]; for(int v = 0; v < 10; v++)val[v] = buf[v]; val[10] = sc; val[11] = pr[j];
+        RwCand rc; rc.s = s; rc.pass = pass;
         for(int v = 0; v < NV; v++){
           const double x = std::min(hi[v] - 1e-6*(hi[v] - lo[v]), std::max(lo[v], val[v]));
           if(side)hd[s][v]->Fill(x); else hm[s][v][k]->Fill(x);
+          if(v < 10)rc.bin[v] = hd[s][v]->FindBin(x);
         }
+        if(!side)rwMC.push_back(rc);
         if(sc > tailCut){ tailN[side][s]++; for(int v = 0; v < NV; v++)tailSum[side][s][v] += std::min(hi[v], std::max(lo[v], val[v])); }
         nCand[side][s]++; if(pass){ nPass[side][s]++; if(!side)nPassCat[s][k]++; }
         for(int it = 0; it < NT; it++)if(sc > tScan[it])nScan[side][s][it]++;
@@ -217,6 +238,21 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     }
   }
   printf("Validación del BDT con muestras de control (%.0f GeV, sin cortes del haz). BDT %s > %.2f / gemelo > %.2f\n", pNom, weights, cut, cut2);
+  // 10-dic: repesado del MC entrada a entrada (1D): para cada entrada v, peso w = (datos/MC normalizados) en el bin de v del
+  // candidato; fracción del MC sobre el corte repesada y cociente datos/MC. Dice qué entrada empuja el cociente (sin
+  // correlaciones: es una prueba de diagnóstico, no una corrección).
+  auto Reweight = [&](int s){
+    const double eD = nPass[1][s]/nCand[1][s];
+    printf("  repesado del MC entrada a entrada (1D) -> datos/MC de la fracción sobre el corte:\n");
+    for(int v = 0; v < 10; v++){
+      TH1D* m = (TH1D*)hm[s][v][0]->Clone("rwm"); for(int c = 1; c < NC; c++)m->Add(hm[s][v][c]);
+      TH1D* r = (TH1D*)hd[s][v]->Clone("rwr"); r->Scale(1/std::max(1e-9, r->Integral())); m->Scale(1/std::max(1e-9, m->Integral())); r->Divide(m);
+      double sw = 0, swp = 0;
+      for(const auto& c : rwMC){ if(c.s != s)continue; const double w = r->GetBinContent(c.bin[v]); sw += w; if(c.pass)swp += w; }
+      printf("     %-16s %.3f\n", vn[v], sw > 0 ? eD/(swp/sw) : 0.);
+      delete m; delete r;
+    }
+  };
   printf("Eventos: MC %.0f, datos %.0f. Cósmicos: parada en x < 0 %s. Protones: trmean_body > %.1f, corte de Michel %s\n",
          nEv[0], nEv[1], cosXneg ? "sí" : "no", tmCut, michelCut ? "sí" : "no");
   for(int s = 0; s < NS; s++){
@@ -236,6 +272,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     const double sM = std::sqrt(eM*(1 - eM)/nCand[0][s]), sD = std::sqrt(eD*(1 - eD)/nCand[1][s]);
     printf("  fracción BDT > corte: MC %.5f +- %.5f, datos %.5f +- %.5f, datos/MC %.3f +- %.3f (%.0f y %.0f candidatos)\n", eM, sM, eD, sD,
            eD/eM, (eD/eM)*std::sqrt(std::pow(sM/eM, 2) + std::pow(sD/eD, 2)), nPass[0][s], nPass[1][s]);
+    Reweight(s);
     printf("  MC sobre el corte por categoría:"); for(int c = 0; c < NC; c++)printf("  %s %.0f", cname[c], nPassCat[s][c]); printf("\n");
     printf("  barrido del umbral (mismo para las dos mitades):\n   %8s %10s %10s %9s\n", "umbral", "MC", "datos", "datos/MC");
     for(int it = 0; it < NT; it++){
