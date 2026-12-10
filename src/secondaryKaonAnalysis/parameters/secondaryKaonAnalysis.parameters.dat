@@ -52,10 +52,10 @@ secondaryKaonProductionXSSelection.hxx)
 --- Corrections ------------
 SCE geométrico encendido desde el 4-dic-2026 (pasada d01h; antes 0, ver d01g): extremos, direcciones, longitud, puntos de
 trayectoria, trazas forzadas y space points corregidos, en el mismo sistema que los hits de calorimetría (ya corregidos por
-LArSoft con el mismo mapa; revisión en notes/servicios.md). dE/dx y recombinación apagadas: la calorimetría del módulo ya
-viene calibrada (pandoracali).
+LArSoft con el mismo mapa; revisión en notes/servicios.md). La calorimetría del módulo ya viene calibrada (pandoracali); en
+datos, recombinación nueva (8-dic) y dQdx en unidades del MC; en MC, corrección en carga desde la d01j (10-dic, dEdxMCCorrection).
  < secondaryKaonAnalysis.xsAnalysis.ApplySCECorrection                    = 1 >
- < secondaryKaonAnalysis.xsAnalysis.ApplydEdxCorrection                   = 0 >
+ < secondaryKaonAnalysis.xsAnalysis.ApplydEdxCorrection                   = 1 >   // 1 desde la d01j (10-dic): corrección del MC en carga (dEdxMCCorrection)
  < secondaryKaonAnalysis.xsAnalysis.ApplyRecombinationCorrection          = 1 >   // 1 desde el 8-dic (decisión del usuario); d01h de datos sin ella
 
 --- Systematics ------------
@@ -160,7 +160,7 @@ c4d6cd1 el 25-nov-2026 para compararla con secondaryKaonProductionXS sobre los m
 
 --- Corrections ------------
  < secondaryKaonAnalysis.pairXSAnalysis.ApplySCECorrection                    = 1 >   // como secondaryKaonProductionXS (4-dic: 1; 25-nov a 4-dic, 0)
- < secondaryKaonAnalysis.pairXSAnalysis.ApplydEdxCorrection                   = 0 >
+ < secondaryKaonAnalysis.pairXSAnalysis.ApplydEdxCorrection                   = 1 >   // como secondaryKaonProductionXS (10-dic)
  < secondaryKaonAnalysis.pairXSAnalysis.ApplyRecombinationCorrection          = 1 >   // 1 como secondaryKaonProductionXS (8-dic)
 
 --- Systematics ------------
