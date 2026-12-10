@@ -12,12 +12,38 @@
 //
 //   root -l -b -q 'test/phase2/measB_data.C+("xs_v100to105d01f.root", "xs_data_6GeV.root", "opt_bdt_all/dataset/weights/bdt0_BDT.weights.xml", 0.20, "opt_bdt_all_h1/dataset/weights/bdt0_BDT.weights.xml", 0.21, "xs_v100to105d01c.root")'
 #include "measB_mock.C"
+#include "TGraph.h"
 
 int measB_data(const char* xs, const char* data, const char* weights, double cut = 0.20, const char* weights2 = "",
                double cut2 = 0.21, const char* kfoldRef = "", int blind = 1, int speciesTrue = 0, int piCut = 1,
-               int freeScale = 1, int bkgMode = 2, double emCut = 0.8, double zMu = 550, double gapCut = 0){
+               int freeScale = 1, int bkgMode = 2, double emCut = 0.8, double zMu = 550, double gapCut = 0,
+               const char* corrFile = "", int ccalUnits = 0, int seed = 4357, const char* outRoot = ""){
   using namespace mbm;
   gBkgMode = bkgMode; gFreeScale = freeScale;
+  // 10-dic: corrección nominal de la calorimetría (como dataMC_bdtcontrol.C con corrMode 1, ancla de MIP 1,00, smearing por
+  // traza por ángulo y por hit): corrFile = r_Q(Q, theta_XZ) de los protones (figs_stopping_protons/all_q_b6_2c.root);
+  // ccalUnits: carga calibrada de datos en las unidades del MC (C_cal 1,0156e-3 / 1,038e-3)
+  const bool doCorr = corrFile[0];
+  TRandom3 rnd(seed);
+  const double kRho = 1.38877, kW = 23.6e-6, kE = 0.525, kAB[6] = {0, 15, 30, 45, 60, 90};
+  auto fMC = [&](double q){ const double b = 0.212/(kRho*kE); return (std::exp(b*kW*q*1e4) - 0.93)/b; };
+  auto fMCinv = [&](double de){ const double b = 0.212/(kRho*kE); const double a = 0.93 + b*de; return a > 0 ? std::log(a)/(b*kW)/1e4 : 0; };
+  auto fData = [&](double q){ const double d0 = fMC(q), u = 0.93 + 0.212*d0/(kRho*kE); if(u <= 0)return d0;
+    return (0.995*std::exp(0.195/0.212*std::log(u)) - 0.92)*kRho*kE/0.195; };
+  const double aQ[5] = {0.0317, 0.0349, 0.0381, 0.0468, 0.0468}, trkW[5] = {0.047, 0.043, 0.036, 0.028, 0.028};
+  TGraph* gQ[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+  if(doCorr){
+    TFile fc(corrFile);
+    const double muX[5] = {2.743, 2.750, 2.609, 2.338, 1.969};
+    for(int ib = 0; ib < 5; ib++){ TGraph* g = (TGraph*)fc.Get(Form("rmpv_thetaXZ_%d", ib)); if(!g)continue; g->Sort(); gQ[ib] = (TGraph*)g->Clone(Form("gQd%d", ib));
+      const double qm = fMCinv(muX[ib]); double qd = qm;
+      for(int it = 0; it < 60; it++){ const double d = fData(qd) - muX[ib]; qd -= d/((fData(qd*1.001) - fData(qd))/(qd*0.001)); }
+      gQ[ib]->SetPoint(gQ[ib]->GetN(), qm, qd/qm); gQ[ib]->Sort(); }
+    printf("Corrección de la calorimetría del MC: r_Q de %s + ancla de MIP 1,00, smearing por traza y por hit (semilla %d)\n", corrFile, seed);
+  }
+  if(ccalUnits)printf("Carga calibrada de datos en las unidades del MC (x %.4f)\n", 1.0156e-3/1.038e-3);
+  auto RQ = [&](int ib, double q){ TGraph* g = gQ[ib]; if(!g || g->GetN() == 0)return 1.;
+    const double a = g->GetX()[0], b = g->GetX()[g->GetN() - 1]; return g->Eval(std::min(b, std::max(a, q))); };
   if(!weights2[0]){ printf("ERROR: hace falta el BDT gemelo (weights2)\n"); return 1; }
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
@@ -31,6 +57,14 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   TH1D *hAll[2][2], *hK[2], *hP[2], *hPre[2][2];   // hPre (8-dic): antes del corte del BDT
   for(int r = 0; r < 2; r++)for(int s = 0; s < 2; s++){ hAll[r][s] = new TH1D(Form("da%d%d", r, s), "", nb, x0, x1); hPre[r][s] = new TH1D(Form("dpre%d%d", r, s), "", nb, x0, x1); }
   for(int s = 0; s < 2; s++){ hK[s] = new TH1D(Form("dk%d", s), "", nb, x0, x1); hP[s] = new TH1D(Form("dp%d", s), "", nb, x0, x1); }
+  // 10-dic: MC por categoría true del candidato, antes [0] y después [1] del BDT (haz pi): 0 señal, 1 otros mu, 2 pi, 3 p,
+  // 4 e/gamma, 5 otros
+  const int kNCat = 6; TH1D* hCat[2][kNCat];
+  for(int a = 0; a < 2; a++)for(int c = 0; c < kNCat; c++)hCat[a][c] = new TH1D(Form("cat%d_%d", a, c), "", nb, x0, x1);
+  // 10-dic: traza (0) frente a cascada con traza forzada (1), antes [0] y después [1] del BDT, [lado], haz pi
+  TH1D* hShw[2][2][2];
+  for(int a = 0; a < 2; a++)for(int r = 0; r < 2; r++)for(int k = 0; k < 2; k++)hShw[a][r][k] = new TH1D(Form("shw%d%d%d", a, r, k), "", nb, x0, x1);
+  auto Cat = [](int sg, int pdg){ const int a = std::abs(pdg); return sg == 1 ? 0 : a == 13 ? 1 : a == 211 ? 2 : a == 2212 ? 3 : (a == 11 || a == 22) ? 4 : 5; };
   double nBeam[2][2] = {{0}}, nKw[2][kNM] = {{0}}, nBeamP[2] = {0}, nBI[4] = {0};
   bool hasKmw = false; long nNoKey = 0;
   const int N = 1000;
@@ -49,11 +83,12 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     if(useTrue)I("beam_truespecies", &sp);
     I("seltrk_endpos", end); I("seltrk_CNNscore", cnn); if(hasReach)I("beam_reach", reach);
     if(side == 0 && t->GetBranch("kmodel_w")){ hasKmw = true; I("kmodel_w", kmw); }
+    Int_t ishw[N]; I("cand_isshower", ishw);
     I("ncand", &nc); I("cand_pop", pop); I("cand_level", lev); I("cand_prange", pr); I("cand_chi2mu", chi2mu);
     I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5); I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn);
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); if(gCal){ I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); }
-    if(gapCut > 0){ I("cand_start", cst); I("cand_stop", csp); }
+    if(gapCut > 0 || doCorr){ I("cand_start", cst); I("cand_stop", csp); }
     if(side == 0){ I("cand_truesignalmuon", sig); I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       t->GetEntry(e);
@@ -73,9 +108,24 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
           if(std::min(gz(cst[j][2]), gz(csp[j][2])) <= gapCut)continue; }
         buf[0] = asn5[j] > 0 ? (gCal ? (qst[j] > 0 ? qst[j]*asc5[j]/asn5[j] : -1) : asc5[j]/asn5[j]) : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
         buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = gCal ? (qsp[j] > 0 ? qsp[j]*arc10[j] : -1) : arc10[j]; buf[9] = ipk[j];
+        if(side == 1 && ccalUnits && gCal){ const double cu = 1.0156e-3/1.038e-3; if(buf[0] > 0)buf[0] *= cu; if(buf[8] > 0)buf[8] *= cu; }
+        if(side == 0 && doCorr){
+          const double th = std::atan2(std::abs(csp[j][0] - cst[j][0]), std::abs(csp[j][2] - cst[j][2]))*180/M_PI;
+          int ib = 4; for(int i = 0; i < 5; i++)if(th >= kAB[i] && th < kAB[i+1]){ ib = i; break; }
+          const double f1 = 1 + rnd.Gaus(0, trkW[ib]), f2 = 1 + rnd.Gaus(0, trkW[ib]);
+          auto CQ = [&](double v, int n, double f){ if(v <= 0)return v; const double q = fMCinv(v); if(q <= 0)return v;
+            double q2 = RQ(ib, q)*q*f; q2 += rnd.Gaus(0, aQ[ib]*std::min(q2, 16.)/std::sqrt(double(n))); return fData(q2); };
+          buf[1] = CQ(buf[1], 5, f2); const double ds0 = buf[7]; buf[7] = CQ(buf[7], 7, f1); buf[9] = CQ(buf[9], 5, f1);
+          if(buf[0] > 0){ buf[0] *= RQ(ib, fMCinv(2.5))*f1; if(asn5[j] > 0)buf[0] *= 1 + rnd.Gaus(0, aQ[ib]/std::sqrt(double(asn5[j]))); }
+          if(buf[8] > 0)buf[8] *= RQ(ib, fMCinv(ds0 > 0 ? ds0 : 2.5))*f1;
+        }
         hPre[side][g]->Fill(pr[j]);
+        if(side == 0 && g == 0)hCat[0][Cat(sig[j], tp[j])]->Fill(pr[j]);
+        if(g == 0)hShw[0][side][ishw[j] ? 1 : 0]->Fill(pr[j]);
         if(twin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
         hAll[side][g]->Fill(pr[j]);
+        if(side == 0 && g == 0)hCat[1][Cat(sig[j], tp[j])]->Fill(pr[j]);
+        if(g == 0)hShw[1][side][ishw[j] ? 1 : 0]->Fill(pr[j]);
         if(side == 0){
           if(sig[j] == 1){ hK[g]->Fill(pr[j]); if(hasKmw)for(int m = 0; m < kNM; m++)nKw[g][m] += kmw[m]; }
           else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[g]->Fill(pr[j]);
@@ -144,6 +194,18 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
            yD/yMC, yD/yMC*std::hypot(eyD/yD, eMC/yMC));
     if(hasKmw){ printf("   datos frente a cada modelo (datos/modelo):");
       for(int m = 0; m < kNM; m++){ const double ym = nKw[s][m]/nBeam[0][s]; printf(" %s %.3f", mn[m], yD/ym); } printf("\n"); }
+  }
+  if(outRoot[0]){   // espectros del haz pi; los datos sin la ventana 200-250 MeV/c si está a ciegas
+    TFile fo(outRoot, "RECREATE");
+    for(int r = 0; r < 2; r++){ TH1D a(*hPre[r][0]), b(*hAll[r][0]);
+      if(r == 1 && blind)for(TH1D* h : {&a, &b})for(int k = 1; k <= nb; k++){ const double lo = h->GetBinLowEdge(k); if(lo + h->GetBinWidth(k) > 200 && lo < 250){ h->SetBinContent(k, 0); h->SetBinError(k, 0); } }
+      a.Write(r ? "data_pre" : "mc_pre"); b.Write(r ? "data_bdt" : "mc_bdt"); }
+    for(int a = 0; a < 2; a++)for(int c = 0; c < kNCat; c++)hCat[a][c]->Write(Form("mc_%s_cat%d", a ? "bdt" : "pre", c));
+    for(int a = 0; a < 2; a++)for(int r = 0; r < 2; r++)for(int k = 0; k < 2; k++){ TH1D h(*hShw[a][r][k]);
+      if(r == 1 && blind)for(int b = 1; b <= nb; b++){ const double lo = h.GetBinLowEdge(b); if(lo + h.GetBinWidth(b) > 200 && lo < 250){ h.SetBinContent(b, 0); h.SetBinError(b, 0); } }
+      h.Write(Form("%s_%s_%s", r ? "data" : "mc", a ? "bdt" : "pre", k ? "shower" : "track")); }
+    TH1D nb_(Form("nbeam"), "", 2, 0, 2); nb_.SetBinContent(1, nBeam[0][0]); nb_.SetBinContent(2, nBeam[1][0]); nb_.Write("nbeam");
+    printf("espectros en %s\n", outRoot);
   }
   return 0;
 }

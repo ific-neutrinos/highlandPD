@@ -21,7 +21,9 @@
 #include <string>
 #include <vector>
 
-int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true){
+// 10-dic: sample = 1: cósmicos que paran CON T0 (fuera de la beam slice, IsClearCosmic, T0, chi2 de mu en [0, 20), como isCos
+// de dataMC_bdtcontrol.C) en vez de los secundarios de la beam slice: ancla de la MIP medida en carga (dQdx)
+int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true, int sample = 0){
   ND::params().SetReadParamOverrideFilePointPassed();   // permite leer parámetros (mapa del SCE) fuera del bucle de highland
   ParticlePositionSCECorrection* sceCorr = applySCE ? new ParticlePositionSCECorrection() : nullptr;
   RecombinationDataCorrection recCorr;
@@ -48,6 +50,7 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
   // 8-dic: posición del hit (Position), para estudiar el dE/dx datos/MC frente a los ángulos (theta_XZ, theta_YZ, ángulo
   // con el campo de deriva; dirección local con los hits vecinos: Direction no se guarda en los minitrees) y la x de deriva
   t->Branch("hx", &hx); t->Branch("hy", &hy); t->Branch("hz", &hz);
+  Float_t t0 = -999, xStop = -999; t->Branch("t0", &t0); t->Branch("xstop", &xStop);
   Long64_t nEv = 0;
   for(auto& fn : files){
     if(maxEv >= 0 && nEv >= maxEv)break;
@@ -78,9 +81,12 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
       muCandUtils::EventContext ctx;
       muCandUtils::MakeContext(ctx, normal, bunch->UnassociatedHits, spill->TrueParticles, beamTrue, isMC);
       for(const AnaParticlePD* p : normal){
-        if(!p->BeamOrigin || p->isPandora)continue;   // secundarios de la beam slice (sin la partícula del haz)
+        if(sample == 0 && (!p->BeamOrigin || p->isPandora))continue;   // secundarios de la beam slice (sin la partícula del haz)
+        if(sample >= 1 && p->BeamOrigin)continue;                        // cósmicos: fuera de la beam slice (2: sin exigir T0)
         muCandUtils::Candidate c;
         if(!muCandUtils::Compute(p, ctx, c))continue;
+        if(sample >= 1 && !(c.clearCosmic == 1 && (sample == 2 || c.hasT0) && c.chi2mu >= 0 && c.chi2mu < 20))continue;
+        t0 = c.t0; xStop = c.stopX;
         if(std::max(c.facesA, c.facesB) < 10 || muCandCuts::AxisMin(c) > 150)continue;   // preselección del módulo, como en xs
         const bool b = c.stopAtB;
         length = c.length; prangeMu = c.pRange; prangeP = p->RangeMomentum[0]; nhits = c.nHits2;
