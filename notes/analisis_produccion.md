@@ -1151,7 +1151,9 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
 - **Sistemático del BDT (propuesto, "medio bien" para el usuario):** incertidumbre de eps_BDT(datos)/eps_BDT(MC) de la señal
   estimada con las muestras de control limpias (cósmicos con T0: parada y Michel; protones limpios: inicio de la K), ~5-10 %
   dominado por su estadística. **Se afina con las muestras de control de 1 GeV** (mu y protones del haz).
-- Falta: 7 GeV (mismas muestras) cuando llegue; luego congelar y desblindar B (decisión del usuario).
+- **7 GeV** (d01j completa en local, 21/21): cósmicos con T0 1,13 +- 0,12, protones 1,09 +- 0,05, limpios hseg 0,90 +- 0,07,
+  chi2p 0,98 +- 0,08 (d01i: protones 1,16, limpios 1,10).
+- Falta: luego congelar y desblindar B (decisión del usuario).
 - **Correcciones d01i -> d01j a nivel de candidato** (`test/phase2/cmp_corr_d01ij.C`, figuras y log en
   `claude/plots/corr_d01ij/`, 6 GeV; medianas). Se aplican donde deben: datos, trazas: dE/dx igual (0,994-1,000); datos,
   cargas calibradas x 0,978 en el inicio (`as_mean5_cal`), pero solo x 0,984-0,990 en `ar_charge10_cal` (por entender);
