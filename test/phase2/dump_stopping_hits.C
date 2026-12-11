@@ -11,6 +11,7 @@
 #include "Parameters.hxx"
 #include "ParticlePositionSCECorrection.hxx"
 #include "RecombinationDataCorrection.hxx"
+#include "dEdxMCCorrection.hxx"
 #include "../../src/secondaryKaonAnalysis/src/muCandidateUtils.hxx"
 #include "../../src/secondaryKaonAnalysis/src/secondaryKaonProductionXSSelection.hxx"
 #include "TFile.h"
@@ -23,10 +24,13 @@
 
 // 10-dic: sample = 1: cósmicos que paran CON T0 (fuera de la beam slice, IsClearCosmic, T0, chi2 de mu en [0, 20), como isCos
 // de dataMC_bdtcontrol.C) en vez de los secundarios de la beam slice: ancla de la MIP medida en carga (dQdx)
-int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true, int sample = 0){
+int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true, int sample = 0, bool applyMCCorr = true){
+  // 11-dic: como la producción d01j: en MC dEdxMCCorrection (r_Q en carga, smearing) tras el SCE; en datos recombinación
+  // con dataChargeUnits (dQdx en unidades del MC). applyMCCorr = false reproduce la d01i (MC sin corregir, datos sin unidades).
   ND::params().SetReadParamOverrideFilePointPassed();   // permite leer parámetros (mapa del SCE) fuera del bucle de highland
   ParticlePositionSCECorrection* sceCorr = applySCE ? new ParticlePositionSCECorrection() : nullptr;
-  RecombinationDataCorrection recCorr;
+  RecombinationDataCorrection recCorr(applyMCCorr);
+  dEdxMCCorrection* mcCorr = applyMCCorr ? new dEdxMCCorrection() : nullptr;
   std::vector<std::string> files; { std::ifstream in(list); std::string l; while(std::getline(in, l))if(!l.empty() && l[0] != '#')files.push_back(l); }
   TFile fo(out, "RECREATE");
   TTree* t = new TTree("trk", "candidatos de la beam slice con sus hits del plano de colección");
@@ -68,6 +72,7 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
       // corregir); aquí se corrige en el sitio, con Original = la propia partícula (la recombinación lee el dE/dx antes de escribirlo)
       for(auto* pc : bunch->Particles)pc->Original = pc;
       if(sceCorr)sceCorr->Apply(*spill);
+      if(mcCorr && isMC)mcCorr->Apply(*spill);
       if(applyRecomb && !isMC)recCorr.Apply(*spill);
       for(auto* pc : bunch->Particles)pc->Original = nullptr;
       run = spill->EventInfo->Run; subrun = spill->EventInfo->SubRun; evt = spill->EventInfo->Event;
