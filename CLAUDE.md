@@ -32,6 +32,11 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   (`dedx_stop`, últimos 5 cm) aún alto en el MC (11,1 frente a 10,5) y más ancho que los datos; `k_dedx` peor (1,04 -> 1,08);
   `ar_charge10_cal` de datos x 0,984-0,990 en vez de 0,978.** Sistemático del BDT (propuesto, "medio bien"): se afina con las
   muestras de control de 1 GeV.
+  **Plan acordado (usuario, 11-dic): NO se desblinda nada hasta** (a) arreglar la corrección del MC (diagnóstico hit a hit con
+  los volcados), (b) nueva pasada (d01k) y reentrenar el BDT, (c) revalidar con secundarios (cósmicos con T0, protones limpios)
+  Y con las muestras de control de 1 GeV (falta producción y un modo de análisis de 1 GeV: mu del haz fuera de `kPMax`),
+  (d) desblindar (decisión del usuario). Volcados `prot_mc_v10[0-5]_corr.root` corriendo en FNAL desde ~06:12 CST (v100-v104
+  en gpvm02/03/05/06/07, v105 en gpvm08).
   **Siguiente:** (1) volcado de protones del MC con la corrección (`dump_stopping_hits.C` con `applyMCCorr`, `4b751e3`,
   probado en local): comando dado al usuario para v100-v105 en FNAL; los datos no hace falta repetirlos (dE/dx igual; dQ/dx
   x 0,978 conocido). (2) Con él, `stopping_protons_angle.C` frente a los volcados de datos: MPV y anchura por rr y theta_XZ,
