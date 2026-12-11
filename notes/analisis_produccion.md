@@ -1129,3 +1129,26 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   `FCL_TAG=1GeV`, 10 ficheros por trabajo). v1_00 (97 % en disco), v1_04 (10 %) y datos (20 %) esperan al prestage.
 - **C (propuesta del usuario, aparcada hasta desblindar B):** MCS y resolución angular medidas con los mu y protones de 1 GeV
   (`camino_prd.md`, sección 8). Los minitrees de 1 GeV lo permiten (hits 3D de la partícula del haz).
+
+## 11-dic: d01j traída, BDT reentrenado, validación del BDT con la d01j
+
+- **d01j:** 18/21 muestras acabadas sin errores y en local (v106, datos y MC de 7 GeV seguían a las 02:55 CST, 70-92 %).
+  Juntados `mc/xs_v100to105d01j.root` (366.460 eventos, mismo orden que la d01h: mismas mitades por paridad),
+  `mc/xs_3GeV_v100to102_d01j.root`, `data/xs_data_{3,6}GeV_d01j.root`.
+- **BDT reentrenado** (`opt_flat.C` -> `mc/opt_flat_v100to105d01j.root`; `opt_bdt2.C` con las opciones de `opt_bdt_h_cal`):
+  `opt_bdt_j_cal` ROC 0,902, B 4,19 % a **0,19**; gemelo `opt_bdt_j_cal_h1` ROC 0,882, 4,41 % a **0,16** (0,18 en la mitad de
+  entrenamiento, 4,42 %: curva plana). **Umbrales 0,19 / 0,16 decididos por el usuario.** kfoldRef `xs_v100to105d01j.root`.
+- **Validación del BDT** (`run_bdtcontrol_d01j.sh 3 6`, logs `bdtvar_d01j/`; sin corrección en la macro: va en el código).
+  Fracción sobre el corte datos/MC (3 / 6 GeV): cósmicos con T0 0,98 +- 0,11 / 0,99 +- 0,09; protones todos 0,99 +- 0,04 /
+  1,11 +- 0,04 (composición: piones); protones limpios hseg 1,10 +- 0,10 / 1,01 +- 0,07, chi2p 1,11 +- 0,08 / 1,07 +- 0,07.
+  Barrido del umbral: cósmicos con T0 0,9-1,0 en -0,2..0,25; protones limpios suben con el umbral (~0,95 a 0, ~1,0-1,05 a
+  0,10-0,15, 1,13-1,23 a 0,20; estadística pequeña por encima). Trazas de las bandas 300-400 sin cortes del haz: eficiencia
+  del BDT datos/MC 0,94 +- 0,06.
+- **Alcance (usuario, 11-dic): validar el BDT ≠ validar la selección de B.** El déficit de las bandas de B a 300-400 MeV/c
+  tras el BDT (trazas 0,77 +- 0,06; d01i 0,89; `data/measB_data_6GeV_d01j_blind.log`) solo aparece con la selección del haz
+  de pi: **pendiente de B**, no del BDT. Cascadas antes del BDT: +10-18 %, igual que en la d01i (la recombinación en las trazas
+  forzadas no lo cambia). `dataMC_bdtinputs.C` admite SB_PLO/SB_PHI/SB_SHW.
+- **Sistemático del BDT (propuesto, "medio bien" para el usuario):** incertidumbre de eps_BDT(datos)/eps_BDT(MC) de la señal
+  estimada con las muestras de control limpias (cósmicos con T0: parada y Michel; protones limpios: inicio de la K), ~5-10 %
+  dominado por su estadística. **Se afina con las muestras de control de 1 GeV** (mu y protones del haz).
+- Falta: 7 GeV (mismas muestras) cuando llegue; luego congelar y desblindar B (decisión del usuario).

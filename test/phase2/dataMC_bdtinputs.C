@@ -67,11 +67,15 @@ int dataMC_bdtinputs(const char* mcFiles, const char* dataFiles, const char* out
       hm[s][v][c]->SetFillColor(col[c]); hm[s][v][c]->SetLineColor(col[c]); } }
   double nEv[2] = {0, 0}, nCand[2][NS] = {{0}};
   const int N = 1000;
+  // 11-dic: filtro opcional de la muestra de bandas laterales por variables de entorno: SB_PLO/SB_PHI (p de rango, MeV/c) y
+  // SB_SHW (0 solo trazas, 1 solo cascadas; sin definir, todos). Para localizar el déficit de 300-400 tras el BDT (d01j).
+  const double sbLo = getenv("SB_PLO") ? atof(getenv("SB_PLO")) : -1, sbHi = getenv("SB_PHI") ? atof(getenv("SB_PHI")) : -1;
+  const int sbShw = getenv("SB_SHW") ? atoi(getenv("SB_SHW")) : -1;
   for(int side = 0; side < 2; side++){
     TChain t("ana");
     TObjArray* fl = TString(side ? dataFiles : mcFiles).Tokenize(",");
     for(int i = 0; i < fl->GetEntries(); i++)t.Add(((TObjString*)fl->At(i))->GetString());
-    Int_t run, sub, evt, hs, nc, pop[N], lev[N], sv[N], cc[N], asn5[N], kn[N], nm10[N], cm[N];
+    Int_t run, sub, evt, hs, nc, pop[N], lev[N], sv[N], cc[N], shw[N], asn5[N], kn[N], nm10[N], cm[N];
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N], stp[N][3];
     t.SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t.SetBranchStatus(b, 1); t.SetBranchAddress(b, a); };
@@ -79,7 +83,7 @@ int dataMC_bdtinputs(const char* mcFiles, const char* dataFiles, const char* out
     I("cand_prange", pr); I("cand_chi2mu", chi2mu); I("cand_faces_stop", fs); I("cand_faces_start", fa); I("cand_as_n5", asn5);
     I("cand_as_charge5", asc5); I("cand_k_dedx", kd); I("cand_k_n", kn); I("cand_cnn_michel", cnnm); I("cand_michel_own", mown);
     I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop); I("cand_ar_charge10", arc10); I("cand_intpeak", ipk);
-    I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); I("cand_stop", stp);
+    I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); I("cand_stop", stp); I("cand_isshower", shw);
     if(!side)I("candmu", cm);
     const Long64_t ne = t.GetEntries();
     for(Long64_t e = 0; e < ne; e++){
@@ -88,7 +92,8 @@ int dataMC_bdtinputs(const char* mcFiles, const char* dataFiles, const char* out
       if(useBDT && side == 0 && !kHalf.empty()){ const int hh = kfold::Half(kHalf, run, sub, evt); if(hh >= 0)twin = hh == 0; }
       for(int j = 0; j < std::min(nc, N); j++){
         if(lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || sv[j] != 2)continue;
-        const bool isSb = pop[j] == 0 && hs && ((pr[j] >= 150 && pr[j] < 190) || (pr[j] >= 260 && pr[j] < 400));
+        const bool isSb = pop[j] == 0 && hs && ((pr[j] >= 150 && pr[j] < 190) || (pr[j] >= 260 && pr[j] < 400))
+                          && (sbLo < 0 || (pr[j] >= sbLo && pr[j] < sbHi)) && (sbShw < 0 || shw[j] == sbShw);
         const bool isCos = pop[j] == 1 && cc[j] == 1 && (!cosXneg || stp[j][0] < 0);
         // 8-dic: todos los candidatos de la slice con la preselección fuera de la ventana a ciegas de B ([210, 245] con SCE)
         const bool isSlice = pop[j] == 0 && hs && pr[j] >= 150 && pr[j] < 400 && !(pr[j] >= 210 && pr[j] <= 245);
