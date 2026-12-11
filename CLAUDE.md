@@ -15,10 +15,30 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/servicios.md`: `pd::services()` (SCE, calorimetría, PID), SCE en los toys (global y por vóxel), `pd::DataFile`, masas.
 - `notes/fase4.md`: reestructuración pendiente de highlandPD tras la de highland.
 - `notes/pesos_modelos.md`: propuesta de pesos por evento para los modelos hadrónicos (producción y transporte de K+), para las predicciones de cada modelo y su sistemático (27-nov).
+- `notes/mapa_proyecto.md`: mapa conceptual (11-dic): A, B, C -> señal -> BDT -> validación -> corrección del dE/dx, con el estado de cada nivel.
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
-## Estado actual (10-dic-2026; detalle en las notas)
+## Estado actual (11-dic-2026; detalle en las notas)
 
+- **11-dic (handoff para el 12-dic; detalle en `analisis_produccion.md`, "11-dic"). Objetivo: validar el BDT para desblindar B.**
+  Cadena: A, B y C necesitan los mu de K -> mu nu; los selecciona el BDT; validándolo vimos el dE/dx datos/MC distinto y
+  corregimos el MC (d01j). **Ahora: comprobar que la corrección está bien hecha.** Mapa conceptual: `notes/mapa_proyecto.md`.
+  Hecho: d01j 18/21 en local (faltaban v106, datos y MC de 7 GeV a las 02:55 CST: traerlos); BDT reentrenado `opt_bdt_j_cal`
+  0,19 / gemelo `_h1` 0,16 (decisión del usuario); validación a 3 y 6 GeV (`bdtvar_d01j/`): cósmicos con T0 0,98-0,99,
+  protones limpios 1,01-1,11, dentro de errores; sin corregir / corrección en la macro / en el código dan lo mismo en la
+  fracción sobre el corte (`bdtvar_d01j_cmp/`). **Validar el BDT ≠ validar la selección de B** (usuario): el déficit de las
+  bandas de B a 300-400 con el haz de pi es pendiente de B. **Corrección a nivel de candidato** (`cmp_corr_d01ij.C`,
+  `claude/plots/corr_d01ij/`): se aplica donde debe; MIP bien; cuerpo de protones bien (0,99 -> 1,02); **pico de Bragg
+  (`dedx_stop`, últimos 5 cm) aún alto en el MC (11,1 frente a 10,5) y más ancho que los datos; `k_dedx` peor (1,04 -> 1,08);
+  `ar_charge10_cal` de datos x 0,984-0,990 en vez de 0,978.** Sistemático del BDT (propuesto, "medio bien"): se afina con las
+  muestras de control de 1 GeV.
+  **Siguiente:** (1) volcado de protones del MC con la corrección (`dump_stopping_hits.C` con `applyMCCorr`, `4b751e3`,
+  probado en local): comando dado al usuario para v100-v105 en FNAL; los datos no hace falta repetirlos (dE/dx igual; dQ/dx
+  x 0,978 conocido). (2) Con él, `stopping_protons_angle.C` frente a los volcados de datos: MPV y anchura por rr y theta_XZ,
+  rr < 5 cm incluido: ¿por qué el pico de Bragg no cierra y sale más ancho? (3) Corregir y, si cambia, nueva pasada; (4) 7 GeV;
+  congelar y desblindar B (decisión del usuario). Commits sin subir: highlandPD desde `819b5b0` (último `4b751e3`).
+  1 GeV: 23911 (v1_01) recogido en `pdsp/mc/20261211_1GeV_00` (nombre equivocado: es v1_01); prestage de v1_00, v1_04 y
+  datos relanzado por el usuario (token de justIN renovado cada 30 min).
 - **10-dic, noche (handoff para el 11-dic; detalle en `analisis_produccion.md`, "10-dic"). PASADA d01j LANZADA a las 17:02
   CST** en gpvm01-09 (highlandPD `51fedf4`, librería de las 17:01; colas de `run_d01j.sh`, logs `d01j_gpvmNN.log`, trozos en
   `xs_*_d01j_trozos/`; el script borra los `.root` de los trozos tras un hadd bueno, por la cuota de `/exp`: 67/110 GB usados).
@@ -31,31 +51,6 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   d01j (protones, cósmicos con T0, bandas laterales 150-400 y 170-400, barrido del umbral; mirar si cambia el exceso de
   cascadas antes del BDT ahora que las trazas forzadas llevan la recombinación); (4) congelar (una línea en las notas) y
   desblindar B (decisión del usuario). Pendiente aparte: arreglar el volcado de cósmicos (`dump_stopping_hits.C` sample 1).
-- **10-dic, tarde (handoff para la noche, ya hecho; detalle en `analisis_produccion.md`, "10-dic"). Objetivo: lanzar ESTA NOCHE la
-  pasada d01j (decisión del usuario, opción B: corrección del MC en código, reentrenar el BDT y su gemelo, rehacer la
-  validación, congelar y desblindar).** Hecho: `dEdxMCCorrection` reescrita en carga (`ade78c9`, comprobada en local; tablas
-  `src/pdCorrections/data/dEdxMC_charge.dat` con el **ancla de la MIP provisional**); fallo arreglado: la recombinación de
-  datos no tocaba las trazas forzadas (dE/dx de los candidatos tipo shower en datos sin corregir hasta la d01i) + dQdx de datos
-  en unidades del MC (`f49d762`); `ApplydEdxCorrection = 1` en xs y pairXS y `test/phase2/run_d01j.sh` (`c775de7`).
-  **Pasos de esta noche, en orden:**
-  (1) En FNAL (gpvm03: `cos_t0_data_6GeV.root`, `cos_t0_mc_v100.root`; gpvm04: `around_mc_v100.root`; dir. de highlandPD de
-  FNAL) comprobar que acabaron (`grep eventos cos_t0_*.log around_mc.log`, `pgrep -u miagarc root.exe`) y traerlos a local
-  (`mc/` y `data/` de `files/minitrees`; `around_data_6GeV.root` ya está). Si los de cósmicos no han acabado: valorar
-  matarlos y relanzar en trozos con menos ficheros (el ancla no necesita `p00` entero).
-  (2) Hits vecinos: HECHO (`09bf2fd`): opción (ii), solo smearing, decidida por el usuario; el resto como sistemático.
-  (3) Ancla: el volcado de cósmicos no vale (sin guardado completo); `trmean_body` de la d01i da 1,004 +- 0,004: se queda la
-  provisional (decisión del usuario).
-  (4) El usuario: push de highlandPD; en FNAL `git pull` y recompilar highlandPD **solo cuando no corra nada** (los volcados usan
-  la librería compartida de `/exp`); en cada dunegpvm, en tmux con el entorno: `test/phase2/run_d01j.sh 01` ... `09` (cola por
-  máquina, 3 procesos, MC de 6 GeV primero; comprueba que `ApplydEdxCorrection = 1`; log `d01j_gpvmNN.log`). gpvm05-09 piden
-  `kinit` a mi ssh (clave caducada); 03 y 04 van.
-  (5) Mañana: juntar v100-v105 (`xs_v100to105d01j.root`), reentrenar el BDT y el gemelo (k-fold por clave), rehacer la
-  validación (protones, cósmicos con T0, bandas laterales con 150-400 y 170-400, barrido del umbral, 1 GeV cuando llegue),
-  congelar (una línea en las notas) y desblindar B.
-  **1 GeV:** workflows 23911-23913 (MC v1_01-v1_03) corriendo; v1_00, v1_04 y datos esperan al prestage (lanzar con el mismo
-  tarball `368a779a`, `FCL_TAG=1GeV`, 10 ficheros por trabajo; receta en `grid_produccion.md`). **C:** plan de MCS con 1 GeV
-  en `camino_prd.md` (aparcado). Commits sin subir: highlandPD desde `819b5b0` (último `c775de7` + notas).
-
 - **9-dic, noche (handoff para el 10-dic, ya hecho; detalle en `analisis_produccion.md`, desde "g con toda la estadística" hasta
   "Volcados de protones de 3 y 7 GeV"). Objetivo: validar el BDT con la corrección del MC en carga.** Hecho: cadena dQ/dx ->
   dE/dx cerrada hit a hit; `RecombinationDataCorrection` con el campo local (`6d913a7`); avisos de la C_cal del MC en
