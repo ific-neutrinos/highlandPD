@@ -1152,3 +1152,13 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   estimada con las muestras de control limpias (cósmicos con T0: parada y Michel; protones limpios: inicio de la K), ~5-10 %
   dominado por su estadística. **Se afina con las muestras de control de 1 GeV** (mu y protones del haz).
 - Falta: 7 GeV (mismas muestras) cuando llegue; luego congelar y desblindar B (decisión del usuario).
+- **Correcciones d01i -> d01j a nivel de candidato** (`test/phase2/cmp_corr_d01ij.C`, figuras y log en
+  `claude/plots/corr_d01ij/`, 6 GeV; medianas). Se aplican donde deben: datos, trazas: dE/dx igual (0,994-1,000); datos,
+  cargas calibradas x 0,978 en el inicio (`as_mean5_cal`), pero solo x 0,984-0,990 en `ar_charge10_cal` (por entender);
+  datos, cascadas: dedx_stop -2,2 %, intpeak -1,5 % (recombinación en las trazas forzadas); MC: protones trmean -3 %,
+  dedx_stop -7 %, k_dedx -4 %; MIP sin cambio (ancla). Cargas de actividad (`as/ar_charge`): solo smearing, por diseño
+  (excluyen los hits de calorimetría propios). Datos/MC antes -> después: MIP trmean 1,006 -> 1,003, dedx_stop 1,003 ->
+  1,005; protones trmean 0,990 -> 1,020, intpeak 0,992 -> 1,000, **dedx_stop 0,883 -> 0,946 (en el pico de Bragg el MC
+  corregido sigue alto, 11,1 frente a 10,5, y es MÁS ANCHO que los datos)**, k_dedx 1,043 -> 1,078 (peor). Protones limpios
+  por evento datos/MC 0,78 -> 0,89 (el corte trmean_body > 3 depende del dE/dx). Falta la prueba hit a hit (dE/dx frente a rr
+  por theta_XZ) con el MC corregido: necesita un volcado con `dEdxMCCorrection`.
