@@ -1164,3 +1164,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   corregido sigue alto, 11,1 frente a 10,5, y es MÁS ANCHO que los datos)**, k_dedx 1,043 -> 1,078 (peor). Protones limpios
   por evento datos/MC 0,78 -> 0,89 (el corte trmean_body > 3 depende del dE/dx). Falta la prueba hit a hit (dE/dx frente a rr
   por theta_XZ) con el MC corregido: necesita un volcado con `dEdxMCCorrection`.
+- **Ajustes de las rodajas de r_Q (`plot_rQ_fits.C`, `claude/plots/corr_d01ij/rQ_fits_thetaXZ<ib>.png`, log `rQ_fits.log`).**
+  El reajuste reproduce la tabla exacta. Fiables: 15-30 y 30-45 grados en todo rr (salvo 30-45, rr 8-10: ajuste de datos
+  fallido, bulto 2 %, chi2 9,7); 0-15 de rr 1,5 a 30 (falla rr 12-15 en datos: bulto 2 %, chi2 14; falta la rodaja rr 4-5,
+  sin histograma); 45-60 aceptable (3.000-6.000 hits por rodaja). **No fiables: 60-90 a rr < 6 cm** (400-1.100 hits, bulto
+  entre 0 y 68 %, r_Q salta 0,86-0,97). **El punto que se extrapola (rr 1-1,5) es el menos fiable de cada ángulo**: a 0-15
+  bulto 29 % en datos frente a 18 % en MC (la MPV de la señal depende de cómo se reparte el bulto); a 60-90, 652/444 hits y
+  bulto 61/66 %. Datos más anchos que el MC en todas las rodajas (conocido). A 0-15 la carga de datos está POR ENCIMA del MC
+  (r_Q > 1) aunque el dE/dx de datos esté por debajo: la diferencia en dE/dx viene de la conversión carga -> dE/dx
+  (recombinación de datos), no solo de la carga.
