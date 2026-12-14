@@ -1248,3 +1248,31 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   de los cuantiles por hit el doble y S_lo peor: se queda +-2 (nominal), +-1 como variación. Además, la anchura de la escala
   por traza en el cuerpo (mediana de Q a rr 5-30) sale 12-14 % mayor en el MC a 0-30 grados: TRKSMEAR (4,7 / 4,3 %) quizá
   grande; **pendiente**: volver a medirlo con la covarianza de las dos mitades sobre el MC del modelo 2 y reajustar k_hit, t_L.
+- **Cada periodo con su calibración (decisión del usuario, 14-dic).** Árboles planos de 3 y 7 GeV (`calib/flat_{3,7}GeV.root`,
+  datos d01i frente al MC de 6 GeV; 50.879 y 47.073 trazas) y `calib_period.C` (datos / MC con el modelo 2, mediana de Q en
+  cuerpo, subida de Bragg y zona topada, por ángulo, |x| y run): **3 GeV = 6 GeV** (0,996 / 1,001 / 0,982); **7 GeV +2 % y
+  variable con el run (0,991 en 5204 a 1,077 en 5152) y con la deriva** (5146, 5152, 5181-5203: hasta +12 % junto al cátodo,
+  ~1,0 junto al ánodo: vida media mal corregida en esos runs); la zona topada se mueve con el cuerpo: es la calibración de los
+  datos, no el MC. Los cósmicos con T0 del 9-dic (0,970 / 1,007 / 1,059) no casan con esto a 3 GeV: miden otra región del
+  detector; **pendiente** mirarlo al validar con cósmicos.
+  **Corrección en los datos** (`calib_runscale.C` -> `src/pdCorrections/data/dataChargeScale.dat`, 43 runs): por run,
+  s = exp(a + b max(D, Dmin)), D = (358 - |x|)/358, referida a los datos de 6 GeV juntos; Dmin = el extremo medido (los protones
+  no llegan a |x| > ~200: no se extrapola). `RecombinationDataCorrection` divide dQdx e Integral por s(x del hit) y rehace el
+  dE/dx ((alpha + beta' dEdx)^(1/s) - alpha)/beta' antes de la recombinación; HitsNoCalo: el factor del mismo hit con
+  calorimetría o la escala en la x mediana de su partícula; no asociados y partículas sin calorimetría: la del extremo de la
+  partícula del haz (x por PeakTime probada y descartada: rms 40 cm, `xtime_check.C`). Parámetro `ApplyDataChargeScale = 1` en
+  xs y pairXS. Cierre: 7 GeV queda como 6 GeV en las tres zonas, por ángulo, por |x| y por run (cuerpo 0,986-0,999; la subida
+  y la zona topada, independientes del ajuste, también). Prueba en el código (tabla de prueba con la escala de 5146 en el run
+  5770): dQdx e Integral = 1/s(x) a 1e-7, dE/dx coherente con la cadena de datos, actividad escalada. Run 5792 (3 GeV, 505
+  sucesos) fuera de la tabla: s = 1.
+- **TRKSMEAR revisado (`calib_trksmear.C`):** la covarianza de las dos mitades no es robusta (la dominan trazas atípicas que
+  la saturación del modelo aplasta); con medianas de cada mitad y anchuras 16-84 % (var(suma/2) - var(dif/2)), el modelo sin
+  smearing por traza = MC sin corregir (como debe) y la escala coherente de los datos pide **por periodo** 1,6-3,2 % (3 GeV),
+  1,8-2,8 % (6 GeV), 3,3-4,0 % (7 GeV, ya con la escala por run): la tabla de la d01j (4,7 / 4,3 / 3,6 %) era grande. Respuesta
+  ~1,2 veces la cuadratura (iterado y comprobado: m2 = datos a <= 4 % de la anchura en los 15 casos). `TRKSMEARP <p>` en la
+  tabla, elegido por `NominalBeamMom` (otros momentos: el de 6 GeV). **Modelo 2 reajustado** (`calib/fitm2t_*`, con el
+  smearing nuevo y la escala de datos; chi2 igual que antes). Tabla final en `dEdxMC_charge.dat`; librería = macro (2e-6).
+  Figuras finales por periodo: `claude/plots/calib_final/p{3,6,7}GeV_*`. Residuos para el sistemático: dedx_stop mediana MC
+  +3 %, media +0-3 % (-4 % a 60-90 grados), correlación zona topada / resto (ver arriba).
+- **d01k preparada, no lanzada** (`test/phase2/run_d01k.sh`, mismas colas que la d01j, comprueba parámetros y tablas; ensayo
+  local del ejecutable en 10 minitrees de MC y 4 de datos sin errores, ~2 s por minitree de MC). Hay que repetir también datos.

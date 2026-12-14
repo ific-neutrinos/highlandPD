@@ -20,6 +20,12 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (14-dic-2026; detalle en las notas)
 
+- **14-dic, tarde (detalle en `analisis_produccion.md`, final de "14-dic"). Calibración cerrada, d01k preparada y NO lanzada.**
+  MC: `dEdxMCCorrection` MODEL 2 (recombinación datos/simulación + saturación de la carga de datos en el pico de Bragg con la
+  densidad local de los vecinos; smearing por traza por periodo `TRKSMEARP`), tabla `dEdxMC_charge.dat` (la de la d01j en
+  `_d01j.dat`). Datos: escala de la carga por run y deriva (`dataChargeScale.dat`, `ApplyDataChargeScale`; 7 GeV deriva hasta
+  12 %). Librería = macro; figuras `claude/plots/calib_final/`. **Siguiente:** push (usuario), en FNAL pull + compilar +
+  `run_d01k.sh 01..09` (datos también); luego reentrenar el BDT y validar. Commits sin subir desde `819b5b0`.
 - **14-dic (reinicio; detalle en `analisis_produccion.md`, "14-dic"). UN FRENTE: la corrección del dQdx y del dE/dx del MC.**
   El BDT no empeoró con la corrección (muestras limpias iguales dentro de errores); la corrección tiene fallos. Principio:
   carga común Q = dQdx/C_cal, el MC como generador de carga corregido y UNA conversión (la de datos); rr solo para medir el
