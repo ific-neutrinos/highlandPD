@@ -1333,3 +1333,17 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   construcción cierra solo en la población con la que se ajustó (protones aislados que paran, sin nada en la parada). Además,
   en esta muestra k_dedx mide la actividad del vértice de la interacción: el pico de MIP sale datos/MC 0,8 igual en d01i y
   d01k (composición, modelo hadrónico; no es calibración). Opciones para el usuario en la conversación del 14-dic.
+- **Solo recombinación de datos (datos d01i + MC sin corregir d01h/d01i) frente a la d01k, 3/6/7 GeV** (`cmp_corr_pass.C`,
+  logs `claude/plots/corr_d01k/c{3hk,6ik,7hk}`). OJO: las cargas `_cal` de los datos d01i están en ADC de datos; para comparar
+  hay que multiplicarlas por 0,978 (las de la d01j/k ya van en unidades del MC). Protones: trmean_body 0,989/0,990/1,017 ->
+  1,002/0,999/1,004; dedx_stop 0,883/0,883/0,924 -> 0,965/0,968/0,981; k_dedx 1,065/1,043/1,124 -> 1,100/1,063/1,084;
+  intpeak 0,993/0,992/1,034 -> 0,990/0,985/0,992; as_mean5_cal (x0,978) 1,007/1,011/1,079 -> 1,040/1,032/1,067. A 7 GeV la
+  d01k mejora todo (escala por run de los datos); a 3 y 6 solo mejora el pico de Bragg y empeoran k_dedx y as_mean5_cal de
+  protones. Cósmicos a 6 GeV con las unidades arregladas: as_mean5_cal 0,940 -> 0,933, ar_charge10_cal 0,999 -> 0,996: NO
+  empeoran (era un artefacto de unidades).
+- **Prueba directa, candidato a candidato (`kd_matched.C`, MC v100-v105 d01i -> d01k, mismos eventos, 74.118 protones):** la
+  corrección multiplica k_dedx por 1,00 hasta 6 MeV/cm, 0,95 a 8-10, 0,85 a 12-15, 0,71 a 15-20 y **0,46 por encima de 20**,
+  igual en partículas largas que salen del vértice (sin Bragg allí); as_mean5_cal alto x 0,97-0,99. Los datos tienen la
+  misma cola que el MC sin corregir: **el modelo 2 satura en el MC hits que en datos no se saturan**. El ajuste solo vio carga
+  alta en el pico de Bragg de protones aislados, y la saturación como función de la carga (hit y vecinos) no distingue eso de
+  un solape en el vértice.
