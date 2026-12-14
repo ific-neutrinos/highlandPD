@@ -24,7 +24,10 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   colaboración, riesgo de ban). Comprobado: 0 procesos nuestros en gpvm01-09. Acabadas antes: v101, v102 y v105; el resto, a
   medias (trozos perdidos). **Se acabaron las pasadas en las gpvm: van a justIN** (jobscript del análisis por preparar; Andrew
   McNab, autor de justIN, en Manchester). Para matar por ssh, patrones con corchetes (`pkill -f "[s]econdaryKaon"`): sin ellos
-  `pkill -f` mata la propia shell remota.
+  `pkill -f` mata la propia shell remota. **d01k relanzada en justIN: workflow 24071** (700 trabajos, trozos de 200
+  minitrees, tarball `ana_d01k.tar.gz` = highland `238e653` + highlandPD `8c61dde`, el código de la d01k; prueba de un trozo:
+  684 s, 1,3 GB). Traer con `fetch_ana.sh 24071 ana_d01k_index.txt d01k` desde `claude/files/minitrees` (índice ya en local);
+  v101, v102 y v105 de las gpvm traídas a `mc/`. Luego `after_pass.sh merge` y `train`.
 
 - **14-dic, noche (handoff para el 15-dic; detalle en `analisis_produccion.md`, final de "14-dic"). d01k LANZADA a las 08:31 CST**
   en gpvm01-09 (`run_d01k.sh`, `8c61dde`; logs `d01k_gpvmNN.log`). A las 10:32 CST acabados v101, v102 y v105, sin errores;
