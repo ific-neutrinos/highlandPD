@@ -264,7 +264,8 @@ Aviso de los admins (14-dic): 24 trabajos en las gpvm = 30 % de la colaboración
 (`highlandAnalysis/justin/`: `pack_analysis.sh`, `pdsp_ana.jobscript`, `submit_ana.sh`, `fetch_ana.sh`).
 
 ```bash
-# FNAL, en el directorio de highlandPD (donde están las listas; el árbol compilado es el que va en el tarball)
+# FNAL, DESDE el directorio de highlandPD (las listas se buscan en el directorio actual; el árbol compilado va en el tarball)
+# <highlandAnalysis> en FNAL = /exp/dune/app/users/miagarc/larsoft/dunesw_v09_56_00d00/srcs/protoduneana/protoduneana/singlephase/highlandAnalysis
 <highlandAnalysis>/justin/pack_analysis.sh <pasada> 200 mc_v100d01.txt:v100d01 data_7GeV.txt:data_7GeV ...
 justin get-token; INPUT_TAR_DIR_LOCAL=$(justin-cvmfs-upload ana_<pasada>.tar.gz)
 justin-test-jobscript --monte-carlo 1 --jobscript <highlandAnalysis>/justin/pdsp_ana.jobscript --env INPUT_TAR_DIR_LOCAL=$INPUT_TAR_DIR_LOCAL
