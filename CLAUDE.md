@@ -18,8 +18,13 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/mapa_proyecto.md`: mapa conceptual (11-dic): A, B, C -> señal -> BDT -> validación -> corrección del dE/dx, con el estado de cada nivel.
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
-## Estado actual (11-dic-2026; detalle en las notas)
+## Estado actual (14-dic-2026; detalle en las notas)
 
+- **14-dic (reinicio; detalle en `analisis_produccion.md`, "14-dic"). UN FRENTE: la corrección del dQdx y del dE/dx del MC.**
+  El BDT no empeoró con la corrección (muestras limpias iguales dentro de errores); la corrección tiene fallos. Principio:
+  carga común Q = dQdx/C_cal, el MC como generador de carga corregido y UNA conversión (la de datos); rr solo para medir el
+  mapa. Cierre completo exigido en hits de traza (`dedx_stop`, `intpeak`, `k_dedx`); actividad y `cnn_michel` con muestras de
+  control. En curso: revisión del código de `dEdxMCCorrection`.
 - **11-dic (handoff para el 12-dic; detalle en `analisis_produccion.md`, "11-dic"). Objetivo: validar el BDT para desblindar B.**
   Cadena: A, B y C necesitan los mu de K -> mu nu; los selecciona el BDT; validándolo vimos el dE/dx datos/MC distinto y
   corregimos el MC (d01j). **Ahora: comprobar que la corrección está bien hecha.** Mapa conceptual: `notes/mapa_proyecto.md`.

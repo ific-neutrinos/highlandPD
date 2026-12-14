@@ -1173,3 +1173,43 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   bulto 61/66 %. Datos más anchos que el MC en todas las rodajas (conocido). A 0-15 la carga de datos está POR ENCIMA del MC
   (r_Q > 1) aunque el dE/dx de datos esté por debajo: la diferencia en dE/dx viene de la conversión carga -> dE/dx
   (recombinación de datos), no solo de la carga.
+
+## 14-dic: reinicio tras el colapso del 11-dic; principio de la corrección de la calorimetría (decisiones del usuario)
+
+- **Lectura de los números (bdtvar_d01j_cmp/ y bdtvar_d01j/, BDT `opt_bdt_j_cal`, 6 GeV):** la fracción sobre el corte
+  datos/MC NO empeora con la corrección en las muestras limpias (sin corregir / macro / código): cósmicos con T0 1,01 / 1,01
+  / 0,99 (+-0,09); protones hseg 1,05 / 0,99 / 1,01 (+-0,07); chi2p 1,03 / 1,04 / 1,07 (+-0,07); todos los protones (con
+  piones) 1,07 / 1,04 / 1,11 (+-0,04). Lo que falla es la corrección (pico de Bragg, k_dedx, punto extrapolado), no el BDT.
+- **Principio (acordado):** la moneda común es la carga en electrones, Q = dQdx/C_cal (cada C_cal ancla su MIP: el C_cal
+  distinto de datos y MC no es un problema). Al MC no se le cambia R: se trata como generador de carga, se corrige su Q para
+  que se parezca a la de datos y datos y MC pasan por la MISMA conversión (la de datos: ModBox de la reconstrucción con el
+  campo local + recombinación de datos). Si la carga casa hit a hit, todas las variables de dE/dx casan por construcción;
+  un error en R_datos mueve igual datos y MC. (Así ya está diseñada la d01j; la duda es la ejecución.)
+- **El rango residual solo para MEDIR el mapa, nunca para aplicarlo** (usuario: el rr solo vale para partículas que paran).
+  El mapa se aplica con propiedades locales del hit (Q, theta_XZ; quizá x, ángulo con el campo). Hipótesis a comprobar: la
+  diferencia datos/MC de un hit no depende de la historia de la partícula -> rodajas de rr distintas a la misma Q deben dar
+  el mismo factor, y la MIP de cósmicos caer en la misma curva; muestras que no paran: media truncada datos/MC.
+- **Reparto (decisión del usuario):** la corrección de carga tiene que cerrar del todo en los hits de traza: `dedx_stop`,
+  `intpeak`, `k_dedx` (y el inicio de la K). La actividad (`as_mean5_cal`, `ar_charge10_cal`: hits de otros objetos y no
+  asociados, sobre todo el Michel; solo smearing en no asociados) y `cnn_michel` NO se fuerzan con la corrección: se miden
+  con muestras de control (Michel de cósmicos con T0, inicio de protones limpios) y lo que no cierre va al sistemático del
+  BDT. Recuentos (`k_n`, `michel_own`, `nmich10`) y `cosbeam` no dependen de la calorimetría.
+- **Forma de trabajar (usuario): un frente cada vez.** Primero, y solo, la corrección del dQdx y del dE/dx: revisión del
+  código (`dEdxMCCorrection`, tabla, cadena de datos) y después validación jerárquica (i) carga hit a hit por rr y
+  theta_XZ, posición y anchura; (ii) solo si (i) cierra, variables derivadas. Comprobación de cimientos: MC sin corregir
+  frente a Bethe-Bloch por rr.
+- **Revisión del código de la corrección (14-dic).** Bien: (1) conversión carga -> dE/dx: MC = ModBox 0,93/0,212 con el
+  campo local + `DataRecombination`; datos = dE/dx de la reconstrucción (misma ModBox, campo local) + `DataRecombination`;
+  cerrada hit a hit el 9-dic (dispersión 8e-5). (2) C_old/C_new multiplica a la exponencial (forma de la nota de la tesis):
+  igual en datos y MC, no toca el acuerdo. (3) `dQdx` e `Integral` se escalan igual (el factor de calibración local no se
+  mueve en el MC). (4) Ángulo: medido con la dirección de trazas rectas (hseg < 10), aplicado con inicio-fin: compatible.
+  **Problemas:** (a) la tabla es el cociente de MPV de Landau por rodaja frente a la MPV del MC, aplicada en la Q de cada hit;
+  fuera de [MIP, Q de rr 1-1,5] es constante: **los hits de rr < 1 cm (Q > ~25) no están medidos** (0-15 grados: r = 1,011
+  fijo). (b) **Cierre dentro de la macro (logs del 9-dic, 0-15 grados): en CARGA cierra** (`all_q_ss`: MPV +-0,3 %, FWHM
+  1,005-1,013 en todo rr >= 1); **en dE/dx, con los mismos hits, no** (`all_e_qcorr_ss`: MPV de Landau 0,975-0,99 y pico
+  0,99-0,995 en rr 1,5-15, FWHM datos/MC 1,04-1,10; cierra a rr > 15). Interpretación (por comprobar): casan posición y
+  anchura de la carga pero no la FORMA (sigma de Landau de datos 2-3 veces la del MC; el smearing añade una gaussiana); la
+  conversión carga -> dE/dx es convexa (exponencial) y amplifica la cola alta. Igualar MPV y FWHM en carga no basta: hay
+  que igualar la distribución entera (cuantiles). (c) `dedx_stop` = MEDIA del dE/dx a rr < 5 cm (`EndsdEdx`), con los
+  hits de rr < 1 y sensible a la cola: puede explicar que a nivel de candidato falle más (MC 11,1 frente a 10,5) que por
+  rodajas (1-2 %). (La macro usa E = 0,525 fijo, no la librería: el volcado de FNAL con `applyMCCorr` es la prueba final.)
