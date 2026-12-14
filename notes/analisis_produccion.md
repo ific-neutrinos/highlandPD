@@ -1276,3 +1276,15 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   +3 %, media +0-3 % (-4 % a 60-90 grados), correlación zona topada / resto (ver arriba).
 - **d01k preparada, no lanzada** (`test/phase2/run_d01k.sh`, mismas colas que la d01j, comprueba parámetros y tablas; ensayo
   local del ejecutable en 10 minitrees de MC y 4 de datos sin errores, ~2 s por minitree de MC). Hay que repetir también datos.
+- **Modo de 1 GeV (14-dic, `d321c47`):** con `NominalBeamMom` < 1,5 GeV/c el p de rango de mu del candidato llega a 1500 MeV/c
+  (`EventContext::pMax`, `muCandUtils::kPMax1GeV`); a 3, 6 y 7 GeV no cambia nada. MC v1_01 (30 minitrees, 144 sucesos): 11 de
+  14 mu del haz son candidatos (9 con p de rango > 600); los 3 restantes no tienen la traza del haz en el TPC (fin en z = 0).
+  El p de rango de los mu del haz sale ~630-840 MeV/c con p true 0,8-1,0 GeV/c: trazas del haz partidas (la parada puede ser
+  de una hija). Datos (minitree de prueba del 10-dic, run de 1 GeV): 17 candidatos primarios en 27 sucesos, sin errores.
+  **Pendiente para validar con 1 GeV:** (1) los runs de 1 GeV no están en `dataChargeScale.dat` (s = 1): medir su escala con
+  los protones del haz que paran (muestra limpia por TOF); (2) `TRKSMEARP` sin 1 GeV (usa el de 6 GeV); (3) selección de los
+  mu del haz en datos sin la BI (a 1 GeV no separa mu de pi): p de rango frente al momento del haz, en estudio.
+- **Cadena tras la pasada (`test/phase2/after_pass.sh fetch|merge|train|validate`, 14-dic):** trae de FNAL lo que tiene el
+  hadd bien hecho (solo lectura), junta como la d01j, entrena `opt_bdt_<x>_cal` y `_h1` con las opciones de la d01j
+  (ensayado con la d01j: 0,19 / 0,16, 4,19 / 4,41 %, idéntico; 4 min) y valida con `run_bdtcontrol_pass.sh` (antes
+  `run_bdtcontrol_d01j.sh`, ahora con PASS, BDT, T1, T2).
