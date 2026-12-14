@@ -57,6 +57,7 @@ datos, recombinación nueva (8-dic) y dQdx en unidades del MC; en MC, correcció
  < secondaryKaonAnalysis.xsAnalysis.ApplySCECorrection                    = 1 >
  < secondaryKaonAnalysis.xsAnalysis.ApplydEdxCorrection                   = 1 >   // 1 desde la d01j (10-dic): corrección del MC en carga (dEdxMCCorrection)
  < secondaryKaonAnalysis.xsAnalysis.ApplyRecombinationCorrection          = 1 >   // 1 desde el 8-dic (decisión del usuario); d01h de datos sin ella
+ < secondaryKaonAnalysis.xsAnalysis.ApplyDataChargeScale                  = 1 >   // 14-dic: escala de la carga de datos por run y deriva (dataChargeScale.dat), con la recombinación
 
 --- Systematics ------------
  < secondaryKaonAnalysis.xsAnalysis.ApplydQdxSystematic                   = 0 >
@@ -162,6 +163,7 @@ c4d6cd1 el 25-nov-2026 para compararla con secondaryKaonProductionXS sobre los m
  < secondaryKaonAnalysis.pairXSAnalysis.ApplySCECorrection                    = 1 >   // como secondaryKaonProductionXS (4-dic: 1; 25-nov a 4-dic, 0)
  < secondaryKaonAnalysis.pairXSAnalysis.ApplydEdxCorrection                   = 1 >   // como secondaryKaonProductionXS (10-dic)
  < secondaryKaonAnalysis.pairXSAnalysis.ApplyRecombinationCorrection          = 1 >   // 1 como secondaryKaonProductionXS (8-dic)
+ < secondaryKaonAnalysis.pairXSAnalysis.ApplyDataChargeScale                  = 1 >   // 14-dic: escala de la carga de datos por run y deriva (dataChargeScale.dat), con la recombinación
 
 --- Systematics ------------
  < secondaryKaonAnalysis.pairXSAnalysis.ApplydQdxSystematic                   = 0 >

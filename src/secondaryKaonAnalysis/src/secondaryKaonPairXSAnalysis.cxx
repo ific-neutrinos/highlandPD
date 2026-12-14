@@ -26,6 +26,7 @@
 #include "ParticlePositionSCECorrection.hxx"
 #include "dEdxMCCorrection.hxx"
 #include "RecombinationDataCorrection.hxx"
+#include "pdDataFiles.hxx"
 
 //********************************************************************
 secondaryKaonPairXSAnalysis::secondaryKaonPairXSAnalysis(AnalysisAlgorithm* ana) : baseAnalysis(ana) {
@@ -65,6 +66,7 @@ bool secondaryKaonPairXSAnalysis::Initialize(){
   _ApplySCECorrection = ND::params().GetParameterI("secondaryKaonAnalysis.pairXSAnalysis.ApplySCECorrection");
   _ApplydEdxCorrection = ND::params().GetParameterI("secondaryKaonAnalysis.pairXSAnalysis.ApplydEdxCorrection");
   _ApplyRecombinationCorrection = ND::params().GetParameterI("secondaryKaonAnalysis.pairXSAnalysis.ApplyRecombinationCorrection");
+  _ApplyDataChargeScale = ND::params().GetParameterI("secondaryKaonAnalysis.pairXSAnalysis.ApplyDataChargeScale");
   
   // Define standard categories for color drawing
   if(_FillBeamParticleInfo)
@@ -117,7 +119,7 @@ void secondaryKaonPairXSAnalysis::DefineCorrections(){
   if(_ApplydEdxCorrection)
     corr().AddCorrection(1, "dEdx MC correction"            , new dEdxMCCorrection());
   if(_ApplyRecombinationCorrection)
-    corr().AddCorrection(2, "Recombination data correction" , new RecombinationDataCorrection(true));
+    corr().AddCorrection(2, "Recombination data correction" , new RecombinationDataCorrection(true, _ApplyDataChargeScale ? pd::DataDir("pdCorrections") + "/dataChargeScale.dat" : ""));
 }
 
 //********************************************************************

@@ -1,0 +1,47 @@
+# Escala de la carga de los datos (plano de colección) por run, relativa a los datos de 6 GeV juntos (calib_runscale.C,
+# 14-dic-2026; protones secundarios que paran, cuerpo rr 3-30 cm, theta_XZ < 45). s = exp(a + b max(D, Dmin)), D = (XANODE - |x|)/XANODE.
+# RecombinationDataCorrection divide la carga por s y rehace el dE/dx. Runs fuera de la tabla: s = 1.
+XANODE 358.0
+RUN 5141 0.01052 -0.01372 0.4972   # 18283 hits, chi2/ndf 9.30
+RUN 5143 0.01476 -0.00102 0.3017   # 143082 hits, chi2/ndf 9.60
+RUN 5145 -0.02733 0.06571 0.3017   # 815250 hits, chi2/ndf 17.72
+RUN 5146 -0.20649 0.31634 0.4972   # 67824 hits, chi2/ndf 26.89
+RUN 5152 -0.05391 0.16206 0.4972   # 32176 hits, chi2/ndf 4.11
+RUN 5158 0.04907 0.00000 0.8045   # 2240 hits, chi2/ndf 1.45
+RUN 5174 -0.11784 0.18285 0.6788   # 3405 hits, chi2/ndf 1.22
+RUN 5181 -0.02912 0.07795 0.4972   # 25703 hits, chi2/ndf 10.49
+RUN 5185 -0.05395 0.10828 0.5950   # 14138 hits, chi2/ndf 10.78
+RUN 5190 0.06030 -0.04310 0.6788   # 8409 hits, chi2/ndf 9.57
+RUN 5194 -0.13830 0.21105 0.5950   # 21714 hits, chi2/ndf 10.61
+RUN 5199 -0.13291 0.21202 0.5950   # 20188 hits, chi2/ndf 6.09
+RUN 5203 -0.12338 0.20626 0.4972   # 43147 hits, chi2/ndf 16.15
+RUN 5204 -0.00476 0.00071 0.3017   # 162127 hits, chi2/ndf 4.45
+RUN 5758 0.00651 -0.00871 0.3017   # 179921 hits, chi2/ndf 2.24
+RUN 5759 -0.01143 0.01439 0.3017   # 308385 hits, chi2/ndf 3.03
+RUN 5760 0.01377 -0.01917 0.4972   # 88371 hits, chi2/ndf 2.60
+RUN 5762 -0.00891 0.00366 0.5950   # 21066 hits, chi2/ndf 5.83
+RUN 5765 0.00182 -0.00318 0.4972   # 108932 hits, chi2/ndf 0.87
+RUN 5766 0.00094 -0.00311 0.3017   # 174510 hits, chi2/ndf 2.62
+RUN 5768 -0.10487 0.09694 0.6788   # 4899 hits, chi2/ndf 0.67
+RUN 5769 0.00241 -0.00535 0.3017   # 128977 hits, chi2/ndf 3.96
+RUN 5770 0.00567 -0.00689 0.3017   # 321152 hits, chi2/ndf 2.82
+RUN 5771 -0.00567 0.00972 0.3017   # 308723 hits, chi2/ndf 5.35
+RUN 5772 -0.01939 0.03111 0.4972   # 81630 hits, chi2/ndf 4.91
+RUN 5773 0.00740 -0.00866 0.3017   # 110426 hits, chi2/ndf 2.72
+RUN 5774 0.01530 -0.02103 0.3017   # 145225 hits, chi2/ndf 7.28
+RUN 5775 0.00594 -0.00742 0.4972   # 82809 hits, chi2/ndf 3.93
+RUN 5776 -0.00490 0.00637 0.3017   # 177410 hits, chi2/ndf 7.62
+RUN 5777 -0.00727 0.00486 0.3017   # 205306 hits, chi2/ndf 4.52
+RUN 5778 -0.07310 0.08821 0.5950   # 32390 hits, chi2/ndf 3.21
+RUN 5779 -0.00028 -0.00334 0.4972   # 154907 hits, chi2/ndf 3.29
+RUN 5780 0.00259 -0.01112 0.4972   # 103281 hits, chi2/ndf 6.01
+RUN 5783 -0.09911 0.10731 0.6788   # 17011 hits, chi2/ndf 17.05
+RUN 5784 -0.00254 0.00161 0.4972   # 119643 hits, chi2/ndf 12.40
+RUN 5785 -0.01077 0.01009 0.3017   # 170873 hits, chi2/ndf 4.89
+RUN 5786 -0.01497 0.01513 0.3017   # 327037 hits, chi2/ndf 6.09
+RUN 5788 -0.02569 0.02788 0.6788   # 15117 hits, chi2/ndf 8.59
+RUN 5791 -0.01111 0.01397 0.5950   # 22830 hits, chi2/ndf 3.60
+RUN 5794 -0.02697 0.03646 0.4972   # 143862 hits, chi2/ndf 10.60
+RUN 5796 -0.04221 0.05208 0.4972   # 136023 hits, chi2/ndf 11.40
+RUN 5797 0.00720 -0.00862 0.4972   # 96694 hits, chi2/ndf 3.26
+RUN 5815 0.08218 -0.08662 0.4972   # 50193 hits, chi2/ndf 6.63

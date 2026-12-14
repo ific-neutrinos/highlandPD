@@ -24,12 +24,14 @@
 
 // 10-dic: sample = 1: cósmicos que paran CON T0 (fuera de la beam slice, IsClearCosmic, T0, chi2 de mu en [0, 20), como isCos
 // de dataMC_bdtcontrol.C) en vez de los secundarios de la beam slice: ancla de la MIP medida en carga (dQdx)
-int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true, int sample = 0, bool applyMCCorr = true){
+// 14-dic: dataScale = tabla de la escala de la carga de datos por run y deriva (dataChargeScale.dat, como ApplyDataChargeScale
+// de la producción); "" sin ella
+int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true, int sample = 0, bool applyMCCorr = true, const char* dataScale = ""){
   // 11-dic: como la producción d01j: en MC dEdxMCCorrection (r_Q en carga, smearing) tras el SCE; en datos recombinación
   // con dataChargeUnits (dQdx en unidades del MC). applyMCCorr = false reproduce la d01i (MC sin corregir, datos sin unidades).
   ND::params().SetReadParamOverrideFilePointPassed();   // permite leer parámetros (mapa del SCE) fuera del bucle de highland
   ParticlePositionSCECorrection* sceCorr = applySCE ? new ParticlePositionSCECorrection() : nullptr;
-  RecombinationDataCorrection recCorr(applyMCCorr);
+  RecombinationDataCorrection recCorr(applyMCCorr, dataScale ? dataScale : "");
   dEdxMCCorrection* mcCorr = applyMCCorr ? new dEdxMCCorrection() : nullptr;
   std::vector<std::string> files; { std::ifstream in(list); std::string l; while(std::getline(in, l))if(!l.empty() && l[0] != '#')files.push_back(l); }
   TFile fo(out, "RECREATE");

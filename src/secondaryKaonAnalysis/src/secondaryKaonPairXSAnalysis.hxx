@@ -100,6 +100,7 @@ private:
   bool _ApplySCECorrection;
   bool _ApplydEdxCorrection;
   bool _ApplyRecombinationCorrection;
+  bool _ApplyDataChargeScale;   ///< charge scale of the data by run and drift (dataChargeScale.dat), with the recombination correction
 
 public:
 
