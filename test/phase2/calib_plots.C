@@ -20,6 +20,8 @@
 #include <fstream>
 #include <sstream>
 #include <map>
+#include "TObjArray.h"
+#include "TObjString.h"
 
 namespace cpl {
   struct OldTable { std::vector<double> q[5], r[5];
@@ -37,21 +39,34 @@ namespace cpl {
     while(std::getline(in, line)){ if(line.empty() || line[0] == '#')continue; std::istringstream ss(line); int ib; ss >> ib; double v; p.clear(); while(ss >> v)p.push_back(v); return true; }
     return false; }
   const int NV = 5;   // 0 datos, 1 MC sin corregir, 2 tabla d01j, 3 modelo 1, 4 modelo 2
-  const char* kName[NV] = {"data", "MC uncorrected", "MC, d01j table (MPV ratios)", "MC, model 1", "MC, model 2"};
+  const char* kName[NV] = {"data", "MC uncorrected", "MC, d01j table (MPV ratios)", "MC, model 1", "MC, model 2 (final)"};
   const int kCol[NV] = {kBlack, kGray + 1, kBlue + 1, kGreen + 2, kRed + 1};
   const int kSty[NV] = {1, 2, 1, 1, 1};
 }
 
-void calib_plots(const char* flat, const char* oldTable, const char* parDir, const char* out, int nw = 2, int seed = 4357){
+// m2prefix / trkSmear / dataScale (14-dic): prefijo de los parámetros del modelo 2 ("fitm2", o "fitm2t" el ajuste final), smearing
+// por traza del modelo 1 y 2 ("a,b,c,d,e"; "" = el de la d01j) y escala de la carga de datos por run (dataChargeScale.dat; "" sin ella)
+void calib_plots(const char* flat, const char* oldTable, const char* parDir, const char* out, int nw = 2, int seed = 4357,
+                 const char* m2prefix = "fitm2", const char* trkSmear = "", const char* dataScale = ""){
   using namespace cf; using namespace cpl;
+  const double kTrkD01j[5] = {0.047, 0.043, 0.036, 0.028, 0.028};
+  if(trkSmear && trkSmear[0]){ TObjArray* a = TString(trkSmear).Tokenize(","); for(int i = 0; i < 5 && i < a->GetEntries(); i++)kTrk[i] = ((TObjString*)a->At(i))->GetString().Atof(); delete a; }
+  std::map<int, std::vector<double>> rsc; double xAn = 358;
+  if(dataScale && dataScale[0]){ std::ifstream in(dataScale); std::string line;
+    while(std::getline(in, line)){ const size_t c = line.find('#'); if(c != std::string::npos)line = line.substr(0, c);
+      std::istringstream ss(line); std::string key; if(!(ss >> key))continue;
+      if(key == "XANODE")ss >> xAn; else if(key == "RUN"){ int r; double a, b, dm; ss >> r >> a >> b >> dm; rsc[r] = {a, b, dm}; } } }
+  auto DataScale = [&](int r, double x){ auto it = rsc.find(r); if(it == rsc.end())return 1.0; const double d = std::max((xAn - std::fabs(x))/xAn, it->second[2]);
+    return std::exp(it->second[0] + it->second[1]*d); };
   gStyle->SetOptStat(0); gStyle->SetTitleFontSize(0.05);
   gSystem->mkdir(gSystem->DirName(out), true);
   OldTable old; old.Read(oldTable);
   std::vector<double> par[2][5];
-  for(int m = 0; m < 2; m++)for(int b = 0; b < 5; b++)if(!ReadPar(Form("%s/fitm%d_ib%d_par.txt", parDir, m + 1, b), par[m][b])){ printf("falta %s/fitm%d_ib%d_par.txt\n", parDir, m + 1, b); return; }
+  for(int m = 0; m < 2; m++)for(int b = 0; b < 5; b++)if(!ReadPar(m == 0 ? Form("%s/fitm1_ib%d_par.txt", parDir, b) : Form("%s/%s_ib%d_par.txt", parDir, m2prefix, b), par[m][b])){ printf("faltan parámetros %d %d\n", m, b); return; }
   // carga, como calib_fit.C (mismo orden de números aleatorios)
   TFile f(flat); TTree* t = (TTree*)f.Get("hits");
-  Int_t s, trk, ib, bragg; Float_t rr, q, dedx;
+  Int_t s, trk, ib, bragg, run; Float_t rr, q, dedx, xstop;
+  t->SetBranchAddress("run", &run); t->SetBranchAddress("xstop", &xstop);
   t->SetBranchAddress("s", &s); t->SetBranchAddress("trk", &trk); t->SetBranchAddress("ib", &ib); t->SetBranchAddress("bragg", &bragg);
   t->SetBranchAddress("rr", &rr); t->SetBranchAddress("q", &q); t->SetBranchAddress("dedx", &dedx);
   struct T0 { int s, ib; bool bragg; float ft; std::vector<Hit> h; std::vector<bool> good; };
@@ -60,6 +75,7 @@ void calib_plots(const char* flat, const char* oldTable, const char* parDir, con
     t->GetEntry(i);
     if(trk != cur){ cur = trk; T0 x; x.s = s; x.ib = ib; x.bragg = bragg; x.ft = rnd.Gaus(0, 1); T.push_back(x); }
     if(q <= 0)continue;
+    if(s == 0 && !rsc.empty())q /= DataScale(run, xstop);
     Hit h; h.rr = rr; h.q = q; h.g = rnd.Gaus(0, 1); h.x = q; h.r = -1;
     h.l = std::fabs(rnd.Gaus(0, 1)) - kHalfMed;
     T.back().h.push_back(h); T.back().good.push_back(dedx > 0 && dedx <= 100 && rr >= 0);
@@ -76,7 +92,7 @@ void calib_plots(const char* flat, const char* oldTable, const char* parDir, con
   auto Version = [&](int v, const T0& tr, const Hit& h)->double{
     if(v <= 1)return h.q;
     gIb = tr.ib;
-    if(v == 2){ double x = old.RQ(tr.ib, h.q)*h.q*(1 + kTrk[tr.ib]*tr.ft); x += kHit[tr.ib]*std::min(x, kQMax)*h.g; return std::max(x, 0.01*h.q); }
+    if(v == 2){ double x = old.RQ(tr.ib, h.q)*h.q*(1 + kTrkD01j[tr.ib]*tr.ft); x += kHit[tr.ib]*std::min(x, kQMax)*h.g; return std::max(x, 0.01*h.q); }
     gModel = v == 3 ? 1 : 2; return Corr(par[v - 3][tr.ib].data(), h, tr.ft);
   };
   const int NR = kRR.size() - 1;

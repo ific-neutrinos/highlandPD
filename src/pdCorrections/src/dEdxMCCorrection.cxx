@@ -35,6 +35,7 @@ dEdxMCCorrection::dEdxMCCorrection(const std::string& file){
     if(key == "ANGLES"){ while(ss >> v)_angles.push_back(v); const size_t nb = _angles.size() - 1; pts.resize(nb);
       _mipX.assign(nb, -1); _mipA.assign(nb, 1); _c1.assign(nb, 0); _qs.assign(nb, 1e9); _n.assign(nb, 1); _k.assign(nb, 1); _tL.assign(nb, 0); }
     else if(key == "TRKSMEAR"){ while(ss >> v)_trkSmear.push_back(v); }
+    else if(key == "TRKSMEARP"){ double p; ss >> p; std::vector<double> w; while(ss >> v)w.push_back(v); _trkSmearP[(int)std::lround(p)] = w; }
     else if(key == "HITSMEAR"){ while(ss >> v)_hitSmear.push_back(v); }
     else if(key == "HITQMAX")ss >> _hitQMax;
     else if(key == "MODEL")ss >> _model;
@@ -55,6 +56,7 @@ dEdxMCCorrection::dEdxMCCorrection(const std::string& file){
   }
   const size_t nb = pts.size();
   if(nb == 0 || _trkSmear.size() != nb || _hitSmear.size() != nb)throw std::runtime_error("dEdxMCCorrection: incomplete table " + fname);
+  for(auto& kv : _trkSmearP)if(kv.second.size() != nb)throw std::runtime_error("dEdxMCCorrection: bad TRKSMEARP line in " + fname);
   if(_model != 0 && _model != 2)throw std::runtime_error("dEdxMCCorrection: unknown MODEL in " + fname);
   _q.resize(nb); _r.resize(nb);
   _meanHitSmear = 0;
@@ -76,7 +78,15 @@ dEdxMCCorrection::dEdxMCCorrection(const std::string& file){
       _rx.push_back(x); _ry.push_back(0.5*(lo + hi)/x);
     }
   }
-  std::cout << "dEdxMCCorrection: charge correction of the MC from " << fname << " (model " << _model << ")" << std::endl;
+  std::cout << "dEdxMCCorrection: charge correction of the MC from " << fname << " (model " << _model << ", " << _trkSmearP.size() << " periods with their own TRKSMEAR)" << std::endl;
+}
+
+//********************************************************************
+double dEdxMCCorrection::TrackSmear(int ib, double pmom) const{
+//********************************************************************
+
+  auto it = _trkSmearP.find((int)std::lround(pmom));
+  return it != _trkSmearP.end() ? it->second[ib] : _trkSmear[ib];
 }
 
 //********************************************************************
@@ -203,6 +213,8 @@ void dEdxMCCorrection::Apply(AnaSpillC& spillC){
 
   const CaloContext ctx = pd::services().Calo().NominalContext();
   const AnaEventInfoB* info = spill.EventInfo;
+  // period of the MC sample (nominal beam momentum) for the coherent smearing
+  const double pmom = info ? static_cast<const AnaEventInfoPD*>(info)->NominalBeamMom : -1;
   const ULong64_t evkey = info ? (ULong64_t(info->Run)*1000003ULL + ULong64_t(info->SubRun))*1000003ULL + ULong64_t(info->Event) : 0;
 
   for(UInt_t ipart = 0; ipart < bunch->Particles.size(); ipart++){
@@ -216,7 +228,7 @@ void dEdxMCCorrection::Apply(AnaSpillC& spillC){
 
     // coherent scale of the track, common to its hits (and to those of its forced track)
     const int ib = AngleBin(AngleXZ(part->PositionStart, part->PositionEnd, part->DirectionStart));
-    const double fTrack = 1 + _random.Gaus(0, _trkSmear[ib]);
+    const double fTrack = 1 + _random.Gaus(0, TrackSmear(ib, pmom));
 
     // factor applied to each corrected hit, to propagate it to the same hit in HitsNoCalo
     std::map<Int_t, double> fac;

@@ -16,6 +16,11 @@
 //
 //   root -l -b -q 'test/phase2/calib_fit.C+("calib/flat.root", "calib/fit")'
 #include "TFile.h"
+#include "TObjString.h"
+#include "TObjArray.h"
+#include <map>
+#include <sstream>
+#include <fstream>
 #include "TTree.h"
 #include "TRandom3.h"
 #include "TString.h"
@@ -39,7 +44,8 @@ namespace cf {
   struct Hit { float rr, q, x, g, l; int r; };
   // ancla de la MIP (dEdxMC_charge.dat, decisión del usuario: dE/dx datos/MC = 1,00 en la MIP): X y A por intervalo
   const double kMipX[5] = {7.9672, 7.9844, 7.6348, 6.9384, 5.9332}, kMipA[5] = {1.01014, 1.01022, 1.00866, 1.00523, 0.99931};
-  const double kTrk[5] = {0.047, 0.043, 0.036, 0.028, 0.028}, kHit[5] = {0.0317, 0.0349, 0.0381, 0.0468, 0.0468}, kQMax = 16;
+  double kTrk[5] = {0.047, 0.043, 0.036, 0.028, 0.028};   // smearing por traza; calib_fit(..., trk) lo cambia (14-dic)
+  const double kHit[5] = {0.0317, 0.0349, 0.0381, 0.0468, 0.0468}, kQMax = 16;
   const std::vector<double> kKnots = {11, 14, 17, 20, 23};
   // gModel = 0: A = nodos libres (más el ancla de la MIP); gModel = 1: A = Rrec(X) (c0 + c1 (X - X_MIP)), con Rrec = cociente de
   // carga entre la recombinación de datos (0,92 / 0,195, C 0,995) y la de la simulación (0,93 / 0,212) al mismo dE/dx verdadero
@@ -113,13 +119,27 @@ namespace cf {
   void Fcn(int&, double*, double& f, double* p, int){ f = 1e4*Chi2(p); }
 }
 
-void calib_fit(const char* flat, const char* outBase, int nw = 2, int ibOnly = -1, double rrMin = 0.0, int model = 0, double wMean = 0, int seed = 4357){
+// trk (14-dic): smearing por traza de los cinco intervalos, "a,b,c,d,e" ("" = el de la tabla de la d01j); dataScale: escala de la
+// carga de datos por run y deriva (calib_runscale.C), aplicada a los datos antes del ajuste ("" = sin ella)
+void calib_fit(const char* flat, const char* outBase, int nw = 2, int ibOnly = -1, double rrMin = 0.0, int model = 0, double wMean = 0, int seed = 4357,
+               const char* trkSmear = "", const char* dataScale = ""){
   using namespace cf;
+  if(trkSmear && trkSmear[0]){ TObjArray* a = TString(trkSmear).Tokenize(","); for(int i = 0; i < 5 && i < a->GetEntries(); i++)kTrk[i] = ((TObjString*)a->At(i))->GetString().Atof(); delete a; }
+  printf("smearing por traza: %.4f %.4f %.4f %.4f %.4f\n", kTrk[0], kTrk[1], kTrk[2], kTrk[3], kTrk[4]);
+  std::map<int, std::vector<double>> rsc; double xAn = 358;
+  if(dataScale && dataScale[0]){ std::ifstream in(dataScale); std::string line;
+    while(std::getline(in, line)){ const size_t c = line.find('#'); if(c != std::string::npos)line = line.substr(0, c);
+      std::istringstream ss(line); std::string key; if(!(ss >> key))continue;
+      if(key == "XANODE")ss >> xAn; else if(key == "RUN"){ int r; double a, b, dm; ss >> r >> a >> b >> dm; rsc[r] = {a, b, dm}; } }
+    printf("escala de datos: %zu runs de %s\n", rsc.size(), dataScale); }
+  auto DataScale = [&](int r, double x){ auto it = rsc.find(r); if(it == rsc.end())return 1.0; const double d = std::max((xAn - std::fabs(x))/xAn, it->second[2]);
+    return std::exp(it->second[0] + it->second[1]*d); };
   gModel = model; gWMean = wMean;
   TFile f(flat); TTree* t = (TTree*)f.Get("hits");
-  Int_t s, trk, ib, bragg; Float_t rr, q, dedx;
+  Int_t s, trk, ib, bragg, run; Float_t rr, q, dedx, xstop;
   t->SetBranchAddress("s", &s); t->SetBranchAddress("trk", &trk); t->SetBranchAddress("ib", &ib); t->SetBranchAddress("bragg", &bragg);
   t->SetBranchAddress("rr", &rr); t->SetBranchAddress("q", &q); t->SetBranchAddress("dedx", &dedx);
+  t->SetBranchAddress("run", &run); t->SetBranchAddress("xstop", &xstop);
   // por traza: hits ordenados por rr, Q~ de vecinos
   struct T0 { int s, ib; bool bragg; float ft; std::vector<Hit> h; std::vector<bool> good; };
   std::vector<T0> T; int cur = -1; TRandom3 rnd(seed);
@@ -127,6 +147,7 @@ void calib_fit(const char* flat, const char* outBase, int nw = 2, int ibOnly = -
     t->GetEntry(i);
     if(trk != cur){ cur = trk; T0 x; x.s = s; x.ib = ib; x.bragg = bragg; x.ft = rnd.Gaus(0, 1); T.push_back(x); }
     if(q <= 0)continue;
+    if(s == 0 && !rsc.empty())q /= DataScale(run, xstop);
     Hit h; h.rr = rr; h.q = q; h.g = rnd.Gaus(0, 1); h.x = q; h.r = -1;
     h.l = std::fabs(rnd.Gaus(0, 1)) - kHalfMed;   // fluctuación asimétrica acotada (semi-normal) con mediana 0: el "hombro" alto
     T.back().h.push_back(h); T.back().good.push_back(dedx > 0 && dedx <= 100 && rr >= 0);
@@ -141,7 +162,7 @@ void calib_fit(const char* flat, const char* outBase, int nw = 2, int ibOnly = -
   }
   const int NR = kRR.size() - 1;
   FILE* fo = fopen(Form("%s_par.txt", outBase), "w");
-  fprintf(fo, "# calib_fit.C: model %d, nw %d, rrMin %.2f. ib, ", model, nw, rrMin);
+  fprintf(fo, "# calib_fit.C: model %d, nw %d, rrMin %.2f, trk %.4f %.4f %.4f %.4f %.4f, dataScale %s. ib, ", model, nw, rrMin, kTrk[0], kTrk[1], kTrk[2], kTrk[3], kTrk[4], dataScale && dataScale[0] ? dataScale : "-");
   if(model >= 1)fprintf(fo, "c1, Q_s, n, k_hit%s (wMean %.1f)\n", model >= 2 ? ", t_L" : "", wMean); else { fprintf(fo, "nodos de A en X ="); for(double k : kKnots)fprintf(fo, " %.0f", k); fprintf(fo, ", Q_s, n, k_hit\n"); }
   for(int b = 0; b < 5; b++){
     if(ibOnly >= 0 && b != ibOnly)continue;

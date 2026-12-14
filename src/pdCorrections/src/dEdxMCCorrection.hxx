@@ -40,6 +40,7 @@ struct CaloContext;
 ///         find the neighbours: no use of rr as a variable), the local density with less Landau fluctuation
 ///   A   = Rrec(X) (c0 + c1 (X - X_MIP)),  Rrec(X) = Q_data/Q_sim at the same true dE/dx (data chain: ModBox ArgoNeuT +
 ///         DataRecombination; simulation: ModBox ArgoNeuT; E fixed RECE), c0 such that A(X_MIP) = A_MIP (MIP anchor)
+///   (f_track = 1 + N(0, TRKSMEAR): per period, from the TRKSMEARP line of the nominal beam momentum of the event, if any)
 ///   Q'  = A Sat(A X) Q f_track (1 + t_L (|N(0,1)| - 0.67449)) + N(0, k a min(Q', QMAX)),  Sat(x) = (1 + (x/Q_s)^n)^(-1/n)
 class dEdxMCCorrection: public CorrectionBase {
 
@@ -71,6 +72,12 @@ public:
 
 protected:
   int _model;                                ///< 0: r_Q table (RQ lines); 2: MODEL 2
+  std::map<int, std::vector<double> > _trkSmearP;   ///< TRKSMEARP lines: coherent smearing per period (nominal beam momentum, GeV)
+
+public:
+  /// coherent smearing of the interval ib for the period of nominal beam momentum pmom (GeV): its TRKSMEARP line, else TRKSMEAR
+  double TrackSmear(int ib, double pmom) const;
+protected:
   int _nw;                                   ///< MODEL 2: neighbours on each side for the local density
   double _recE;                              ///< MODEL 2: field (kV/cm) of Rrec
   std::vector<double> _mipX, _mipA, _c1, _qs, _n, _k, _tL;   ///< MODEL 2, per interval

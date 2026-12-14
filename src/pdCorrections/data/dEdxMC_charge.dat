@@ -1,6 +1,8 @@
 # Corrección del MC en carga (dEdxMCCorrection), plano de colección, MODEL 2 (14-dic-2026; decisión del usuario: modelo 2).
-# Parámetros de test/phase2/calib_fit.C (model 2, nw 2, wMean 2) sobre el árbol de calib_flat.C (protones secundarios que paran,
-# 6 GeV, datos d01i / MC v100-v105; cuantiles 10-95 % y media del dE/dx de todas las rodajas de rr, trazas con etiqueta de Bragg).
+# Parámetros de test/phase2/calib_fit.C (model 2, nw 2, wMean 2, smearing por traza de 6 GeV, datos con la escala por run de
+# dataChargeScale.dat) sobre el árbol de calib_flat.C (protones secundarios que paran, 6 GeV, datos d01i / MC v100-v105; cuantiles
+# 10-95 % y media del dE/dx de todas las rodajas de rr, trazas con etiqueta de Bragg). Vale para 3, 6 y 7 GeV (la diferencia de
+# los datos entre periodos es de calibración: se corrige en los datos, RecombinationDataCorrection con dataChargeScale.dat).
 # Q = dQdx/C_cal en 10^4 e/cm (C_cal: 1.0156e-3 MC, 1.038e-3 datos). Por hit (ver dEdxMCCorrection.hxx):
 #   X = mediana de Q del hit y de +-NEIGHBORS vecinos; A = Rrec(X) (c0 + c1 (X - X_MIP)), c0 tal que A(X_MIP) = A_MIP;
 #   Q' = A Sat(A X) Q f_traza (1 + t_L (|N| - 0.67449)) + N(0, k a min(Q', HITQMAX)),  Sat(x) = (1 + (x/Q_s)^n)^(-1/n)
@@ -9,7 +11,12 @@ MODEL 2
 NEIGHBORS 2
 RECE 0.525
 ANGLES 0 15 30 45 60 90
-TRKSMEAR 0.0470 0.0430 0.0360 0.0280 0.0280   # width_figs.C, covarianza de las dos mitades (sin cambio)
+TRKSMEAR 0.0228 0.0179 0.0185 0.0221 0.0275   # 6 GeV, por defecto (calib_trksmear.C, 14-dic: covarianza robusta de las dos mitades)
+# smearing coherente por traza de cada periodo (momento nominal del haz del MC, GeV): la anchura robusta de la escala común de
+# la traza en datos (con la escala por run y deriva de dataChargeScale.dat) = la del MC corregido (calib_trksmear.C)
+TRKSMEARP 3 0.0181 0.0158 0.0155 0.0210 0.0320
+TRKSMEARP 6 0.0228 0.0179 0.0185 0.0221 0.0275
+TRKSMEARP 7 0.0403 0.0368 0.0330 0.0353 0.0362
 HITSMEAR 0.0317 0.0349 0.0381 0.0468 0.0468   # a por intervalo (sin cambio); se multiplica por HITSCALE
 HITQMAX 16
 # ancla de la MIP (X_MIP, A_MIP): dE/dx datos/MC = 1,00 (decisión del usuario; sin cambio)
@@ -19,23 +26,23 @@ MIP 2 7.6348 1.00866
 MIP 3 6.9384 1.00523
 MIP 4 5.9332 0.99931
 # ib c1 | ib Q_s n | ib k | ib t_L
-DET 0 0.00100
-SAT 0 23.89553 79.99979
-HITSCALE 0 0.84822
-SKEW 0 0.07664
-DET 1 -0.00006
-SAT 1 23.60795 79.99916
-HITSCALE 1 0.74475
-SKEW 1 0.05574
-DET 2 -0.00142
-SAT 2 22.75526 24.58871
-HITSCALE 2 1.27721
-SKEW 2 0.00044
-DET 3 0.00789
-SAT 3 26.20254 2.66880
-HITSCALE 3 1.04100
-SKEW 3 0.00138
-DET 4 -0.00881
-SAT 4 21.53771 9.43058
-HITSCALE 4 0.81357
-SKEW 4 0.00707
+DET 0 0.00066
+SAT 0 23.85224 79.99996
+HITSCALE 0 0.84372
+SKEW 0 0.09891
+DET 1 -0.00052
+SAT 1 23.55712 79.99999
+HITSCALE 1 0.85123
+SKEW 1 0.08260
+DET 2 -0.00105
+SAT 2 23.36527 12.76944
+HITSCALE 2 1.63901
+SKEW 2 0.00031
+DET 3 -0.00474
+SAT 3 21.99779 10.05050
+HITSCALE 3 0.83949
+SKEW 3 0.02601
+DET 4 -0.00815
+SAT 4 21.55496 7.95842
+HITSCALE 4 0.81069
+SKEW 4 0.00176

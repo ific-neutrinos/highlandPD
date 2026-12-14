@@ -30,11 +30,11 @@ namespace clt {
   };
 }
 
-void calib_libtest(const char* fraw, const char* fdet, const char* fnom, const char* parDir, int seed = 777){
+void calib_libtest(const char* fraw, const char* fdet, const char* fnom, const char* parDir, int seed = 777, const char* prefix = "fitm2"){
   using namespace cf; using namespace clt;
   gModel = 2;
   std::vector<double> par[5];
-  for(int b = 0; b < 5; b++)if(!ReadPar(Form("%s/fitm2_ib%d_par.txt", parDir, b), par[b])){ printf("falta par %d\n", b); return; }
+  for(int b = 0; b < 5; b++)if(!ReadPar(Form("%s/%s_ib%d_par.txt", parDir, prefix, b), par[b])){ printf("falta par %d\n", b); return; }
   Dump R(fraw), D(fdet), N(fnom);
   printf("trazas: raw %lld, det %lld, nom %lld\n", R.t->GetEntries(), D.t->GetEntries(), N.t->GetEntries());
   const double kC = 1.0156e-3;
