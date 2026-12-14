@@ -1213,3 +1213,21 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   que igualar la distribución entera (cuantiles). (c) `dedx_stop` = MEDIA del dE/dx a rr < 5 cm (`EndsdEdx`), con los
   hits de rr < 1 y sensible a la cola: puede explicar que a nivel de candidato falle más (MC 11,1 frente a 10,5) que por
   rodajas (1-2 %). (La macro usa E = 0,525 fijo, no la librería: el volcado de FNAL con `applyMCCorr` es la prueba final.)
+- **Diagnóstico sin ajustes (14-dic; `calib_flat.C` -> `claude/files/minitrees/calib/flat.root`, misma selección que la
+  medida: 73.594 / 43.199 trazas; `calib_quant.C`, log `calib/quant_nom.log`).** (1) **Saturación de la carga de datos en el
+  pico de Bragg**: la mediana de Q de datos se queda en ~25 x 10^4 e/cm de rr 1,5 a 0,5 cm a todos los ángulos (por cm, no
+  por hit: no es saturación de amplitud), el MC sigue subiendo a ~28; datos/MC 0,90-0,92 a rr < 1 cm, también en el último
+  hit (pitch igual en datos y MC, +0,5 %; hits por traza iguales). Frente a Bethe-Bloch por rango: **el MC con su cadena
+  reproduce la teoría en todo rr; los datos con la cadena de datos la reproducen de rr 1,75 a 25 cm al 1 % y se quedan en ~15
+  MeV/cm por encima de ~14** (teoría 16-21). La tabla de la d01j es constante por encima de Q ~25: de ahí el pico de Bragg
+  del MC alto (dedx_stop, k_dedx). (2) **Por debajo, el factor medido = cociente de recombinación datos/simulación**
+  calculado (1,021 a Q 11 -> 1,042 a Q 22; medido 1,018-1,05 a 0-15 grados) más un término de detector con el ángulo.
+  (3) **No es función de la Q del hit** (pares de cuantiles: a la misma Q del MC el cociente depende de la rodaja): la
+  saturación depende de la densidad local; argumento nuevo X = mediana de la Q del hit y de +-2 vecinos. (4) Los datos son
+  más anchos con un "hombro" alto (p90-p95 de Q/mediana +3-7 %) y ~0,5 % más hits extremos (Q > 35) cerca de la parada.
+- **Modelos ajustados (`calib_fit.C`, cuantiles 10-95 % de todas las rodajas; parámetros en `calib/fitm<m>_ib<ib>_par.txt`):**
+  modelo 1 = Rrec(X) (c0 + c1 (X - X_MIP)) x Sat(X') con Sat = (1 + (X'/Q_s)^n)^(-1/n) y escala del smearing por hit;
+  modelo 2 = modelo 1 + fluctuación asimétrica (semi-normal) y la media del dE/dx en el chi2. c0 = 1,000 en todos los
+  intervalos: el ancla de la MIP decidida coincide con la recombinación pura. Q_s ~ 22-26 (tope duro a 0-30 grados, suave a
+  ángulos grandes). Probados y descartados: nodos libres (pico artificial), cola de Landau (el ajuste la deja en 0),
+  saturación solo del núcleo (peor). Figuras para elegir: `claude/plots/calib_models/` (`calib_plots.C`).
