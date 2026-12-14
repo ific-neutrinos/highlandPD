@@ -51,7 +51,14 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
                       const char* corrFile = "", double smearScale = 0, unsigned seed = 4357, bool muAnchor = true, double trkSmear = 0,
                       int corrMode = 0, bool ccalUnits = false, bool cosT0 = false, double mipAnchor = 0,
                       const char* trkAng = "", const char* aHit = "", double rQscale = 1,
-                      double protHsegMax = 1e9, double protChi2pMax = 1e9){
+                      double protHsegMax = 1e9, double protChi2pMax = 1e9, int beamMode = 0){
+  // beamMode = 1 (14-dic, muestras de control de 1 GeV, pasada con el modo de 1 GeV): las dos muestras son la partícula del haz
+  // (candidato primario de la beam slice; el inicio está en la cara: no se exige caras > 10 en el inicio), por r = p de rango
+  // de mu / momento del haz (BI), igual en datos y MC (la BI no separa mu de pi a 1 GeV; beam_species en MC es siempre 2):
+  //   muestra 0: partícula del haz que para con r > 0,5 (mu y pi+: pi+ -> mu+ a 4 mm, misma parada y Michel; MC v1_01: 72 % mu,
+  //              28 % pi, 0 p): la parada y el Michel. Sin cortes de Michel.
+  //   muestra 1: protones del haz, r < 0,45 (MC: p 595, pi 477, mu 79 en r < 0,5; la media truncada y sin hijas limpian los pi):
+  //              como los protones secundarios (sin hijas, nada en la parada, trmean_body > tmCut, fuera de los huecos).
   // 10-dic (variaciones justificadas por las medidas, corrMode 1): trkAng = anchura por traza por intervalo de theta_XZ
   // ("0.047,0.043,..."; si no está vacío sustituye a trkSmear), aHit = a del smearing por hit por intervalo (sustituye a los de
   // stopping_protons_all_q_ss.log; después x smearScale), rQscale = escala de los puntos de r_Q de los protones (no del ancla).
@@ -148,8 +155,8 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
                         "Interior dE/dx peak (5-hit mean, MeV/cm)", "BDT score", "p_{range} (#mu hypothesis, MeV/c)"};
   const int nb[NV] = {40, 30, 10, 40, 30, 20, 40, 30, 40, 30, 50, 45};
   const double lo[NV] = {0, 0, 0, 0, -1.5, 0, -1, 0, 0, 0, -0.5, 100}, hi[NV] = {400, 15, 10, 1, 1.5, 20, 1, 30, 30000, 30, 0.5, 550};
-  const char* sn[NS] = {"cos", "prot"};
-  const char* st[NS] = {"stopping cosmic #mu", "stopping secondary p"};
+  const char* sn[NS] = {beamMode ? "bmu" : "cos", beamMode ? "bp" : "prot"};
+  const char* st[NS] = {beamMode ? "stopping beam #mu/#pi" : "stopping cosmic #mu", beamMode ? "stopping beam p" : "stopping secondary p"};
   // categorías por la partícula true del candidato
   const char* cname[NC] = {"p", "#mu", "#pi^{#pm}", "e, #gamma", "other"};
   const int col[NC] = {8, 7, 4, 5, kGray + 1};
@@ -182,6 +189,7 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
     I("cand_ndau", nd); I("cand_dau_nearstop", dns); I("cand_trmean_body", tmb);
     Float_t hsm[N], c2p[N]; I("cand_hseg_max", hsm); I("cand_chi2p", c2p);   // 10-dic: limpieza de piones en los protones
     Float_t ct0[N]; if(cosT0)I("cand_t0", ct0);
+    Int_t isPrim[N]; Float_t bmom = -1; if(beamMode){ I("cand_isprimary", isPrim); I("beam_mom", &bmom); }
     if(!side)I("cand_truepdg", tpdg);
     const Long64_t ne = t.GetEntries();
     for(Long64_t e = 0; e < ne; e++){
@@ -189,15 +197,25 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
       bool twin = e % 2 == 0;
       if(side == 0 && !kHalf.empty()){ const int hh = kfold::Half(kHalf, run, sub, evt); if(hh >= 0)twin = hh == 0; }
       for(int j = 0; j < std::min(nc, N); j++){
-        if(lev[j] < 1 || sv[j] != 2 || std::min(fs[j], fa[j]) <= 10)continue;
+        int s1 = -1;
+        if(beamMode){
+          if(lev[j] < 1 || sv[j] != 2 || fs[j] <= 10 || pop[j] != 0 || !isPrim[j] || bmom <= 0)continue;
+          const double r = pr[j]/(1000.*bmom);
+          const double gapB = stp[j][2] < -900 ? 1e9 : std::min(std::abs(stp[j][2] - 230.), std::abs(stp[j][2] - 462.));
+          if(gapB < 10)continue;
+          if(r > 0.5)s1 = 0;
+          else if(r < 0.45 && nd[j] == 0 && dns[j] == 0 && tmb[j] > tmCut)s1 = 1;
+          else continue;
+        }
+        else if(lev[j] < 1 || sv[j] != 2 || std::min(fs[j], fa[j]) <= 10)continue;
         const bool isCos = pop[j] == 1 && cc[j] == 1 && chi2mu[j] >= 0 && chi2mu[j] < 20 && (!cosXneg || stp[j][0] < 0) &&
                            (!cosT0 || ct0[j] > -900);
         const double gap = stp[j][2] < -900 ? 1e9 : std::min(std::abs(stp[j][2] - 230.), std::abs(stp[j][2] - 462.));
         const bool isProt = pop[j] == 0 && hs && gap >= 10 && nd[j] == 0 && dns[j] == 0 && tmb[j] > tmCut &&
                             (protHsegMax > 1e8 || (hsm[j] >= 0 && hsm[j] < protHsegMax)) && (protChi2pMax > 1e8 || (c2p[j] >= 0 && c2p[j] < protChi2pMax)) &&
                             (!michelCut || (nm10[j] == 0 && mown[j] < 0.5));
-        if(!isCos && !isProt)continue;
-        const int s = isCos ? 0 : 1;
+        if(!beamMode && !isCos && !isProt)continue;
+        const int s = beamMode ? s1 : isCos ? 0 : 1;
         buf[0] = (asn5[j] > 0 && qst[j] > 0) ? qst[j]*asc5[j]/asn5[j] : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j];
         buf[4] = mown[j]; buf[5] = nm10[j]; buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = qsp[j] > 0 ? qsp[j]*arc10[j] : -1; buf[9] = ipk[j];
         if(side && ccalUnits){ const double cu = 1.0156e-3/1.038e-3; if(buf[0] > 0)buf[0] *= cu; if(buf[8] > 0)buf[8] *= cu; }

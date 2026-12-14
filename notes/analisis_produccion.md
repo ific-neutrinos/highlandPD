@@ -1288,3 +1288,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   hadd bien hecho (solo lectura), junta como la d01j, entrena `opt_bdt_<x>_cal` y `_h1` con las opciones de la d01j
   (ensayado con la d01j: 0,19 / 0,16, 4,19 / 4,41 %, idéntico; 4 min) y valida con `run_bdtcontrol_pass.sh` (antes
   `run_bdtcontrol_d01j.sh`, ahora con PASS, BDT, T1, T2).
+- **Validación con 1 GeV preparada (14-dic):** `dataMC_bdtcontrol.C` con `beamMode = 1` (último argumento): muestra 0 = partícula
+  del haz que para con r = p de rango / p de la BI > 0,5 (MC v1_01, 400 minitrees: 119, mu 70 %, pi 30 %: la BI no separa mu
+  de pi a 1 GeV y beam_species del MC es siempre 2; pi+ -> mu+ a 4 mm da la misma parada y Michel), muestra 1 = protones del
+  haz (r < 0,45, sin hijas, trmean_body > 3: 351, p 99,4 %). **Escala de la carga de los runs de 1 GeV:** volcado de la
+  partícula del haz (`run_dump_stopping_hits.C` sample 3, applyMCCorr 0, sin tabla, como los del 9-dic), `calib_flat.C` con
+  facesStartMin -1e9 -> `calib/flat_1GeV.root`; `calib_mcbias.C` (sesgo de muestra en MC: 0,972 +- 0,003 con 400 minitrees)
+  y `calib_runscale.C` con los cuatro planos y `lnBias = "0,0,0,<ln del MC>"`. Orden cuando acaben 24053-24055: collect ->
+  volcados de 1 GeV en FNAL (datos y MC) -> tabla con los runs de 1 GeV (y TRKSMEARP 1 con `calib_trksmear.C`) -> pasada xs
+  de 1 GeV (datos y MC, código con la tabla nueva) -> validación con beamMode = 1.
