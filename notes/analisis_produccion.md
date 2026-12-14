@@ -1313,3 +1313,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   de `d1a6234` y siguientes.
 - **Objetivo del usuario para esta semana: validar el BDT de la d01k y desblindear B** (decisión final suya). Pregunta abierta
   al usuario: si la validación de 1 GeV se retrasa, ¿desblindar con 3/6/7 GeV y el sistemático, o esperar a 1 GeV?
+- **d01k en justIN (workflow 24071, 14-dic):** 700/700 trozos, 138.408 minitrees, badopen 0; traída por `/exp/dune/data` +
+  rsync; juntada (`after_pass.sh merge`). **Validación de la corrección a nivel de candidato** (`cmp_corr_pass.C`, logs y
+  figuras en `claude/plots/corr_d01k/c{6ik,6jk,3jk,7jk}`; medianas datos/MC, error estadístico <= 0,2 % en protones):
+  protones limpios: trmean_body 0,999 / 1,002 / 1,004 (6/3/7 GeV; antes 0,990 d01i, 1,019/1,051 d01j) **cierra**; intpeak
+  0,985 / 0,990 / 0,992; **dedx_stop 0,968 / 0,965 / 0,981** (d01i 0,883, d01j 0,945): MC aún +2-3,5 % en el pico de Bragg,
+  anchura ya bien (1,03/1,04/1,00; d01j 0,83); **k_dedx 1,063 / 1,100 / 1,084: NO cierra** (d01i 1,043: peor que sin
+  corregir) y datos 20-25 % más anchos que el MC. Cósmicos con T0: trmean_body 1,007 / 1,008 / 1,022, dedx_stop 0,992 / 0,990 /
+  1,028, ar_charge10_cal 0,996 / 0,993 / 1,002 (cierra), **as_mean5_cal 0,933 / 0,911 / 0,934** (protones 1,032 / 1,040 /
+  1,067: signo opuesto, actividad del inicio, no se fuerza: va al sistemático del BDT por muestras de control). 7 GeV:
+  cósmicos +2-4 % en dE/dx (la escala por run viene de protones en otra región). Pendiente (usuario): decidir el sistemático
+  por variable y qué hacer con k_dedx.
