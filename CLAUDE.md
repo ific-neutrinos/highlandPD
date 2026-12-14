@@ -20,6 +20,29 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (14-dic-2026; detalle en las notas)
 
+- **HANDOFF PARA EL 15-DIC (lo primero; detalle en `analisis_produccion.md`, final de "14-dic").**
+  **Gpvm: prohibido correr pasadas** (aviso de los admins del 14-dic; todo a justIN: `highlandAnalysis/justin/pack_analysis.sh`,
+  `pdsp_ana.jobscript`, `submit_ana.sh`, `fetch_ana.sh`; receta en `recetas.md`). **d01k completa en local** (justIN 24071,
+  700/700, 138.408 minitrees, 0 perdidos; juntada en `mc/` y `data/`). **Validación de la corrección del dE/dx con la d01k**
+  (`cmp_corr_pass.C`, `claude/plots/corr_d01k/`): cuerpo, intpeak y Michel cierran; `dedx_stop` 0,965-0,981 (antes 0,883);
+  **`k_dedx` peor que sin corregir** (1,06-1,10). Causa (`kd_matched.C`, `kdtail.C`): la saturación del modelo 2, función de
+  la carga, recortaba en el MC los solapes del vértice, que en datos no saturan (k_dedx x0,46 por encima de 20 MeV/cm). OJO:
+  las `_cal` de datos d01i van en ADC de datos (x0,978 para comparar). **Último intento (decisión del usuario): TRUESAT**
+  (saturación solo si la partícula true de la reco para y el hit está a < 5 cm de su final true; `0353406`, ya subido y
+  compilado en FNAL). Prueba en la grid (trozo 0000 de v100, 377 protones): dedx_stop idéntico, k_dedx alto recuperado.
+  **d01l = solo MC con TRUESAT, justIN 24099** (650 trozos, lanzado ~18:00 CST del 14-dic; índice `ana_d01l_index.txt` ya en
+  `claude/files/minitrees`; datos = d01k). **Mañana, en orden:** (1) `justin show-files --workflow-id 24099 | grep -oE
+  '\b(finding|unallocated|allocated|outputting|processed|notfound|failed)\b' | sort | uniq -c` (usuario); (2) el usuario copia:
+  `D=/exp/dune/data/users/miagarc/d01l_24099; mkdir -p $D && find /pnfs/dune/scratch/users/miagarc/fnal/24099 -type f \(
+  -name 'ana_*.root' -o -name 'anastats_*.txt' \) | sed 's|^/pnfs/|root://fndcadoor.fnal.gov:1094/pnfs/fnal.gov/usr/|' >
+  $D/urls.txt && xrdcp --parallel 4 --infiles $D/urls.txt $D/`; (3) yo, desde `claude/files/minitrees`: `rsync -a --partial
+  --exclude urls.txt miagarc@dunegpvm01.fnal.gov:$D/ ana_d01l_trozos/` y `NOFETCH=1 .../fetch_ana.sh 24099 ana_d01l_index.txt
+  d01l .`, `PASS=d01l after_pass.sh merge` (los datos d01l no existen: enlazar o usar los d01k); (4) `cmp_corr_pass.C` MC d01l
+  frente a datos d01k a 3/6/7 GeV (y frente a d01k para ver el cambio). **Criterio (usuario):** si k_dedx <= ~1,04-1,06 y
+  dedx_stop ~0,97, se queda TRUESAT; si no, MC sin corregir + recombinación y escala por run en datos + sistemático del pico de
+  Bragg, y "a pastar". Después: reentrenar el BDT (`after_pass.sh train`), umbrales (usuario), `validate`; desblindear B
+  (usuario). 1 GeV (24053-24055) sin mirar hoy. Todo subido (highlandPD hasta este handoff; highlandAnalysis `50ae9ef`).
+
 - **14-dic, ~10:50 CST: d01k MATADA entera** tras un aviso de los admins de FNAL (24 trabajos = 30 % de las gpvm de la
   colaboración, riesgo de ban). Comprobado: 0 procesos nuestros en gpvm01-09. Acabadas antes: v101, v102 y v105; el resto, a
   medias (trozos perdidos). **Se acabaron las pasadas en las gpvm: van a justIN** (jobscript del análisis por preparar; Andrew
@@ -35,7 +58,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   `cmp_corr_pass.C` (MC d01l frente a datos d01k, 3/6/7 GeV). Criterio (usuario): si k_dedx <= ~1,04-1,06 y dedx_stop ~0,97 se
   queda; si no, MC sin corregir + sistemático ("a pastar").
 
-- **14-dic, noche (handoff para el 15-dic; detalle en `analisis_produccion.md`, final de "14-dic"). d01k LANZADA a las 08:31 CST**
+- **14-dic, mañana (handoff viejo, SUPERADO por el de arriba: la d01k de las gpvm se mató; detalle en `analisis_produccion.md`, final de "14-dic"). d01k LANZADA a las 08:31 CST**
   en gpvm01-09 (`run_d01k.sh`, `8c61dde`; logs `d01k_gpvmNN.log`). A las 10:32 CST acabados v101, v102 y v105, sin errores;
   el más lento, el MC de 7 GeV en gpvm08. Máquinas: 3 procesos nuestros por máquina, sin colapsarlas (la carga alta es de otros).
   **Lo primero mañana:** `grep -H "acaba\|trozos\|Falló" d01k_gpvm*.log` (solo lectura) y, desde `claude/files/minitrees`,
