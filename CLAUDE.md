@@ -28,6 +28,12 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   minitrees, tarball `ana_d01k.tar.gz` = highland `238e653` + highlandPD `8c61dde`, el código de la d01k; prueba de un trozo:
   684 s, 1,3 GB). Traer con `fetch_ana.sh 24071 ana_d01k_index.txt d01k` desde `claude/files/minitrees` (índice ya en local);
   v101, v102 y v105 de las gpvm traídas a `mc/`. Luego `after_pass.sh merge` y `train`.
+- **14-dic, tarde-noche: d01k traída y validada (k_dedx no cierra: la saturación del modelo 2 recorta los solapes del
+  vértice; ver notas). Último intento (usuario): TRUESAT (saturación solo en el Bragg true), `0353406`. d01l SOLO MC en justIN:
+  workflow 24099** (650 trozos; índice en local `ana_d01l_index.txt`; datos = d01k). Al acabar: el usuario copia a
+  `/exp/dune/data/users/miagarc/d01l_24099` con xrdcp; rsync + `NOFETCH=1 fetch_ana.sh 24099 ana_d01l_index.txt d01l`, merge y
+  `cmp_corr_pass.C` (MC d01l frente a datos d01k, 3/6/7 GeV). Criterio (usuario): si k_dedx <= ~1,04-1,06 y dedx_stop ~0,97 se
+  queda; si no, MC sin corregir + sistemático ("a pastar").
 
 - **14-dic, noche (handoff para el 15-dic; detalle en `analisis_produccion.md`, final de "14-dic"). d01k LANZADA a las 08:31 CST**
   en gpvm01-09 (`run_d01k.sh`, `8c61dde`; logs `d01k_gpvmNN.log`). A las 10:32 CST acabados v101, v102 y v105, sin errores;
