@@ -29,6 +29,18 @@ struct CaloContext;
 /// calorimetry (HitsNoCalo of other hits, unassociated hits) only get the per-hit smearing, with the average a, as a relative
 /// smearing of the Integral (no charge is known for them; at the MIP r_Q ~ 1). The chi2 PID is recomputed.
 /// Random numbers seeded per event and particle (run, subrun, event, UniqueID): reproducible event by event.
+///
+/// MODEL 2 (14-dic-2026, test/phase2/calib_fit.C; selected by a line "MODEL 2" in the table). The diagnosis with quantiles
+/// (calib_quant.C) showed that (1) the data charge saturates at the Bragg peak (local density above ~24 x 10^4 e/cm, rr < 1.5 cm of
+/// stopping protons), which the r_Q table did not have; (2) below that, the data/MC charge ratio is the difference between the
+/// recombination of the data chain and that of the simulation, plus a small detector term; (3) the ratio is not a function of
+/// the charge of the hit but of the local ionization density. So, per MC hit:
+///
+///   X   = median of Q of the hit and of its +-NEIGHBORS neighbours along the particle (hits ordered by residual range, only to
+///         find the neighbours: no use of rr as a variable), the local density with less Landau fluctuation
+///   A   = Rrec(X) (c0 + c1 (X - X_MIP)),  Rrec(X) = Q_data/Q_sim at the same true dE/dx (data chain: ModBox ArgoNeuT +
+///         DataRecombination; simulation: ModBox ArgoNeuT; E fixed RECE), c0 such that A(X_MIP) = A_MIP (MIP anchor)
+///   Q'  = A Sat(A X) Q f_track (1 + t_L (|N(0,1)| - 0.67449)) + N(0, k a min(Q', QMAX)),  Sat(x) = (1 + (x/Q_s)^n)^(-1/n)
 class dEdxMCCorrection: public CorrectionBase {
 
 public:
@@ -44,9 +56,25 @@ public:
 
 protected:
 
-  void CorrectHit(AnaHitPD& hit, int ib, double fTrack, const CaloContext& ctx);
-  double Factor(int ib, double q, double fTrack);
+  void CorrectHit(AnaHitPD& hit, int ib, double fTrack, const CaloContext& ctx, double x);
+  double Factor(int ib, double q, double fTrack, double x);
   double AngleXZ(const Float_t* start, const Float_t* end, const Float_t* dir) const;
+
+public:
+  /// MODEL 2: local density X of each hit (median of the charge of the hit and its neighbours), in 10^4 e/cm, -1 without charge
+  std::vector<double> LocalDensity(const std::vector<AnaHitPD>& hits) const;
+  /// MODEL 2: Q_data/Q_sim at the same true dE/dx, at charge x (10^4 e/cm) of the simulation
+  double Rrec(double x) const;
+  /// MODEL 2: deterministic factor A(X) Sat(A(X) X) of the interval ib
+  double ModelFactor(int ib, double x) const;
+  int Model() const { return _model; }
+
+protected:
+  int _model;                                ///< 0: r_Q table (RQ lines); 2: MODEL 2
+  int _nw;                                   ///< MODEL 2: neighbours on each side for the local density
+  double _recE;                              ///< MODEL 2: field (kV/cm) of Rrec
+  std::vector<double> _mipX, _mipA, _c1, _qs, _n, _k, _tL;   ///< MODEL 2, per interval
+  std::vector<double> _rx, _ry;              ///< MODEL 2: Rrec tabulated
 
   std::vector<double> _angles;               ///< theta_XZ interval edges (deg)
   std::vector<double> _trkSmear, _hitSmear;  ///< per interval
