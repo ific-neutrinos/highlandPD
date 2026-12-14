@@ -440,5 +440,9 @@ del haz por defecto; las versiones con cortes del haz llevan el sufijo `_bq`.
   `FCL_TAG=1GeV`, 10 ficheros por trabajo): **23911 = MC v1_01** (772 trabajos), **23912 = v1_02** (742), **23913 = v1_03**
   (813). Recoger con `collect.sh <wf> mc 20261210_1GeV_v10X`. Esperan al prestage: v1_00 (97 % en disco: con 10 ficheros
   por trabajo un 3 % en cinta toca ~26 % de los trabajos), v1_04 (10 %), datos (20 %).
+- **Recogidos (11-dic):** 23911 -> `pdsp/mc/20261211_1GeV_01` (7.710/7.790), 23912 -> `_02` (7.414/7.504), 23913 -> `_03`
+  (8.129/8.200). Prestage acabado (12-dic, 100 % en disco). **Lanzados el 14-dic** (mismo tarball y opciones):
+  **24053 = MC v1_00** (503 trabajos), **24054 = v1_04** (608), **24055 = datos** (1.002; 10.013 ficheros). Al acabar:
+  `collect.sh`, `summarize.sh` de los seis y copia a persistent.
 - En el análisis: la traza primaria del haz ya puede ser candidato (`Compute`), pero los mu del haz de 1 GeV (~4 m) caen
   fuera de `kPMax` (600 MeV/c de rango de mu) y su inicio está en la cara frontal: hace falta un modo de 1 GeV.
