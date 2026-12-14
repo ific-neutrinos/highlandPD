@@ -42,6 +42,12 @@ struct CaloContext;
 ///         DataRecombination; simulation: ModBox ArgoNeuT; E fixed RECE), c0 such that A(X_MIP) = A_MIP (MIP anchor)
 ///   (f_track = 1 + N(0, TRKSMEAR): per period, from the TRKSMEARP line of the nominal beam momentum of the event, if any)
 ///   Q'  = A Sat(A X) Q f_track (1 + t_L (|N(0,1)| - 0.67449)) + N(0, k a min(Q', QMAX)),  Sat(x) = (1 + (x/Q_s)^n)^(-1/n)
+///
+/// TRUESAT pStop dSat (14-dic-2026, optional line): Sat only on the hits of the true Bragg peak. The saturation of the data charge
+/// is a property of the ionization density of ONE particle (stopping protons), not of the collected charge: applied to every hit
+/// with high charge it also cut the vertex overlaps, which in data do not saturate (k_dedx, test/phase2/kd_matched.C). With this
+/// line, Sat is applied only to the hits whose particle's true particle (TrueObject) stops (MomentumEnd < pStop GeV) and that are
+/// at less than dSat cm (SCE corrected hit position) from its true end; the rest get A Q only. Without the line, Sat everywhere.
 class dEdxMCCorrection: public CorrectionBase {
 
 public:
@@ -57,8 +63,8 @@ public:
 
 protected:
 
-  void CorrectHit(AnaHitPD& hit, int ib, double fTrack, const CaloContext& ctx, double x);
-  double Factor(int ib, double q, double fTrack, double x);
+  void CorrectHit(AnaHitPD& hit, int ib, double fTrack, const CaloContext& ctx, double x, bool sat = true);
+  double Factor(int ib, double q, double fTrack, double x, bool sat = true);
   double AngleXZ(const Float_t* start, const Float_t* end, const Float_t* dir) const;
 
 public:
@@ -67,7 +73,9 @@ public:
   /// MODEL 2: Q_data/Q_sim at the same true dE/dx, at charge x (10^4 e/cm) of the simulation
   double Rrec(double x) const;
   /// MODEL 2: deterministic factor A(X) Sat(A(X) X) of the interval ib
-  double ModelFactor(int ib, double x) const;
+  double ModelFactor(int ib, double x, bool sat = true) const;
+  /// TRUESAT: whether the hit gets the saturation (true Bragg peak of its particle's true particle); always true without TRUESAT
+  bool SatGate(const AnaHitPD& hit, const AnaTrueParticleB* truePart) const;
   int Model() const { return _model; }
 
 protected:
@@ -80,6 +88,7 @@ public:
 protected:
   int _nw;                                   ///< MODEL 2: neighbours on each side for the local density
   double _recE;                              ///< MODEL 2: field (kV/cm) of Rrec
+  double _truePStop, _trueDSat;              ///< TRUESAT (pStop GeV, dSat cm); -1: saturation on every hit
   std::vector<double> _mipX, _mipA, _c1, _qs, _n, _k, _tL;   ///< MODEL 2, per interval
   std::vector<double> _rx, _ry;              ///< MODEL 2: Rrec tabulated
 

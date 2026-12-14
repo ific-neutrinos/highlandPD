@@ -10,6 +10,7 @@
 MODEL 2
 NEIGHBORS 2
 RECE 0.525
+TRUESAT 0.2 5   # 14-dic: saturación solo en el pico de Bragg true (MomentumEnd < 0,2 GeV, hit a < 5 cm del final true)
 ANGLES 0 15 30 45 60 90
 TRKSMEAR 0.0228 0.0179 0.0185 0.0221 0.0275   # 6 GeV, por defecto (calib_trksmear.C, 14-dic: covarianza robusta de las dos mitades)
 # smearing coherente por traza de cada periodo (momento nominal del haz del MC, GeV): la anchura robusta de la escala común de

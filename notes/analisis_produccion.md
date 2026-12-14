@@ -1347,3 +1347,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   misma cola que el MC sin corregir: **el modelo 2 satura en el MC hits que en datos no se saturan**. El ajuste solo vio carga
   alta en el pico de Bragg de protones aislados, y la saturación como función de la carga (hit y vecinos) no distingue eso de
   un solape en el vértice.
+- **Último intento (decisión del usuario, 14-dic): saturación según la ionización verdadera.** Verdad disponible
+  (`truth_coverage.C`, `truth_gate.C`, 50 minitrees): el `TrueID` del hit falta a menudo (45 % de hits con Q > 25 sin
+  partícula true guardada), pero la verdad de la partícula RECO (`TrueObject`) está siempre. Puerta: Sat solo si su partícula
+  true para (MomentumEnd < 0,2 GeV) y el hit está a < 5 cm (posición con SCE) de su final true; distancia hit-final true en el
+  pico de Bragg: mediana 1,5 cm, p75 2,2. Hits de carga alta del inicio de trazas largas de la beam slice (solapes del
+  vértice): pasan el 4 %. Implementado: línea `TRUESAT 0.2 5` en `dEdxMC_charge.dat` (`dEdxMCCorrection::SatGate`; sin la
+  línea, como antes). Prueba local (50 minitrees de MC, `kd_matched.C` base -> TRUESAT, 93 protones limpios): dedx_stop
+  idéntico (1,000 en todos los intervalos: el pico de Bragg de la calibración sigue saturado) y k_dedx alto recuperado (x1,4-1,7,
+  la inversa de lo que quitaba). Siguiente: pasada d01l SOLO de MC en justIN (los datos no cambian: d01k) y `cmp_corr_pass.C`.

@@ -21,7 +21,7 @@ dEdxMCCorrection::dEdxMCCorrection(const std::string& file){
   const std::string fname = file.empty() ? pd::DataDir("pdCorrections") + "/dEdxMC_charge.dat" : file;
   std::ifstream in(fname.c_str());
   if(!in)throw std::runtime_error("dEdxMCCorrection: cannot open " + fname);
-  _hitQMax = 16; _model = 0; _nw = 2; _recE = 0.525;
+  _hitQMax = 16; _model = 0; _nw = 2; _recE = 0.525; _truePStop = -1; _trueDSat = -1;
   std::string line;
   std::vector<std::vector<std::pair<double,double> > > pts;
   auto perBin = [&](std::istringstream& ss, std::vector<double>& v, const std::string& key){
@@ -41,6 +41,7 @@ dEdxMCCorrection::dEdxMCCorrection(const std::string& file){
     else if(key == "MODEL")ss >> _model;
     else if(key == "NEIGHBORS")ss >> _nw;
     else if(key == "RECE")ss >> _recE;
+    else if(key == "TRUESAT")ss >> _truePStop >> _trueDSat;
     else if(key == "DET")perBin(ss, _c1, key);
     else if(key == "HITSCALE")perBin(ss, _k, key);
     else if(key == "SKEW")perBin(ss, _tL, key);
@@ -101,12 +102,23 @@ double dEdxMCCorrection::Rrec(double x) const{
 }
 
 //********************************************************************
-double dEdxMCCorrection::ModelFactor(int ib, double x) const{
+double dEdxMCCorrection::ModelFactor(int ib, double x, bool sat) const{
 //********************************************************************
 
   const double c0 = _mipA[ib]/Rrec(_mipX[ib]);
   const double a = Rrec(x)*(c0 + _c1[ib]*(x - _mipX[ib]));
+  if(!sat)return a;
   return a*std::pow(1 + std::pow(a*x/_qs[ib], _n[ib]), -1./_n[ib]);
+}
+
+//********************************************************************
+bool dEdxMCCorrection::SatGate(const AnaHitPD& hit, const AnaTrueParticleB* t) const{
+//********************************************************************
+
+  if(_truePStop < 0)return true;
+  if(!t || t->MomentumEnd >= _truePStop)return false;
+  const double dx = hit.Position.X() - t->PositionEnd[0], dy = hit.Position.Y() - t->PositionEnd[1], dz = hit.Position.Z() - t->PositionEnd[2];
+  return dx*dx + dy*dy + dz*dz < _trueDSat*_trueDSat;
 }
 
 //********************************************************************
@@ -163,13 +175,13 @@ double dEdxMCCorrection::AngleXZ(const Float_t* s, const Float_t* e, const Float
 }
 
 //********************************************************************
-double dEdxMCCorrection::Factor(int ib, double q, double fTrack, double x){
+double dEdxMCCorrection::Factor(int ib, double q, double fTrack, double x, bool sat){
 //********************************************************************
 
   double q2;
   if(_model == 2){
     // same order of operations as calib_fit.C (gModel 2)
-    q2 = ModelFactor(ib, x > 0 ? x : q)*q*fTrack;
+    q2 = ModelFactor(ib, x > 0 ? x : q, sat)*q*fTrack;
     q2 *= 1 + _tL[ib]*(std::fabs(_random.Gaus(0, 1)) - 0.67449);
     q2 += _k[ib]*_hitSmear[ib]*std::min(q2, _hitQMax)*_random.Gaus(0, 1);
   }
@@ -183,12 +195,12 @@ double dEdxMCCorrection::Factor(int ib, double q, double fTrack, double x){
 }
 
 //********************************************************************
-void dEdxMCCorrection::CorrectHit(AnaHitPD& hit, int ib, double fTrack, const CaloContext& ctx, double x){
+void dEdxMCCorrection::CorrectHit(AnaHitPD& hit, int ib, double fTrack, const CaloContext& ctx, double x, bool sat){
 //********************************************************************
 
   if(hit.dQdx <= 0)return;
   const double q = hit.dQdx/RecombinationDataCorrection::kCcalMC*1e-4;
-  const double f = Factor(ib, q, fTrack, x);
+  const double f = Factor(ib, q, fTrack, x, sat);
   hit.dQdx *= f;
   if(hit.Integral > 0)hit.Integral *= f;
   if(hit.dEdx < 0 || hit.dEdx > 1000)return;   // dE/dx not valid in the reconstruction: left as it is
@@ -229,6 +241,8 @@ void dEdxMCCorrection::Apply(AnaSpillC& spillC){
     // coherent scale of the track, common to its hits (and to those of its forced track)
     const int ib = AngleBin(AngleXZ(part->PositionStart, part->PositionEnd, part->DirectionStart));
     const double fTrack = 1 + _random.Gaus(0, TrackSmear(ib, pmom));
+    // TRUESAT: true particle of the reconstructed particle, for the saturation only on its true Bragg peak
+    const AnaTrueParticleB* truePart = static_cast<const AnaTrueParticleB*>(part->TrueObject);
 
     // factor applied to each corrected hit, to propagate it to the same hit in HitsNoCalo
     std::map<Int_t, double> fac;
@@ -237,7 +251,7 @@ void dEdxMCCorrection::Apply(AnaSpillC& spillC){
       const std::vector<double> xd = _model == 2 ? LocalDensity(part->Hits[2]) : std::vector<double>(part->Hits[2].size(), -1);
       for(size_t i = 0; i < part->Hits[2].size(); i++){
         AnaHitPD& h = part->Hits[2][i];
-        const double q0 = h.dQdx; CorrectHit(h, ib, fTrack, ctx, xd[i]);
+        const double q0 = h.dQdx; CorrectHit(h, ib, fTrack, ctx, xd[i], SatGate(h, truePart));
         if(q0 > 0)fac[h.UniqueID] = h.dQdx/q0;
       }
     }
@@ -248,7 +262,7 @@ void dEdxMCCorrection::Apply(AnaSpillC& spillC){
       const std::vector<double> xd = _model == 2 ? LocalDensity(ft.Hits[2]) : std::vector<double>(ft.Hits[2].size(), -1);
       for(size_t i = 0; i < ft.Hits[2].size(); i++){
         AnaHitPD& h = ft.Hits[2][i];
-        const double q0 = h.dQdx; CorrectHit(h, ibf, fTrack, ctx, xd[i]);
+        const double q0 = h.dQdx; CorrectHit(h, ibf, fTrack, ctx, xd[i], SatGate(h, truePart));
         if(q0 > 0 && !fac.count(h.UniqueID))fac[h.UniqueID] = h.dQdx/q0;
       }
       pdAnaUtils::RecomputeChi2PID(ft);
