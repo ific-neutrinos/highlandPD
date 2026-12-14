@@ -1231,3 +1231,20 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   intervalos: el ancla de la MIP decidida coincide con la recombinación pura. Q_s ~ 22-26 (tope duro a 0-30 grados, suave a
   ángulos grandes). Probados y descartados: nodos libres (pico artificial), cola de Landau (el ajuste la deja en 0),
   saturación solo del núcleo (peor). Figuras para elegir: `claude/plots/calib_models/` (`calib_plots.C`).
+- **Decisión del usuario (14-dic): modelo 2 nominal** (modelo 1 = variación para el sistemático). Tabla nueva por defecto
+  `src/pdCorrections/data/dEdxMC_charge.dat` (`MODEL 2`, parámetros de `calib/fitm2_ib*_par.txt`); la de la d01j guardada en
+  `dEdxMC_charge_d01j.dat`. **Prueba local de la librería** (`calib_libtest.C`, 50 minitrees de `around_mc.txt`, volcados sin
+  corregir / nominal / tabla determinista sin fluctuaciones): factor por hit = macro con desviación máxima 2e-6 en las 1.005
+  trazas con hits; dE/dx con el campo local frente a E fijo: mediana 1,000, p16-p84 +-0,4 %; cuantiles por rodaja
+  librería/macro dentro de la estadística (media de medias 0,9985-1,0031 con cuatro semillas). Ojo: varios
+  `run_dump_stopping_hits.C` a la vez compilan el mismo .so de ACLiC y se rompen: compilar una vez antes.
+- **`dedx_stop` (media del dE/dx a rr < 5 cm) con el modelo 2 (`calib_dedxstop.C`, logs `calib/dedxstop_b{0,1}.log`):**
+  mediana MC/datos +2 a +4 % (S_lo, rr < 1,5: +3-5 %; S_hi, rr 1,5-5: +1-2 %); anchura igual a 0-30 grados y **10-15 % más
+  estrecha en el MC a 30-90**. Las anchuras de cada zona por separado casan: lo que falta es la **correlación entre la zona
+  topada y el resto de la traza**: corr(S_lo, S_hi) datos 0,25-0,30, MC sin corregir 0,21-0,30, modelo 2 0,13-0,20 y ~0 a
+  45-90. La culpa es de la saturación con la densidad local X (sin ella la correlación vuelve a 0,25-0,31; con la Q del propio
+  hit se pasa, 0,39-0,47): en datos el tope varía de traza a traza. El tope de datos no depende de la deriva (24,7-24,8 de
+  |x| 0 a 160 cm). Con +-1 vecino (`calib/fitm2nw1_*`): correlación más cerca de datos y anchura algo mejor a 30-45, pero chi2
+  de los cuantiles por hit el doble y S_lo peor: se queda +-2 (nominal), +-1 como variación. Además, la anchura de la escala
+  por traza en el cuerpo (mediana de Q a rr 5-30) sale 12-14 % mayor en el MC a 0-30 grados: TRKSMEAR (4,7 / 4,3 %) quizá
+  grande; **pendiente**: volver a medirlo con la covarianza de las dos mitades sobre el MC del modelo 2 y reajustar k_hit, t_L.
