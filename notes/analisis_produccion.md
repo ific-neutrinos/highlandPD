@@ -1324,3 +1324,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   1,067: signo opuesto, actividad del inicio, no se fuerza: va al sistemático del BDT por muestras de control). 7 GeV:
   cósmicos +2-4 % en dE/dx (la escala por run viene de protones en otra región). Pendiente (usuario): decidir el sistemático
   por variable y qué hacer con k_dedx.
+- **Por qué k_dedx empeora con la d01k (14-dic, `kdtail.C`, 6 GeV, protones limpios, fracción de k_dedx > 15 MeV/cm):**
+  datos 17,6 % (trazas), MC d01i 17,2 %, d01j 15,8 %, **d01k 5,5 %**; igual con partículas largas que SALEN del vértice
+  (L > 20: datos 16,8, MC i 16,1, k 5,2: no hay pico de Bragg en su inicio) y en cósmicos con T0 (7,4 / 7,8 / 2,2). El MC
+  sin corregir ya reproducía la cola: **la saturación del modelo 2 (función de la carga del hit y sus vecinos) recorta en el
+  MC hits de carga alta que en datos NO se saturan** (solapes en el vértice). En datos el tope solo aparece en el pico de
+  Bragg de partículas que paran: depende de la densidad de ionización de UNA partícula, no de la carga recogida. La
+  construcción cierra solo en la población con la que se ajustó (protones aislados que paran, sin nada en la parada). Además,
+  en esta muestra k_dedx mide la actividad del vértice de la interacción: el pico de MIP sale datos/MC 0,8 igual en d01i y
+  d01k (composición, modelo hadrónico; no es calibración). Opciones para el usuario en la conversación del 14-dic.
