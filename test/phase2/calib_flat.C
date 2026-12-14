@@ -11,7 +11,7 @@
 //       "mc/prot_mc_v100.root,...", "mc/xs_v100to105d01h.root", "calib/flat.root")'
 #include "stopping_protons_angle.C"
 
-void FillFlat(const char* dump, const char* xs, int isMC, TTree* out, double tmCut, double hsegMax, int& itrk,
+void FillFlat(const char* dump, const char* xs, int isMC, TTree* out, double tmCut, double hsegMax, double facesStartMin, int& itrk,
               Int_t& oS, Int_t& oTrk, Int_t& oRun, Int_t& oIb, Float_t& oThXZ, Float_t& oThYZ, Float_t& oAlpha, Float_t& oXStop,
               Int_t& oBragg, Int_t& oTPdg, Int_t& oTProc, Float_t& oRR, Float_t& oQ, Float_t& oDedx, Float_t& oPitch, Float_t& oHX,
               Int_t& oNh){
@@ -40,7 +40,7 @@ void FillFlat(const char* dump, const char* xs, int isMC, TTree* out, double tmC
     t->GetEntry(i);
     int nGood = 0; for(size_t k = 0; k < dedx->size(); k++)if((*dedx)[k] > 0 && (*rrStop)[k] >= 0)nGood++;
     const double gap = std::min(std::fabs(zStop - 230.), std::fabs(zStop - 462.));
-    if(nGood < 5 || facesStart <= 10 || facesStop <= 10 || gap <= 10)continue;
+    if(nGood < 5 || facesStart <= facesStartMin || facesStop <= 10 || gap <= 10)continue;
     if(ndau != 0 || ndauTrk != 0 || ndauShw != 0 || arNMich[1] != 0 || nMichOwn != 0)continue;
     if(TagTruncMean(*dedx, *rrStop) <= tmCut || (dEndStop >= 0 && dEndStop <= 10))continue;
     nSel++;
@@ -73,7 +73,8 @@ void FillFlat(const char* dump, const char* xs, int isMC, TTree* out, double tmC
 }
 
 void calib_flat(const char* dumpData, const char* xsData, const char* dumpMC, const char* xsMC, const char* outFile,
-                double tmCut = 3.0, double hsegMax = 10.){
+                double tmCut = 3.0, double hsegMax = 10., double facesStartMin = 10.){
+  // facesStartMin (14-dic): -1e9 para la partícula del haz (protones del haz de 1 GeV, volcado con sample = 3), que empieza en la cara
   TFile fo(outFile, "RECREATE");
   TTree* out = new TTree("hits", "hits de protones secundarios que paran (seleccion de stopping_protons_angle.C)");
   Int_t s, trk, run, ib, bragg, tpdg, tproc, nh; Float_t thxz, thyz, alpha, xstop, rr, q, dedx, pitch, hx;
@@ -82,7 +83,7 @@ void calib_flat(const char* dumpData, const char* xsData, const char* dumpMC, co
   out->Branch("tpdg", &tpdg); out->Branch("tproc", &tproc); out->Branch("rr", &rr); out->Branch("q", &q); out->Branch("dedx", &dedx);
   out->Branch("pitch", &pitch); out->Branch("hx", &hx); out->Branch("nh", &nh);
   int itrk = 0;
-  FillFlat(dumpData, xsData, 0, out, tmCut, hsegMax, itrk, s, trk, run, ib, thxz, thyz, alpha, xstop, bragg, tpdg, tproc, rr, q, dedx, pitch, hx, nh);
-  FillFlat(dumpMC, xsMC, 1, out, tmCut, hsegMax, itrk, s, trk, run, ib, thxz, thyz, alpha, xstop, bragg, tpdg, tproc, rr, q, dedx, pitch, hx, nh);
+  FillFlat(dumpData, xsData, 0, out, tmCut, hsegMax, facesStartMin, itrk, s, trk, run, ib, thxz, thyz, alpha, xstop, bragg, tpdg, tproc, rr, q, dedx, pitch, hx, nh);
+  FillFlat(dumpMC, xsMC, 1, out, tmCut, hsegMax, facesStartMin, itrk, s, trk, run, ib, thxz, thyz, alpha, xstop, bragg, tpdg, tproc, rr, q, dedx, pitch, hx, nh);
   fo.cd(); out->Write(); fo.Close();
 }

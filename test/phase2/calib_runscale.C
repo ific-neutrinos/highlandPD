@@ -26,11 +26,16 @@ namespace crs {
   double MedErr(std::vector<float> v){ std::sort(v.begin(), v.end()); const size_t n = v.size(); const double s = 0.5*(v[size_t(0.84*n)] - v[size_t(0.16*n)]); return 1.2533*s/std::sqrt((double)n); }
 }
 
-void calib_runscale(const char* flats, const char* outTable, int minHitsBin = 400){
+// lnBias (14-dic): por fichero, separados por comas, el sesgo de muestra en ln (calib_mcbias.C) que se resta del cociente de
+// sus runs: 0 para los protones secundarios (3, 6, 7 GeV); el de los protones del haz para flat_1GeV.root
+void calib_runscale(const char* flats, const char* outTable, int minHitsBin = 400, const char* lnBias = ""){
   using namespace crs;
   std::map<int, std::vector<float>> D[NX];   // por run
   std::vector<float> Ref[NX];                // datos de 6 GeV (primer fichero)
   TObjArray* fl = TString(flats).Tokenize(",");
+  std::vector<double> bias(fl->GetEntries(), 0.);
+  { TObjArray* bl = TString(lnBias).Tokenize(","); for(int i = 0; i < bl->GetEntries() && i < (int)bias.size(); i++)bias[i] = TString(((TObjString*)bl->At(i))->GetString()).Atof(); }
+  std::map<int, double> runBias;   // ln, por run
   for(int fi = 0; fi < fl->GetEntries(); fi++){
     TFile f(((TObjString*)fl->At(fi))->GetString()); TTree* t = (TTree*)f.Get("hits");
     Int_t s, ib, bragg, run; Float_t rr, q, xs;
@@ -41,7 +46,7 @@ void calib_runscale(const char* flats, const char* outTable, int minHitsBin = 40
       t->GetEntry(i);
       if(s != 0 || !bragg || ib > 2 || q <= 0 || rr < 3 || rr >= 30)continue;
       int k = -1; for(int j = 0; j < NX; j++)if(std::fabs(xs) >= kX[j] && std::fabs(xs) < kX[j + 1])k = j; if(k < 0)continue;
-      D[k][run].push_back(q); if(fi == 0)Ref[k].push_back(q);
+      D[k][run].push_back(q); if(fi == 0)Ref[k].push_back(q); runBias[run] = bias[fi];
     }
   }
   double ref[NX], refE[NX];
@@ -58,7 +63,7 @@ void calib_runscale(const char* flats, const char* outTable, int minHitsBin = 40
     for(int k = 0; k < NX; k++){
       auto it = D[k].find(r.first); if(it == D[k].end() || (int)it->second.size() < minHitsBin)continue;
       const double m = Med(it->second), e = std::hypot(MedErr(it->second)/m, refE[k]);
-      const double y = std::log(m/ref[k]), xc = 0.5*(kX[k] + kX[k + 1]), d = (kXAnode - xc)/kXAnode, w = 1/(e*e);
+      const double y = std::log(m/ref[k]) - runBias[r.first], xc = 0.5*(kX[k] + kX[k + 1]), d = (kXAnode - xc)/kXAnode, w = 1/(e*e);
       dmin = std::min(dmin, d); S += w; Sx += w*d; Sy += w*y; Sxx += w*d*d; Sxy += w*d*y; xx.push_back(d); yy.push_back(y); ww.push_back(w);
     }
     if(xx.size() < 1)continue;

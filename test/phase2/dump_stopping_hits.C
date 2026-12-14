@@ -24,6 +24,8 @@
 
 // 10-dic: sample = 1: cósmicos que paran CON T0 (fuera de la beam slice, IsClearCosmic, T0, chi2 de mu en [0, 20), como isCos
 // de dataMC_bdtcontrol.C) en vez de los secundarios de la beam slice: ancla de la MIP medida en carga (dQdx)
+// 14-dic: sample = 3: la partícula del haz (BeamOrigin e isPandora) en vez de los secundarios: protones del haz de 1 GeV, para
+// la escala de la carga de los runs de 1 GeV (calib_runscale.C)
 // 14-dic: dataScale = tabla de la escala de la carga de datos por run y deriva (dataChargeScale.dat, como ApplyDataChargeScale
 // de la producción); "" sin ella
 int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, bool applySCE = true, bool applyRecomb = true, int sample = 0, bool applyMCCorr = true, const char* dataScale = ""){
@@ -89,10 +91,11 @@ int dump_stopping_hits(const char* list, const char* out, Long64_t maxEv = -1, b
       muCandUtils::MakeContext(ctx, normal, bunch->UnassociatedHits, spill->TrueParticles, beamTrue, isMC);
       for(const AnaParticlePD* p : normal){
         if(sample == 0 && (!p->BeamOrigin || p->isPandora))continue;   // secundarios de la beam slice (sin la partícula del haz)
-        if(sample >= 1 && p->BeamOrigin)continue;                        // cósmicos: fuera de la beam slice (2: sin exigir T0)
+        if((sample == 1 || sample == 2) && p->BeamOrigin)continue;       // cósmicos: fuera de la beam slice (2: sin exigir T0)
+        if(sample == 3 && !(p->BeamOrigin && p->isPandora))continue;     // la partícula del haz (protones del haz de 1 GeV)
         muCandUtils::Candidate c;
         if(!muCandUtils::Compute(p, ctx, c))continue;
-        if(sample >= 1 && !(c.clearCosmic == 1 && (sample == 2 || c.hasT0) && c.chi2mu >= 0 && c.chi2mu < 20))continue;
+        if((sample == 1 || sample == 2) && !(c.clearCosmic == 1 && (sample == 2 || c.hasT0) && c.chi2mu >= 0 && c.chi2mu < 20))continue;
         t0 = c.t0; xStop = c.stopX;
         if(std::max(c.facesA, c.facesB) < 10 || muCandCuts::AxisMin(c) > 150)continue;   // preselección del módulo, como en xs
         const bool b = c.stopAtB;

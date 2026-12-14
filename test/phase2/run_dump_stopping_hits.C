@@ -1,6 +1,7 @@
 // Carga highlandPD y corre dump_stopping_hits.C (con el entorno de highland y highlandPD cargado).
 //   root -l -b -q 'test/phase2/run_dump_stopping_hits.C("lista.txt", "salida.root")'
-//   sample: 0 secundarios de la beam slice (protones), 1 cósmicos que paran con T0 (ancla de la MIP en carga)
+//   sample: 0 secundarios de la beam slice (protones), 1 cósmicos que paran con T0 (ancla de la MIP en carga), 3 la partícula
+//   del haz (protones del haz de 1 GeV)
 //   applyMCCorr (11-dic): dEdxMCCorrection en MC y dataChargeUnits en datos, como la d01j (por defecto)
 //   dataScale (14-dic): tabla de la escala de la carga de datos por run y deriva (src/pdCorrections/data/dataChargeScale.dat)
 //   applySCE / applyRecomb: SCE geométrico y recombinación de datos, como en la producción (por defecto, los dos)
