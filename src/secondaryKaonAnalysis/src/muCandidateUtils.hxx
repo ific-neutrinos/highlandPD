@@ -7,7 +7,7 @@
 //
 // Uso: MakeContext una vez por evento (partículas del bunch, hits no asociados, truth, haz) y Compute para cada
 // partícula; Compute devuelve false si la partícula no es candidato (preselección: longitud y extremos válidos, p de
-// rango de mu en [kPMin, kPMax] MeV/c). Las variables y su significado, en Candidate.
+// rango de mu en [kPMin, ctx.pMax] MeV/c; ctx.pMax = kPMax salvo en el modo de 1 GeV). Las variables y su significado, en Candidate.
 //
 // Eventos con volcado completo (AnaEventInfoPD::FullDump, MC con un K+ en la cadena del haz): el módulo guarda
 // completos todos los PFParticles, más de lo que guardaría en un evento normal (y en datos). Para tratarlos como uno
@@ -40,6 +40,7 @@ namespace muCandUtils {
   const TVector3 kAxisDir = TVector3(-0.18, -0.20, 0.96).Unit();
   const double kAxisLength = 700.;
   const double kPMin = 100., kPMax = 600.;      // MeV/c, candidato amplio
+  const double kPMax1GeV = 1500.;               // MeV/c, modo de 1 GeV (muestras de control: mu del haz que paran)
   const double kWinMin = 180., kWinMax = 300.;  // MeV/c, ventana del módulo (MuCandidateLength)
   const double kNear = 10.;                     // cm, actividad en un extremo
   const double kBragg = 5.;                     // cm, dE/dx en el extremo
@@ -1118,6 +1119,9 @@ namespace muCandUtils {
     std::map<int, AnaTrueParticleB*> byID;
     const AnaTrueParticleB* beamTrue = nullptr;  // partícula true del haz que dispara
     int isMC = 1;
+    // Máximo del p de rango de mu del candidato: kPMax; en las muestras de control de 1 GeV (NominalBeamMom < 1,5 GeV/c,
+    // GetMuCandidatesAction), kPMax1GeV, para que los mu del haz (hasta ~4 m) sean candidatos
+    double pMax = kPMax;
     // MC: "vértice perfecto" en el sistema de la reconstrucción: el último hit (plano 2, con posición 3D) que la truth
     // atribuye a la partícula del haz, a lo largo del eje del haz. Es donde el haz deja de depositar carga, con las
     // mismas distorsiones (SCE) que las trazas: sirve para saber qué daría un buscador de vértice perfecto.
@@ -1271,7 +1275,7 @@ namespace muCandUtils {
     const Float_t* pb = isTrk ? p->PositionEnd : ft->PositionEnd;
     if(L <= 0 || !Valid(pa) || !Valid(pb))return false;
     const double pr = MuRangeP(L);
-    if(pr < kPMin || pr > kPMax)return false;
+    if(pr < kPMin || pr > ctx.pMax)return false;
     const TVector3 a = V(pa), b = V(pb);
     c = Candidate();
     c.part = p;

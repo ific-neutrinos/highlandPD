@@ -96,6 +96,8 @@ bool GetMuCandidatesAction::Apply(AnaEventC& eventC, ToyBoxB& boxB) const{
     // Lo que se calcula una vez por evento (beam slice, vértice, nube de puntos 3D, mapas de partículas)
     muCandUtils::EventContext ctx;
     muCandUtils::MakeContext(ctx, vparts, event.UnassociatedHits, trueParts, beamTrue, isMC);
+    // Muestras de control de 1 GeV: los mu y protones del haz que paran son candidatos (p de rango hasta kPMax1GeV)
+    if(info && info->NominalBeamMom > 0 && info->NominalBeamMom < 1.5)ctx.pMax = muCandUtils::kPMax1GeV;
     if(view == 0){
       box.HasVertex = ctx.hasVtx;
       if(ctx.hasVtx){ box.VertexPos[0] = ctx.vtx.X(); box.VertexPos[1] = ctx.vtx.Y(); box.VertexPos[2] = ctx.vtx.Z(); }
@@ -103,7 +105,7 @@ bool GetMuCandidatesAction::Apply(AnaEventC& eventC, ToyBoxB& boxB) const{
       if(ctx.hasTVtx){ box.TrueVertexPos[0] = ctx.tvtx.X(); box.TrueVertexPos[1] = ctx.tvtx.Y(); box.TrueVertexPos[2] = ctx.tvtx.Z(); }
     }
 
-    // Cada partícula: Compute dice si es candidato (longitud y extremos válidos, p de rango de mu en [100, 600] MeV/c)
+    // Cada partícula: Compute dice si es candidato (longitud y extremos válidos, p de rango de mu en [100, 600] MeV/c, hasta 1500 a 1 GeV)
     // y calcula sus variables; después, la preselección geométrica del módulo
     for(const AnaParticlePD* p : vparts){
       muCandUtils::Candidate c;
