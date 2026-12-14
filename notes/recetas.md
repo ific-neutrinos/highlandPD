@@ -257,3 +257,22 @@ draw.Draw(data, mc, "cand_ar_nmichel10", 20, 0, 20, "candmu", pre, "", "AREA UND
 - `cand_level` lleva los umbrales con los que se corrió el análisis (caras 35): con los nuevos, escribir los cortes a mano
   como arriba (expresiones de cada corte en `test/phase2/dataMC_selection.C`, campo `pass`).
 - A ciegas: no dibujar `cand_prange` en la ventana [210, 245] en datos dentro de la slice.
+
+## Pasada del análisis en justIN (desde el 14-dic-2026: nunca más colas en las gpvm)
+
+Aviso de los admins (14-dic): 24 trabajos en las gpvm = 30 % de la colaboración. Las pasadas van a justIN
+(`highlandAnalysis/justin/`: `pack_analysis.sh`, `pdsp_ana.jobscript`, `submit_ana.sh`, `fetch_ana.sh`).
+
+```bash
+# FNAL, en el directorio de highlandPD (donde están las listas; el árbol compilado es el que va en el tarball)
+<highlandAnalysis>/justin/pack_analysis.sh <pasada> 200 mc_v100d01.txt:v100d01 data_7GeV.txt:data_7GeV ...
+justin get-token; INPUT_TAR_DIR_LOCAL=$(justin-cvmfs-upload ana_<pasada>.tar.gz)
+justin-test-jobscript --monte-carlo 1 --jobscript <highlandAnalysis>/justin/pdsp_ana.jobscript --env INPUT_TAR_DIR_LOCAL=$INPUT_TAR_DIR_LOCAL
+SITES=US_FNAL-FermiGrid <highlandAnalysis>/justin/submit_ana.sh <pasada> <N> $INPUT_TAR_DIR_LOCAL
+# local (solo lee en FNAL), desde claude/files/minitrees; se puede repetir mientras corre
+scp <fnal>:<highlandPD>/ana_<pasada>_index.txt . ; <highlandAnalysis>/justin/fetch_ana.sh <wf> ana_<pasada>_index.txt <pasada>
+```
+
+Etiqueta = nombre de la salida: `xs_<etiqueta>_<pasada>.root` en `mc/` o `data/` (`data_*`), los nombres de `run_d01k.sh`,
+así que `after_pass.sh merge|train|validate` sigue valiendo. Ensayado en local (14-dic) con `LOCAL_TEST=1` y un
+`justin-get-file` falso: salida correcta; un fichero que no abre se salta (como en las colas) y se cuenta en `badopen`.
