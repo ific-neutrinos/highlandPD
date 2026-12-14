@@ -20,7 +20,19 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (14-dic-2026; detalle en las notas)
 
-- **14-dic, tarde (detalle en `analisis_produccion.md`, final de "14-dic"). Calibración cerrada, d01k preparada y NO lanzada.**
+- **14-dic, noche (handoff para el 15-dic; detalle en `analisis_produccion.md`, final de "14-dic"). d01k LANZADA a las 08:31 CST**
+  en gpvm01-09 (`run_d01k.sh`, `8c61dde`; logs `d01k_gpvmNN.log`). A las 10:32 CST acabados v101, v102 y v105, sin errores;
+  el más lento, el MC de 7 GeV en gpvm08. Máquinas: 3 procesos nuestros por máquina, sin colapsarlas (la carga alta es de otros).
+  **Lo primero mañana:** `grep -H "acaba\|trozos\|Falló" d01k_gpvm*.log` (solo lectura) y, desde `claude/files/minitrees`,
+  `PASS=d01k test/phase2/after_pass.sh fetch`, luego `merge` y `train` (BDT `opt_bdt_k_cal` y `_h1`); umbrales: decisión del
+  usuario; luego `validate` (3, 6 y 7 GeV). **1 GeV:** 24053-24055 (MC v1_00, v1_04, datos) corriendo en justIN; al acabar,
+  collect/summarize de los seis workflows y la cadena de la validación de 1 GeV (escala de carga de sus runs con protones del
+  haz, `TRKSMEARP 1`, pasada xs de 1 GeV, `dataMC_bdtcontrol.C` con `beamMode = 1`). Preparado y probado en local: modo de
+  1 GeV (`d321c47`), `after_pass.sh` (`70e83d8`), calibración de 1 GeV (`d1a6234`), validación de 1 GeV (`ce8925c`).
+  **Objetivo de la semana (usuario): validar el BDT y desblindear B.** Pregunta abierta: si 1 GeV se retrasa, ¿desblindar con
+  3/6/7 GeV y el sistemático o esperar? Commits sin subir: `d321c47`, `70e83d8`, `d1a6234`, `ce8925c` y este (el push lo hace
+  el usuario; los volcados de 1 GeV en FNAL lo necesitan).
+- **14-dic, tarde. Calibración cerrada, d01k preparada (lanzada después, ver arriba).**
   MC: `dEdxMCCorrection` MODEL 2 (recombinación datos/simulación + saturación de la carga de datos en el pico de Bragg con la
   densidad local de los vecinos; smearing por traza por periodo `TRKSMEARP`), tabla `dEdxMC_charge.dat` (la de la d01j en
   `_d01j.dat`). Datos: escala de la carga por run y deriva (`dataChargeScale.dat`, `ApplyDataChargeScale`; 7 GeV deriva hasta

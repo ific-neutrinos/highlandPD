@@ -1297,3 +1297,19 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   y `calib_runscale.C` con los cuatro planos y `lnBias = "0,0,0,<ln del MC>"`. Orden cuando acaben 24053-24055: collect ->
   volcados de 1 GeV en FNAL (datos y MC) -> tabla con los runs de 1 GeV (y TRKSMEARP 1 con `calib_trksmear.C`) -> pasada xs
   de 1 GeV (datos y MC, código con la tabla nueva) -> validación con beamMode = 1.
+- **d01k LANZADA (14-dic, 08:31 CST)** en gpvm01-09 con `run_d01k.sh` (highlandPD `8c61dde`, compilado 08:21 CST; logs
+  `d01k_gpvmNN.log` con "empieza", "acaba" y "trozos de X borrados" = hadd bueno). Los logs muestran el modelo 2 con 3 periodos
+  y la escala de datos de 43 runs. Estado a las 10:32 CST: acabados v102 (09:14; 174.456.545 bytes, d01j 174.440.703), v101
+  (10:17) y v105 (10:19); siguen v100, v103, v104, 3 GeV v100 y v101, 7 GeV MC (27.284 minitrees, gpvm08, el más lento:
+  E/S, 18 % de CPU) y datos 6 GeV p01/p02 y 3 GeV p01. Carga de las máquinas (10:20 CST): 3 procesos nuestros por máquina,
+  <= 2,4 núcleos de 8 y ~4-5 GB de 23; las cargas altas de gpvm05/06/08/09 (10-20) son sobre todo de otros usuarios. Si la
+  gpvm08 apenas avanza, opción (decisión del usuario): pasar el MC de 7 GeV a una máquina libre.
+  **Al acabar:** `PASS=d01k test/phase2/after_pass.sh fetch` (repetible; en `claude/files/minitrees`), `merge`, `train`; el
+  usuario elige los umbrales; `PASS=d01k T1=.. T2=.. after_pass.sh validate`.
+- **1 GeV (14-dic):** 23911-23913 (v1_01, v1_02, v1_03) recogidos en `pdsp/mc/20261211_1GeV_0{1,2,3}`; lanzados por el usuario
+  24053 (MC v1_00, 503 trabajos), 24054 (v1_04, 608) y 24055 (datos, 1.002 trabajos, 10.013 ficheros), `FILES_PER_JOB=10
+  FCL_TAG=1GeV SITES=US_FNAL-FermiGrid`. Al acabar: collect y summarize de los seis, listas en FNAL, y el orden de arriba
+  (volcados sample 3 -> tabla -> pasada xs de 1 GeV -> validación beamMode = 1 -> persistent). Los volcados necesitan el push
+  de `d1a6234` y siguientes.
+- **Objetivo del usuario para esta semana: validar el BDT de la d01k y desblindear B** (decisión final suya). Pregunta abierta
+  al usuario: si la validación de 1 GeV se retrasa, ¿desblindar con 3/6/7 GeV y el sistemático, o esperar a 1 GeV?
