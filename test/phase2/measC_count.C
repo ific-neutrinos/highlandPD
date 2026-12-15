@@ -6,6 +6,7 @@
 // es su K madre true (cand_fmc_truek). Uniones > angJoin grados (fmc con un trozo anterior a < 3 cm y prevangle >
 // angJoin), que es donde se mide C, aparte. MC escalado a datos por evento (N_eventos datos / N_eventos MC).
 // Fuera de la beam slice (cand_pop 1; para C valen TODAS las K, usuario 15-dic): preselección axis_min < 150 y 0 <= chi2_mu
+// chi2KMax > 0: además chi2 de K de la fmc < chi2KMax (1-dic: < 10 limpia las parejas, pureza 55 -> 89 %).
 // < 20 (sin caras), BDT de fuera (13 variables: las 10 + axis, clear, slice_min) wOut/wOut2 > cutOut/cutOut2. Sin wOut, solo dentro.
 //   root -l -b -q 'measC_count.C+("mc/xs_v100to109d01l.root", "data/xs_data_6GeV_d01k.root", "mc/opt_bdt_l_cal/...xml",
 //        0.23, "mc/opt_bdt_l_cal_h1/...xml", 0.20, "mc/xs_v100to105d01l.root", "6 GeV")'
@@ -21,7 +22,7 @@
 
 int measC_count(const char* mc, const char* data, const char* w1, double cut, const char* w2, double cut2, const char* kfoldRef,
                 const char* tag = "", double pMin = 205, double pMax = 240, double dMax = 5, double lMin = 5, double angJoin = 20,
-                const char* wOut = "", double cutOut = 0.2, const char* wOut2 = "", double cutOut2 = 0.2){
+                const char* wOut = "", double cutOut = 0.2, const char* wOut2 = "", double cutOut2 = 0.2, double chi2KMax = -1){
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
   const char* vs[10] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak"};
@@ -66,15 +67,15 @@ int measC_count(const char* mc, const char* data, const char* w1, double cut, co
         double* C = c[side][pp];
         const bool isSig = side == 0 && sig[j] == 1;
         C[4]++; if(isSig)C[5]++;
-        if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
+        if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j] || (chi2KMax > 0 && fC2K[j] >= chi2KMax))continue;
         const bool ok = isSig && fTK[j] == 1, join = fPD[j] >= 0 && fPD[j] < 3 && fPA[j] > angJoin;
         C[0]++; if(ok)C[1]++; if(join){ C[2]++; if(ok)C[3]++; }
       }
     }
   }
   const double sc = nEv[1]/nEv[0];
-  printf("== C, parejas K -> mu %s (p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p, L > %.0f cm; dentro BDT > %.2f / %.2f%s)\n",
-         tag, pMin, pMax, dMax, lMin, cut, cut2, out ? Form(", fuera BDT > %.2f / %.2f", cutOut, cutOut2) : ", solo dentro");
+  printf("== C, parejas K -> mu %s (p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p%s, L > %.0f cm; dentro BDT > %.2f / %.2f%s)\n",
+         tag, pMin, pMax, dMax, chi2KMax > 0 ? Form(" y < %.0f", chi2KMax) : "", lMin, cut, cut2, out ? Form(", fuera BDT > %.2f / %.2f", cutOut, cutOut2) : ", solo dentro");
   printf("   eventos: MC %.0f, datos %.0f (MC x %.4f)\n", nEv[0], nEv[1], sc);
   const char* pn[3] = {"DENTRO de la beam slice", "FUERA", "TODAS"};
   for(int q = 0; q < (out ? 3 : 1); q++){
