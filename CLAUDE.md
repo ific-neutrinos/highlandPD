@@ -21,32 +21,31 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (15-dic-2026; detalle en las notas)
 
-- **HANDOFF PARA EL 16-DIC (lo primero; detalle en `analisis_produccion.md`, entradas del 15-dic, y `congelacion_B.md`).**
-  **B DESBLINDADA** a 3, 6 y 7 GeV (pasada d01l: MC con TRUESAT; datos d01k; BDT `opt_bdt_l_cal` 0,23 / gemelo `_h1` 0,20,
-  elegidos por el usuario). Nota de congelación `notes/congelacion_B.md` (regla: después de desblindar, todo cambio con los
-  dos resultados, sección 9). Cambios tras desblindar (usuario): MC de 6 GeV = v100-v109; **fondo del ajuste = plantilla
-  alisada exp(pol3) x N(1 + a u) (`bkgMode 4`)** (chi2 115,8 / 63,2 / 86,7 -> 54,4 / 42,2 / 57,0). **Resultado nominal
-  datos/MC (Y_reco, clase pi): 0,945 +- 0,090 / 0,894 +- 0,071 / 0,889 +- 0,094; cocientes dobles 6/3 0,945 +- 0,103 y
-  7/3 0,940 +- 0,114** (Bertini 10.6: 1,135 / 1,227; FTFP_BERT 11.2: 0,754 / 0,747). Logs `data/measB_data_{3,6,7}GeV_d01l_
-  unblind.log` (variantes `_tplbkg_`, `_cb_b4_`, `_cbw1_`, `_lo170_`, `_lo190_`, `_deg2_`, `_deg4_`); figuras
-  `claude/plots/measB_unblind/` (`plot_measB_unblind.C`, `plot_measB_Y.C`). **Sistemático del modelo del ajuste** (sección 6
-  de la congelación): 4,8 / 4,5 / 10,1 %; cocientes 3,3 % (6/3), 9,3 % (7/3). A 7 GeV domina el rango: el exceso de trazas
-  cortas en datos a 150-190 MeV/c (bandas 1,30 a 7, 1,17 a 6, 1,02 a 3 GeV; pi 77 % del fondo ahí) tira de N_K hacia abajo.
-  Forma de la señal: Crystal Ball doble (`fit_sigshape.C`, `mc/sigshape_d01l.txt`, `MEASB_SIGSHAPE`, `MEASB_FREEWIDTH`) no
-  mejora a la plantilla: variante. Haz de K: escala del momento como comprobación (7 GeV igual que los pi; 6 GeV 2,4 sigma),
-  no sirve para la anchura (no cierra ni en el MC); anchura en datos (haz de pi) w = 1,08 +- 0,07, compatible. 3 GeV: las K
-  del haz son la especie 3 (ambigua) y se separan con el TOF (hombro en 96,4 ns, ~1.440 K, pureza ~0,54; ~30-40 mu): posible
-  comprobación, no hecho.
-  **C (todas las K, sin BI, usuario):** BDT de fuera reentrenado con la d01l (`mc/opt_bdt_l_calout{,_h1}`, 13 variables;
-  **umbrales provisionales 0,24 / 0,29: decisión del usuario**). `measC_count.C`: parejas en datos 952 / 1.620 / 968 =
-  **3.540** (dentro 2.633, fuera 907), correctas esperadas ~1.935, uniones > 20 grados 1.092. **Fuera de la slice datos/MC
-  por evento 0,94 / 0,49 / 0,50** (los mu del BDT ya 1,01 / 0,61 / 0,57): normalización de lo de fuera en el MC de 6 y 7 GeV
-  (pileup del haz, cósmicos) por entender antes de usar su pureza.
-  **Siguiente (16-dic), propuesto:** (1) umbrales del BDT de fuera (usuario); (2) normalización de fuera de la slice a 6 y
-  7 GeV (tasa de cósmicos y pileup por evento, datos frente a MC); (3) exceso de trazas cortas a 7 GeV (reduce el
-  sistemático de B); (4) 1 GeV: el usuario hace collect/summarize de 24053-24055 (comandos dados), luego volcados por justIN,
-  calibración y validación con `beamMode = 1` (Michel). **Gpvm: prohibido correr pasadas (todo a justIN).** Commits sin
-  subir: 22 en highlandPD desde `0353406` (último `d940aba` + este); el push lo hace el usuario.
+- **HANDOFF PARA EL 16-DIC (actualizado 15-dic, tarde; lo primero).** Plan de trabajo: `notes/mapa_proyecto.md` (fases 0-4;
+  oficialmente en la fase 0, consolidar; hoy se avanzó la 1.2, haz y denominador). Detalle de hoy: `analisis_produccion.md`
+  (entradas del 15-dic: C con chi2_K, composición, final en z, momento de la BI, pesos del haz) y `congelacion_B.md` (6b, 6c).
+  **B desblindada** (d01l MC / d01k datos; BDT `opt_bdt_l_cal` 0,23 / `_h1` 0,20; fondo `bkgMode 4`): datos/MC 0,945 +- 0,090 /
+  0,894 +- 0,071 / 0,889 +- 0,094; cocientes 6/3 0,945 +- 0,103, 7/3 0,940 +- 0,114 (logs `data/measB_data_*_d01l_unblind.log`).
+  **Pesos del haz en highland (regla: sistemáticos numéricos con pesos y toys):** `BeamMomentumWeight` (nuevo, p_BI/p_nom),
+  `BeamCompositionWeight` (`beamComp_d01.dat`: mu x1,7-1,8, pi x0,85), `BeamPartIdEffWeight` (`_d01.dat`, unidades
+  arregladas, 3 GeV de Pandora); `beamw_corr`/`beamw_syst` por toy en todos los eventos (highland solo pesa los que pasan
+  una rama). **Decisión del usuario: corrección nominal + sistemático**; en el toy el peso SUSTITUYE a la corrección (no se
+  cuenta dos veces). `measB_data.C` (`beamW` 1/2, `toyOut`, `beamComp`) y `measB_beamsyst.C` (cocientes toy a toy),
+  probados en local. Nota técnica: subsección de sistemáticos del haz (`94612f7`; resultado TODO).
+  **En marcha: pasada de toys d01lw (solo MC, 650 trozos, override `justin/override_beamtoys.dat`, 100 toys) que lanza el
+  usuario: esperar su workflow ID.** Al acabar: `fetch_ana.sh <wf> ana_d01lw_index.txt d01lw` (traer el índice de FNAL),
+  juntar como la d01l, comprobar que `ana` reproduce la d01l, `measB_data.C` con `beamW 2` a 3/6/7 GeV (resto = nominal)
+  y `measB_beamsyst.C`; resultado con y sin corrección (sección 9 de la congelación); tabla en la nota.
+  **Propuesto (pendiente de respuesta del usuario), mientras corre:** fase 0: fichero versionado de la configuración
+  nominal de B que lea `measB_data.C` (con `beamW`), y `CLAUDE.md` a ~5 KB con los handoffs en `notes/`.
+  **1 GeV:** copia local completa (`claude/files/minitrees/1GeV_dump`, 3.974 ficheros: datos 1.974, v1_00-v1_04 400 cada
+  uno); siguiente, volcados locales y cadena de calibración (no empezada).
+  **C (aparcada):** chi2_K < 10 de la madre forzada: 1.738 parejas, pureza ~0,9 (~1.570 correctas); en datos pasa un 7-10 %
+  menos dentro (forma del chi2: dE/dx de la K); elásticas > 20 grados ~0. Umbrales del BDT de fuera 0,24 / 0,29: decisión
+  del usuario. Otros pendientes de B: selección en datos `beam_nmomenta == 1` y, a 6 GeV, x en [0,835, 1,165]; exceso de
+  trazas cortas a 7 GeV; run 5146; tabla 6c de la congelación.
+  **Commits sin subir:** highlandPD desde `0353406` (último, el de este handoff), highlandAnalysis `6aa4d33`, nota técnica
+  `94612f7` (sin remoto). `notes/mapa_proyecto.md` modificado por el usuario, sin commit (suyo). Push: el usuario.
 - **15-dic (hecho, resumen; el handoff del 15-dic quedó cumplido):** d01l traída (650/650) y comparada con la d01k: TRUESAT
   se queda (k_dedx 1,05-1,08, dedx_stop ~0,97); BDT reentrenado; validación d01l (cósmicos con T0 0,94 +- 0,09 combinado,
   protones 0,96 / 1,02 / 1,06, chi2p ~1); prueba limpia: la corrección arregla los protones (1,13 / 1,23 -> 1,02 / 1,06).
