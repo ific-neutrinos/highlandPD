@@ -280,3 +280,16 @@ delante de `pack_analysis.sh` (va en el tarball como `pdsp_ana/override.dat` y e
 Etiqueta = nombre de la salida: `xs_<etiqueta>_<pasada>.root` en `mc/` o `data/` (`data_*`), los nombres de `run_d01k.sh`,
 así que `after_pass.sh merge|train|validate` sigue valiendo. Ensayado en local (14-dic) con `LOCAL_TEST=1` y un
 `justin-get-file` falso: salida correcta; un fichero que no abre se salta (como en las colas) y se cuenta en `badopen`.
+
+## Medida B con la configuración nominal (desde el 15-dic-2026)
+
+```bash
+cd ~/Documents/Work/DUNE/analysis/PDSP/claude/files/minitrees
+source ~/Public/highland/highland/scripts/setup.sh
+HPD=~/Public/highland/highlandPD
+root -l -b -q "$HPD/test/phase2/measB_run.C+(\"$HPD/test/phase2/measB_nominal.cfg\", 6)" > data/measB_data_6GeV_<etiqueta>.log
+# variante (sistemático o comprobación): tercer argumento "clave=valor,...", con las claves del .cfg
+root -l -b -q "$HPD/test/phase2/measB_run.C+(\"$HPD/test/phase2/measB_nominal.cfg\", 7, \"bkgMode=2,MEASB_FITLO=170\")"
+```
+El log empieza con los hashes, el .cfg entero y la configuración usada. Nada de argumentos posicionales ni `MEASB_*` a mano
+para el nominal; un cambio del nominal es un commit del .cfg con su entrada en `congelacion_B.md` (sección 9).

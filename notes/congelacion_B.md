@@ -42,7 +42,13 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
 - p de rango 150-400 MeV/c, 50 intervalos de 5 MeV/c. Señal: forma del MC del mu de K; pi de K -> pi pi0: forma del MC;
   fondo: plantilla del MC x N (1 + a u), u = (p - 150)/100 (`bkgMode 2`); escala del momento libre (`freeScale 1`).
   **Desde el 15-dic (después de desblindar, sección 9): fondo = plantilla alisada (exp(pol3)) x N (1 + a u) (`bkgMode 4`).**
-- Comandos (uno por periodo, MC del mismo periodo):
+- **Desde el 15-dic (fase 0.2): la configuración nominal está en `test/phase2/measB_nominal.cfg`** y se corre con
+  `measB_run.C` (copia el fichero entero, las variantes y los hashes de highland, highlandPD y la nota en el log):
+  `root -l -b -q '<highlandPD>/test/phase2/measB_run.C+("<highlandPD>/test/phase2/measB_nominal.cfg",<p>[,"clave=valor,..."])'`
+  desde `claude/files/minitrees`. Comprobado: los tres periodos dan logs idénticos a `data/measB_data_{3,6,7}GeV_d01l_unblind.log`
+  y la variante `bkgMode=2` a 7 GeV, idéntica a `_tplbkg_unblind.log` (30 s por periodo). Un cambio del nominal = un commit
+  del .cfg con su entrada en la sección 9.
+- Comandos antiguos (uno por periodo, MC del mismo periodo; equivalentes):
   `measB_data.C+("<MC>","data/xs_data_<p>GeV_d01k.root","mc/opt_bdt_l_cal/dataset/weights/bdt0_BDT.weights.xml",0.23,
   "mc/opt_bdt_l_cal_h1/dataset/weights/bdt0_BDT.weights.xml",0.20,"mc/xs_v100to105d01l.root",<blind>,0,1,1,2,0.8,550,10,"",0,4357,"data/measB_spectra_<p>GeV_d01l.root")`.
 
