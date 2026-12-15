@@ -1555,6 +1555,25 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   fuera de la slice), corte de 3D hits 8/12. Causas citadas de la diferencia pi/mu: SCE subestimado en el MC, **cociente
   mu/pi distinto en datos y MC**, y **trazas de pi y mu rotas en la frontera de las dos primeras APA en datos por un
   desviador de electrones averiado** (nuestro pico a z ~ 230 en `beam_endz`). La normalización global se cancela.
+- **Pesos del haz en highland (15-dic, `03fba42`; propagación numérica, regla del usuario).** Tres pesos, flags a 0 en
+  `secondaryKaonAnalysis.parameters.dat` (decisión del usuario: se encienden solo con override en la pasada de toys):
+  `xsAnalysis.Apply{BeamPIDEfficiency,BeamPartWeight,BeamMomWeight}Systematic = 1`, `NumberOfToys`, `EnableAllSystematics = 1`.
+  (1) `BeamMomentumWeight` (nuevo, `pdSystematics`): datos/MC en x = p_BI/p_nom, tabla `BeamMomentum_d01.dat` (68 intervalos
+  de 0,02 en 0,8-1,2, clase pi reco, error estadístico; generada con `beam_bi.C(..., datOut)`); el MC de 3 y 7 GeV lleva p_BI
+  en fracción del nominal. Sustituye a `NominalBeamMomWeight` (normalización global, se cancela en Y) en xs y pair.
+  (2) `BeamCompositionWeight` con `beamComp_d01.dat` (`beam_composition.C(..., datOut)`): e 1,24 / 0,90 / 1,13, mu 1,72 / 1,76
+  / 1,83 (+-7 %, diferencia con el final en z), pi 0,852 / 0,854 / 0,852 (+-1,9 %), K 1,11 / 1,51 / 1,38, p 1,11 / 1,16 / 1,07
+  (+-10 %; a 3 GeV K y p con K + p) a 3 / 6 / 7 GeV.
+  (3) `BeamPartIdEffWeight` con `BeamPartIdEffWeight_d01.dat`: la columna de la eficiencia del MC de la tabla vieja estaba en
+  % (rompía la rama de no encontrados); en fracción y con 3 GeV (tabla 1 de Pandora; datos/MC como a 6 GeV, la figura 20
+  no da más). Comprobado: encontrado 0,962, no encontrado 1,142 (pi a 6 GeV).
+  **highland solo calcula los pesos de los eventos que pasan una rama entera** (`AnalysisLoop::FinalizeSelection`,
+  `SuccessfulBranch > -1`); en la tesis (conteo) bastaba; en B no (denominador y penúltimo nivel). Solución en el análisis:
+  `beamw_corr[NTOYS][3]` y `beamw_syst[NTOYS][3]` (0 identificación, 1 composición, 2 momento) en todos los eventos
+  guardados de `all_syst` (1 en `ana` y en datos). Probado en local con 10 minitrees de 6 GeV y 10 toys.
+  **Siguiente:** (a) `measB_*` con los toys: nominal con `beamw_corr` (¿corrección nominal o solo dispersión? decisión del
+  usuario), ajuste por toy con `beamw_syst`, sistemático = dispersión de Y y de los cocientes dobles; (b) pasada de toys
+  en justIN (override); (c) selección en datos: `beam_nmomenta == 1` y, a 6 GeV, x dentro del rango del MC [0,835, 1,165].
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
