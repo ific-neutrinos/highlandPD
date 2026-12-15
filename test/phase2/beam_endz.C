@@ -57,16 +57,17 @@ int beam_endz(const char* mc, const char* data, const char* tag, const char* out
   TPad* dn = new TPad("dn", "", 0, 0, 1, 0.3); dn->SetTopMargin(0.02); dn->SetBottomMargin(0.3); up->Draw(); dn->Draw(); up->cd();
   hpi->SetFillColor(600 - 7); hpi->SetLineColor(600 - 7); hmu->SetFillColor(800 - 3); hmu->SetLineColor(800 - 3);
   he->SetFillColor(920); he->SetLineColor(920);
-  THStack* st = new THStack("st", Form("%s: haz e/mu/pi sin e (CNN EM), slice + calidad;;eventos", tag));
+  const bool en = getenv("BEAM_PLOT_EN");   // figura de la nota técnica: en inglés, png y pdf
+  THStack* st = new THStack("st", en ? Form("%s/#it{c}: e/#mu/#pi beam without EM-like, beam slice + quality;;events", tag) : Form("%s: haz e/mu/pi sin e (CNN EM), slice + calidad;;eventos", tag));
   st->Add(hpi); st->Add(hmu); st->Add(he); st->SetMinimum(10); st->Draw("hist"); st->GetXaxis()->SetLabelSize(0);
   hd->SetMarkerStyle(20); hd->SetMarkerSize(0.7); hd->Draw("e1 same");
   TLine* l = new TLine(zMu, 10, zMu, st->GetMaximum()); l->SetLineStyle(2); l->Draw();
-  TLegend* lg = new TLegend(0.15, 0.70, 0.45, 0.89); lg->SetBorderSize(0); lg->SetFillStyle(0);
-  lg->AddEntry(hd, "datos", "pe"); lg->AddEntry(he, "e / otra (MC)", "f"); lg->AddEntry(hmu, "#mu (MC)", "f"); lg->AddEntry(hpi, "#pi (MC)", "f"); lg->Draw();
-  dn->cd(); TH1D* r = (TH1D*)hd->Clone("r"); r->Divide(hm); r->SetTitle(";final del primario en z (cm);datos/MC");
+  TLegend* lg = en ? new TLegend(0.42, 0.62, 0.68, 0.88) : new TLegend(0.15, 0.70, 0.45, 0.89); lg->SetBorderSize(0); lg->SetFillStyle(0);
+  lg->AddEntry(hd, en ? "data" : "datos", "pe"); lg->AddEntry(he, en ? "e / other (MC)" : "e / otra (MC)", "f"); lg->AddEntry(hmu, "#mu (MC)", "f"); lg->AddEntry(hpi, "#pi (MC)", "f"); lg->Draw();
+  dn->cd(); TH1D* r = (TH1D*)hd->Clone("r"); r->Divide(hm); r->SetTitle(en ? ";#it{z} of the end of the beam track (cm);data/MC" : ";final del primario en z (cm);datos/MC");
   r->SetMinimum(0); r->SetMaximum(3); r->GetXaxis()->SetTitleSize(0.12); r->GetXaxis()->SetLabelSize(0.10);
   r->GetYaxis()->SetTitleSize(0.10); r->GetYaxis()->SetLabelSize(0.09); r->GetYaxis()->SetTitleOffset(0.4); r->Draw("e1");
   TLine* one = new TLine(lo, 1, hi, 1); one->SetLineStyle(2); one->Draw();
-  gSystem->mkdir(gSystem->DirName(outBase), true); c->SaveAs(Form("%s.png", outBase));
+  gSystem->mkdir(gSystem->DirName(outBase), true); c->SaveAs(Form("%s.png", outBase)); if(en)c->SaveAs(Form("%s.pdf", outBase));
   return 0;
 }

@@ -11,13 +11,27 @@
 // recuentos del haz y las bandas laterales (150-190 y 260-400 MeV/c, casi sin mu de K) frente al MC escalado.
 //
 //   root -l -b -q 'test/phase2/measB_data.C+("xs_v100to105d01f.root", "xs_data_6GeV.root", "opt_bdt_all/dataset/weights/bdt0_BDT.weights.xml", 0.20, "opt_bdt_all_h1/dataset/weights/bdt0_BDT.weights.xml", 0.21, "xs_v100to105d01c.root")'
+//
+// Pesos del haz de highland (15-dic-2026; BeamMomentumWeight, BeamCompositionWeight, BeamPartIdEffWeight; el MC tiene que
+// venir de una pasada con toys: árbol all_syst con beamw_corr[NTOYS][3] y beamw_syst[NTOYS][3]):
+//   beamW = 0: sin pesos (árbol ana del MC, como antes).
+//   beamW = 1: corrección nominal: cada evento del MC con w = prod_k beamw_corr[0][k] (el valor central de cada peso).
+//   beamW = 2: además, sistemático por toys: en el toy t el evento pesa w_t = prod_k beamw_syst[t][k]. OJO: en highland
+//     Systematic = valor central + error x variación, así que w_t SUSTITUYE a w (no se multiplica por él: eso aplicaría la
+//     corrección dos veces). Por toy se rehacen las plantillas, se reajustan los datos y se recalcula el MC; el sistemático
+//     es la dispersión de datos/MC entre toys. toyOut: una línea por toy y especie (p_nom, especie, toy, datos/MC, Y datos,
+//     Y MC) para los cocientes dobles con el mismo toy en las tres energías (measB_beamsyst.C).
+//   beamComp (bitmask, por defecto 7): qué pesos entran (1 identificación, 2 composición, 4 momento), para separar su efecto.
 #include "measB_mock.C"
 #include "TGraph.h"
+#include <array>
+#include <vector>
 
 int measB_data(const char* xs, const char* data, const char* weights, double cut = 0.20, const char* weights2 = "",
                double cut2 = 0.21, const char* kfoldRef = "", int blind = 1, int speciesTrue = 0, int piCut = 1,
                int freeScale = 1, int bkgMode = 2, double emCut = 0.8, double zMu = 550, double gapCut = 0,
-               const char* corrFile = "", int ccalUnits = 0, int seed = 4357, const char* outRoot = ""){
+               const char* corrFile = "", int ccalUnits = 0, int seed = 4357, const char* outRoot = "",
+               int beamW = 0, const char* toyOut = "", int beamComp = 7){
   using namespace mbm;
   gBkgMode = bkgMode; gFreeScale = freeScale; InitSigShape();
   // 10-dic: corrección nominal de la calorimetría (como dataMC_bdtcontrol.C con corrMode 1, ancla de MIP 1,00, smearing por
@@ -66,11 +80,20 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   for(int a = 0; a < 2; a++)for(int r = 0; r < 2; r++)for(int k = 0; k < 2; k++)hShw[a][r][k] = new TH1D(Form("shw%d%d%d", a, r, k), "", nb, x0, x1);
   auto Cat = [](int sg, int pdg){ const int a = std::abs(pdg); return sg == 1 ? 0 : a == 13 ? 1 : a == 211 ? 2 : a == 2212 ? 3 : (a == 11 || a == 22) ? 4 : 5; };
   double nBeam[2][2] = {{0}}, nKw[2][kNM] = {{0}}, nBeamP[2] = {0}, nBI[4] = {0};
+  // pesos del haz: toys del MC (beamW = 2)
+  const int kMaxToys = 500; int nToys = 0; double pNom = 0;
+  std::vector<std::array<double, 2>> nBeamT; std::vector<std::array<TH1D*, 2>> hAllT, hKT, hPT;
+  auto Toys = [&](int n){ nToys = n; nBeamT.assign(n, {0, 0}); hAllT.resize(n); hKT.resize(n); hPT.resize(n);
+    for(int t = 0; t < n; t++)for(int s = 0; s < 2; s++){ hAllT[t][s] = new TH1D(Form("tA%d_%d", t, s), "", nb, x0, x1);
+      hKT[t][s] = new TH1D(Form("tK%d_%d", t, s), "", nb, x0, x1); hPT[t][s] = new TH1D(Form("tP%d_%d", t, s), "", nb, x0, x1);
+      for(TH1D* h : {hAllT[t][s], hKT[t][s], hPT[t][s]})h->SetDirectory(nullptr); } };   // se crean con el fichero del MC abierto
   bool hasKmw = false; long nNoKey = 0;
   const int N = 1000;
   for(int side = 0; side < 2; side++){
-    TFile f(side ? data : xs); TTree* t = (TTree*)f.Get("ana");
-    if(!t){ printf("ERROR: sin árbol ana en %s\n", f.GetName()); return 1; }
+    const char* tname = side == 0 && beamW ? "all_syst" : "ana";
+    TFile f(side ? data : xs); TTree* t = (TTree*)f.Get(tname);
+    if(!t){ printf("ERROR: sin árbol %s en %s\n", tname, f.GetName()); return 1; }
+    Int_t ntoysEv = 0; static Float_t bwc[kMaxToys][3], bws[kMaxToys][3];
     if(t->GetMaximum("ncand") > N){ printf("ERROR: ncand > %d\n", N); return 1; }
     const bool hasReach = t->GetBranch("beam_reach");
     const bool useTrue = side == 0 || speciesTrue;
@@ -89,15 +112,29 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     I("cand_cnn_michel", cnnm); I("cand_michel_own", mown); I("cand_ar_nmichel10", nm10); I("cand_cosbeam", cosb); I("cand_dedx_stop", dstop);
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); if(gCal){ I("cand_qcal_start", qst); I("cand_qcal_stop", qsp); }
     if(gapCut > 0 || doCorr){ I("cand_start", cst); I("cand_stop", csp); }
+    if(side == 0 && beamW){
+      if(!t->GetBranch("beamw_corr")){ printf("ERROR: %s sin beamw_corr (¿pasada sin los pesos del haz?)\n", f.GetName()); return 1; }
+      if(t->GetMaximum("NTOYS") > kMaxToys){ printf("ERROR: NTOYS > %d\n", kMaxToys); return 1; }
+      I("NTOYS", &ntoysEv); I("beamw_corr", bwc); I("beamw_syst", bws);
+      if(beamW == 2)Toys((int)t->GetMaximum("NTOYS"));
+      Float_t pn; t->SetBranchStatus("beam_nominal_mom", 1); t->SetBranchAddress("beam_nominal_mom", &pn); t->GetEntry(0); pNom = pn;
+    }
     if(side == 0){ I("cand_truesignalmuon", sig); I("cand_truepdg", tp); I("cand_trueparentpdg", tpp); I("cand_trueproc", tpr); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       t->GetEntry(e);
       if(side == 1 && !speciesTrue && bsp >= 0 && bsp < 4)nBI[bsp]++;
       const int g = useTrue ? sp : bsp;   // 0 e/mu/pi, 1 K, 2 p
+      // peso del evento: corrección nominal (w) y por toy (wT[t], que sustituye a w: ver la cabecera)
+      double w = 1; static double wT[kMaxToys];
+      if(side == 0 && beamW){
+        for(int k = 0; k < 3; k++)if(beamComp >> k & 1)w *= bwc[0][k];
+        for(int it = 0; it < nToys; it++){ wT[it] = 1; for(int k = 0; k < 3; k++)if(beamComp >> k & 1)wT[it] *= bws[it][k]; }
+      }
       if(g < 0 || g > 2 || !hs || q != 1)continue;
       if(g == 2){ nBeamP[side]++; continue; }
       if(piCut && g == 0){ const float z1 = reach[2] > -900 ? reach[2] : end[2]; if((cnn[1] > emCut ? 2 : z1 > zMu ? 1 : 0) != 0)continue; }
-      nBeam[side][g]++;
+      nBeam[side][g] += w;
+      if(side == 0)for(int it = 0; it < nToys; it++)nBeamT[it][g] += wT[it];
       bool twin = e % 2 == 0;
       if(side == 0 && !kHalf.empty()){ const int h = kfold::Half(kHalf, run, sub, evt); if(h >= 0)twin = h == 0; else nNoKey++; }
       for(int j = 0; j < nc; j++){
@@ -119,16 +156,18 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
           if(buf[0] > 0){ buf[0] *= RQ(ib, fMCinv(2.5))*f1; if(asn5[j] > 0)buf[0] *= 1 + rnd.Gaus(0, aQ[ib]/std::sqrt(double(asn5[j]))); }
           if(buf[8] > 0)buf[8] *= RQ(ib, fMCinv(ds0 > 0 ? ds0 : 2.5))*f1;
         }
-        hPre[side][g]->Fill(pr[j]);
-        if(side == 0 && g == 0)hCat[0][Cat(sig[j], tp[j])]->Fill(pr[j]);
-        if(g == 0)hShw[0][side][ishw[j] ? 1 : 0]->Fill(pr[j]);
+        hPre[side][g]->Fill(pr[j], w);
+        if(side == 0 && g == 0)hCat[0][Cat(sig[j], tp[j])]->Fill(pr[j], w);
+        if(g == 0)hShw[0][side][ishw[j] ? 1 : 0]->Fill(pr[j], w);
         if(twin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
-        hAll[side][g]->Fill(pr[j]);
-        if(side == 0 && g == 0)hCat[1][Cat(sig[j], tp[j])]->Fill(pr[j]);
-        if(g == 0)hShw[1][side][ishw[j] ? 1 : 0]->Fill(pr[j]);
+        hAll[side][g]->Fill(pr[j], w);
+        if(side == 0 && g == 0)hCat[1][Cat(sig[j], tp[j])]->Fill(pr[j], w);
+        if(g == 0)hShw[1][side][ishw[j] ? 1 : 0]->Fill(pr[j], w);
         if(side == 0){
-          if(sig[j] == 1){ hK[g]->Fill(pr[j]); if(hasKmw)for(int m = 0; m < kNM; m++)nKw[g][m] += kmw[m]; }
-          else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[g]->Fill(pr[j]);
+          const bool isK = sig[j] == 1, isP = !isK && tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2;
+          if(isK){ hK[g]->Fill(pr[j], w); if(hasKmw)for(int m = 0; m < kNM; m++)nKw[g][m] += kmw[m]*w; }
+          else if(isP)hP[g]->Fill(pr[j], w);
+          for(int it = 0; it < nToys; it++){ hAllT[it][g]->Fill(pr[j], wT[it]); if(isK)hKT[it][g]->Fill(pr[j], wT[it]); else if(isP)hPT[it][g]->Fill(pr[j], wT[it]); }
         }
       }
     }
@@ -138,6 +177,8 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   printf("BDT %s > %.2f / gemelo %s > %.2f; fondo: %s; escala del momento %s; %s\n", weights, cut, weights2, cut2, kBkgName[gBkgMode],
          gFreeScale ? "libre" : "fija", piCut ? "haz e/mu/pi en la clase pi reconstruida" : "grupo e/mu/pi entero");
   if(!kHalf.empty())printf("MC: eventos sin clave en %s (paridad): %ld\n", kfoldRef, nNoKey);
+  if(beamW)printf("Pesos del haz de highland (beamComp %d: %s%s%s): corrección nominal (beamw_corr)%s\n", beamComp, beamComp & 1 ? "identificación " : "",
+                  beamComp & 2 ? "composición " : "", beamComp & 4 ? "momento" : "", nToys ? Form(" y %d toys (beamw_syst, sustituye a la corrección)", nToys) : "");
   printf("Especie del haz en los datos: %s", speciesTrue ? "TRUE (prueba con pseudo-datos)\n" : "instrumentación (beam_species)");
   if(!speciesTrue)printf(": e/mu/pi %.0f, K %.0f, p %.0f, otra %.0f (todas las entradas)\n", nBI[0], nBI[1], nBI[2], nBI[3]);
   printf("Protones con calidad (no se miden): MC %.0f, datos %.0f\n", nBeamP[0], nBeamP[1]);
@@ -193,6 +234,26 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     const double yD = nK/nBeam[1][s], eyD = eK/nBeam[1][s];
     printf("   datos: N_K = %.1f +- %.1f; Y_reco = %.5f +- %.5f (%.1f %%); datos/MC nominal = %.3f +- %.3f\n", nK, eK, yD, eyD, 100*eyD/yD,
            yD/yMC, yD/yMC*std::hypot(eyD/yD, eMC/yMC));
+    // sistemático de los pesos del haz por toys (beamW = 2): plantillas, ajuste de los datos y Y del MC con el peso de cada toy
+    if(nToys > 0){
+      FILE* fo = toyOut[0] ? fopen(toyOut, "a") : nullptr;
+      std::vector<double> vr, vd, vm;
+      for(int it = 0; it < nToys; it++){
+        const double nKt = hKT[it][s]->Integral(); if(nKt <= 0 || nBeamT[it][s] <= 0)continue;
+        TH1D tKt(*hKT[it][s]), tPt(*hPT[it][s]); tKt.Scale(1./nKt); if(tPt.Integral() > 0)tPt.Scale(1./tPt.Integral());
+        TH1D bt(*hAllT[it][s]); bt.Add(hKT[it][s], -1); bt.Add(hPT[it][s], -1); MakeTemplates(bt);
+        double n1, e1; if(!Fit(*hAll[1][s], tKt, tPt, n1, e1))continue;
+        const double yDt = n1/nBeam[1][s], yMt = nKt/nBeamT[it][s];
+        vr.push_back(yDt/yMt); vd.push_back(yDt); vm.push_back(yMt);
+        if(fo)fprintf(fo, "%.1f %d %d %.6f %.7f %.7f\n", pNom, s, it, yDt/yMt, yDt, yMt);
+      }
+      MakeTemplates(bMC); if(fo)fclose(fo);
+      auto MS = [](const std::vector<double>& v, double& m, double& r){ m = 0; for(double x : v)m += x; m /= std::max<size_t>(1, v.size());
+        r = 0; for(double x : v)r += (x - m)*(x - m); r = std::sqrt(r/std::max<size_t>(1, v.size() - 1)); };
+      double mr, rr, md, rd_, mm, rm; MS(vr, mr, rr); MS(vd, md, rd_); MS(vm, mm, rm);
+      printf("   PESOS DEL HAZ, %zu toys: datos/MC media %.4f, dispersión %.4f (%.2f %%); Y datos (plantillas) %.2f %%; Y MC %.2f %%\n",
+             vr.size(), mr, rr, 100*rr/mr, 100*rd_/md, 100*rm/mm);
+    }
     // señal suave (15-dic): el MC con el MISMO ajuste; datos/MC = ajuste/ajuste (el sesgo del método se cancela)
     if(gSigMode){ double nKm, eKm; Fit(*hAll[0][s], tK, tP, nKm, eKm); const double yMf = nKm/nBeam[0][s], eMf = eKm/nBeam[0][s];
       printf("   MISMO AJUSTE EN EL MC: N_K %.1f +- %.1f (true %.0f: %+.1f %%; s %.4f, w %.4f); Y_reco MC %.5f +- %.5f; datos/MC (ajuste/ajuste) = %.3f +- %.3f\n",

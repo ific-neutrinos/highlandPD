@@ -90,6 +90,24 @@ int beam_bi(const char* mc, const char* data, const char* tag, const char* outBa
     TLine* one = new TLine(lo, 1, hi, 1); one->SetLineStyle(2); one->Draw();
   }
   gSystem->mkdir(gSystem->DirName(outBase), true); c1->SaveAs(Form("%s_mom.png", outBase));
+  // figura de la nota técnica (BEAM_PLOT_EN=1): clase pi reco, en inglés, png y pdf (<outBase>_mom_pi)
+  if(getenv("BEAM_PLOT_EN")){
+    TCanvas* c3 = new TCanvas("c3", "", 700, 650);
+    TPad* up = new TPad("u3", "", 0, 0.3, 1, 1); up->SetBottomMargin(0.02); up->SetLeftMargin(0.14);
+    TPad* dn = new TPad("d3", "", 0, 0, 1, 0.3); dn->SetTopMargin(0.02); dn->SetBottomMargin(0.32); dn->SetLeftMargin(0.14);
+    up->Draw(); dn->Draw(); up->cd();
+    TH1D* m = (TH1D*)hp[0][1]->Clone("m3"); TH1D* d = (TH1D*)hp[1][1]->Clone("d3h");
+    m->SetLineColor(kAzure + 1); m->SetFillColor(kAzure - 9); m->SetTitle(Form("%s/#it{c}, pion class;;events", tag));
+    m->SetMaximum(1.3*std::max(m->GetMaximum(), d->GetMaximum())); m->GetXaxis()->SetLabelSize(0); m->GetYaxis()->SetTitleOffset(1.4); m->Draw("hist");
+    d->SetMarkerStyle(20); d->SetMarkerSize(0.6); d->Draw("e1 same");
+    TLegend* l = new TLegend(0.62, 0.75, 0.89, 0.88); l->SetBorderSize(0); l->SetFillStyle(0);
+    l->AddEntry(d, "data (BI)", "pe"); l->AddEntry(m, "MC, normalised", "f"); l->Draw();
+    dn->cd(); TH1D* r = (TH1D*)d->Clone("r3"); r->Divide(m); r->SetTitle(";#it{p}_{BI}/#it{p}_{nominal};data/MC");
+    r->SetMinimum(0); r->SetMaximum(2.5); r->GetXaxis()->SetTitleSize(0.12); r->GetXaxis()->SetLabelSize(0.10);
+    r->GetYaxis()->SetTitleSize(0.10); r->GetYaxis()->SetLabelSize(0.09); r->GetYaxis()->SetTitleOffset(0.6); r->Draw("e1");
+    TLine* one = new TLine(lo, 1, hi, 1); one->SetLineStyle(2); one->Draw();
+    c3->SaveAs(Form("%s_mom_pi.png", outBase)); c3->SaveAs(Form("%s_mom_pi.pdf", outBase));
+  }
   if(datOut[0]){
     const int nw = (int)std::lround((hi - lo)/binW);
     TH1D* wd = (TH1D*)hp[1][1]->Rebin(nb/nw, "wd"); TH1D* wm = (TH1D*)hp[0][1]->Rebin(nb/nw, "wm");   // hp[0][1] ya normalizado
