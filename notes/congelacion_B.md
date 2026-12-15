@@ -41,6 +41,7 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
 
 - p de rango 150-400 MeV/c, 50 intervalos de 5 MeV/c. Señal: forma del MC del mu de K; pi de K -> pi pi0: forma del MC;
   fondo: plantilla del MC x N (1 + a u), u = (p - 150)/100 (`bkgMode 2`); escala del momento libre (`freeScale 1`).
+  **Desde el 15-dic (después de desblindar, sección 9): fondo = plantilla alisada (exp(pol3)) x N (1 + a u) (`bkgMode 4`).**
 - Comandos (uno por periodo, MC del mismo periodo):
   `measB_data.C+("<MC>","data/xs_data_<p>GeV_d01k.root","mc/opt_bdt_l_cal/dataset/weights/bdt0_BDT.weights.xml",0.23,
   "mc/opt_bdt_l_cal_h1/dataset/weights/bdt0_BDT.weights.xml",0.20,"mc/xs_v100to105d01l.root",<blind>,0,1,1,2,0.8,550,10,"",0,4357,"data/measB_spectra_<p>GeV_d01l.root")`.
@@ -92,3 +93,12 @@ el mismo método (fracción sobre el corte), se documenta y se dan los dos resul
   (decisión del usuario: no hay más MC; usar todo el que hay), no el valor de Y. Resultado con v100-v105: datos/MC 0,862 +-
   0,086 (log `data/measB_data_6GeV_d01l_mc6_unblind.log`); con v100-v109: 0,915 +- 0,074 (nominal ahora,
   `data/measB_data_6GeV_d01l_unblind.log`). k-fold: v106-v109 no entrenaron el BDT (paridad de la entrada).
+- **15-dic: fondo del ajuste = plantilla del MC alisada (`bkgMode 4`)** en vez de la plantilla tal cual (`bkgMode 2`).
+  Motivo: la plantilla del fondo lleva las fluctuaciones del MC (no hay más MC) y el ajuste no describía los espectros
+  (chi2/ndf 115,8 / 63,2 / 86,7 a 3/6/7 GeV); con pseudo-datos (d01l, v106-v109) el alisado da chi2 42,6/45 y pulls 1,01-1,07
+  (frente a 117 y 1,10), el mismo N_K (479 frente a 479, verdad 527) y un error menor (8,1 % frente a 8,9 %). Decisión del
+  usuario. Datos/MC (Y_reco) antes -> ahora: 3 GeV 0,982 +- 0,098 -> 0,945 +- 0,090; 6 GeV 0,915 +- 0,074 -> 0,894 +- 0,071;
+  7 GeV 0,936 +- 0,106 -> 0,889 +- 0,094; chi2 54,4 / 42,2 / 57,0. Cocientes dobles 6/3 0,932 -> 0,945 +- 0,103, 7/3 0,954 ->
+  0,940 +- 0,114. Logs: nominal `data/measB_data_{3,6,7}GeV_d01l_unblind.log` (= `_b4_`), el anterior `_tplbkg_unblind.log`.
+  Variantes para el sistemático del modelo del ajuste: la plantilla sin alisar y la Crystal Ball doble con colas fijas
+  (`_cb_b4_`, MC con el mismo ajuste: 0,946 / 0,884 / 0,911).
