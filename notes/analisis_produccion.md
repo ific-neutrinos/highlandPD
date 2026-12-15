@@ -1445,3 +1445,6 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   **Cocientes dobles (estadístico solo, 3 GeV como control):** (datos/MC)6/3 = 0,878 +- 0,124, 7/3 = 0,953 +- 0,144. Predicción
   relativa al nominal: BERT 10.6 1,14 / 1,23 (a 2,1 / 1,9 sigma), FTFP_BERT 11.2 0,75 / 0,75 (a 1,1 / 1,4 sigma), nominal 1.
   Pendiente: sistemáticos (modelo del fondo, BDT, correlaciones), el Michel se cancela en los cocientes.
+  Figuras de Y (`plot_measB_Y.C`, lee los logs): `claude/plots/measB_unblind/Y.png` (Y_reco y cociente al nominal) y
+  `Y_double.png` (cociente doble a 3 GeV). Con solo el estadístico de los datos (sin el del MC) los cocientes dobles son
+  6/3 0,878 +- 0,110 y 7/3 0,954 +- 0,127 (con el del MC, 0,124 / 0,144, los de arriba).
