@@ -166,3 +166,12 @@ el mismo método (fracción sobre el corte), se documenta y se dan los dos resul
   0,940 +- 0,114. Logs: nominal `data/measB_data_{3,6,7}GeV_d01l_unblind.log` (= `_b4_`), el anterior `_tplbkg_unblind.log`.
   Variantes para el sistemático del modelo del ajuste: la plantilla sin alisar y la Crystal Ball doble con colas fijas
   (`_cb_b4_`, MC con el mismo ajuste: 0,946 / 0,884 / 0,911).
+- **15-dic, noche: pesos del haz (corrección nominal + sistemático por toys; decisión del usuario).** Pasada d01lw (justIN
+  24118, 650/650, badopen 0; copiada por el usuario con xrdcp a `/exp/dune/data/users/miagarc/d01lw_24118`, rsync y
+  `NOFETCH=1 fetch_ana.sh`). Sin pesos reproduce la d01l exactamente (`data/measB_data_*_d01lw_w0.log` = nominal salvo el
+  nombre del fichero). Datos/MC (pi) sin -> con corrección (`_w2.log`): 3 GeV 0,945 +- 0,090 -> 0,977 +- 0,097; 6 GeV 0,894
+  +- 0,071 -> 0,927 +- 0,075; 7 GeV 0,889 +- 0,094 -> 0,907 +- 0,101. Cocientes dobles 6/3 0,945 -> 0,949, 7/3 0,940 -> 0,928.
+  Sistemático del haz (100 toys, el peso del toy sustituye a la corrección; `measB_beamsyst_d01lw.log`): 0,84 / 0,69 / 0,56 %;
+  cocientes 1,12 / 1,01 %. Por peso (`_w1c{1,2,4}.log`): composición +4,7 / +3,5 / +2,2 %, identificación +0,3 / -0,9 /
+  -1,6 %, momento -1,1 / -0,6 / -1,3 %. Haz de K: 6 GeV 0,772 -> 0,766 (93 toys válidos), 7 GeV 1,116 -> 1,041.
+  Pendiente de decidir: si la corrección pasa a nominal (`beamW = 2` en `measB_nominal.cfg`).

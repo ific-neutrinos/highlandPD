@@ -45,7 +45,10 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   **Pendiente de 3 GeV con el umbral, investigada (15-dic noche, `analisis_produccion.md` puntos 1-8; nota técnica `fb7df35`):**
   en datos la K de los mu de K no se reconstruye más a menudo que en el MC de 3 GeV (señal sin K 0,35 / 0,20 frente a 0,24 /
   0,10); repesando el MC por clase la pendiente desaparece y los cocientes dobles pasan a 0,815 / 0,856. **Decisión del
-  usuario: corrección o sistemático del punto de control.** d01lw (24118) acabada (650 salidas en scratch): falta el xrdcp del usuario a `/exp/dune/data/users/miagarc/d01lw_24118`.
+  usuario: corrección o sistemático del punto de control.** **d01lw HECHA (15-dic noche, `congelacion_B.md` sección 9):** pesos del haz, datos/MC 0,977 / 0,927 / 0,907 (sin: 0,945 /
+  0,894 / 0,889), cocientes 0,949 / 0,928, sistemático del haz ~1 % en los cocientes; nota técnica `tab:measB:beamw`.
+  Repeso por k_n retirado (usuario: no se corrige con la muestra de la medida); control independiente con el haz de K a
+  3 GeV (`measB_kbeam_kn.C`): datos 0,05 +- 0,07 frente a MC 0,17 sin K, no confirma; pendiente pureza con ajuste y 6/7 GeV.
   **(Superado) Propuesto, mientras corre:** fase 0: fichero versionado de la configuración
   nominal de B que lea `measB_data.C` (con `beamW`), y `CLAUDE.md` a ~5 KB con los handoffs en `notes/`.
   **1 GeV:** copia local completa (`claude/files/minitrees/1GeV_dump`, 3.974 ficheros: datos 1.974, v1_00-v1_04 400 cada
