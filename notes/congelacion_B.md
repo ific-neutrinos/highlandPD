@@ -67,7 +67,11 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
 | transporte de las K | ruido común a los modelos | ~1 % |
 | escala del momento | libre en el ajuste | dentro del estadístico |
 
-- **[DECIDIR] Lado mu del BDT:** (a) corrección 0,94 +- 0,09 a la eficiencia, o (b) sistemático del 9 % sin corregir.
+- **Lado mu del BDT (Michel), 15-dic (usuario):** sin corrección. En Y_reco de cada periodo, sistemático del 9 % (cósmicos
+  con T0, 0,94 +- 0,09), a afinar con los mu del haz de 1 GeV (sección 7). En los cocientes entre momentos (6/3 y 7/3 GeV) la
+  parte común de la eficiencia datos/MC se cancela; queda solo la que cambia con el periodo (calibración por periodo, RCE
+  perdidos a 6 GeV), acotada por los cósmicos de cada periodo (0,84 +- 0,16 / 1,02 +- 0,13 / 1,06 +- 0,20, compatibles
+  con un valor común).
 - **3 GeV como control** (decisión del 2-dic, confirmada el 15-dic): cociente doble con 6 y 7 GeV.
 
 ## 7. Regla para 1 GeV (fijada antes de desblindar)
