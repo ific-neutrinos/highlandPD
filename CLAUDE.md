@@ -19,30 +19,37 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/congelacion_B.md`: congelación de B antes de desblindar (15-dic): selección, BDT, ajuste, sistemáticos, regla de 1 GeV y lo que falta decidir.
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
-## Estado actual (14-dic-2026; detalle en las notas)
+## Estado actual (15-dic-2026; detalle en las notas)
 
-- **HANDOFF PARA EL 15-DIC (lo primero; detalle en `analisis_produccion.md`, final de "14-dic").**
-  **Gpvm: prohibido correr pasadas** (aviso de los admins del 14-dic; todo a justIN: `highlandAnalysis/justin/pack_analysis.sh`,
-  `pdsp_ana.jobscript`, `submit_ana.sh`, `fetch_ana.sh`; receta en `recetas.md`). **d01k completa en local** (justIN 24071,
-  700/700, 138.408 minitrees, 0 perdidos; juntada en `mc/` y `data/`). **Validación de la corrección del dE/dx con la d01k**
-  (`cmp_corr_pass.C`, `claude/plots/corr_d01k/`): cuerpo, intpeak y Michel cierran; `dedx_stop` 0,965-0,981 (antes 0,883);
-  **`k_dedx` peor que sin corregir** (1,06-1,10). Causa (`kd_matched.C`, `kdtail.C`): la saturación del modelo 2, función de
-  la carga, recortaba en el MC los solapes del vértice, que en datos no saturan (k_dedx x0,46 por encima de 20 MeV/cm). OJO:
-  las `_cal` de datos d01i van en ADC de datos (x0,978 para comparar). **Último intento (decisión del usuario): TRUESAT**
-  (saturación solo si la partícula true de la reco para y el hit está a < 5 cm de su final true; `0353406`, ya subido y
-  compilado en FNAL). Prueba en la grid (trozo 0000 de v100, 377 protones): dedx_stop idéntico, k_dedx alto recuperado.
-  **d01l = solo MC con TRUESAT, justIN 24099** (650 trozos, lanzado ~18:00 CST del 14-dic; índice `ana_d01l_index.txt` ya en
-  `claude/files/minitrees`; datos = d01k). **Mañana, en orden:** (1) `justin show-files --workflow-id 24099 | grep -oE
-  '\b(finding|unallocated|allocated|outputting|processed|notfound|failed)\b' | sort | uniq -c` (usuario); (2) el usuario copia:
-  `D=/exp/dune/data/users/miagarc/d01l_24099; mkdir -p $D && find /pnfs/dune/scratch/users/miagarc/fnal/24099 -type f \(
-  -name 'ana_*.root' -o -name 'anastats_*.txt' \) | sed 's|^/pnfs/|root://fndcadoor.fnal.gov:1094/pnfs/fnal.gov/usr/|' >
-  $D/urls.txt && xrdcp --parallel 4 --infiles $D/urls.txt $D/`; (3) yo, desde `claude/files/minitrees`: `rsync -a --partial
-  --exclude urls.txt miagarc@dunegpvm01.fnal.gov:$D/ ana_d01l_trozos/` y `NOFETCH=1 .../fetch_ana.sh 24099 ana_d01l_index.txt
-  d01l .`, `PASS=d01l after_pass.sh merge` (los datos d01l no existen: enlazar o usar los d01k); (4) `cmp_corr_pass.C` MC d01l
-  frente a datos d01k a 3/6/7 GeV (y frente a d01k para ver el cambio). **Criterio (usuario):** si k_dedx <= ~1,04-1,06 y
-  dedx_stop ~0,97, se queda TRUESAT; si no, MC sin corregir + recombinación y escala por run en datos + sistemático del pico de
-  Bragg, y "a pastar". Después: reentrenar el BDT (`after_pass.sh train`), umbrales (usuario), `validate`; desblindear B
-  (usuario). 1 GeV (24053-24055) sin mirar hoy. Todo subido (highlandPD hasta este handoff; highlandAnalysis `50ae9ef`).
+- **HANDOFF PARA EL 16-DIC (lo primero; detalle en `analisis_produccion.md`, entradas del 15-dic, y `congelacion_B.md`).**
+  **B DESBLINDADA** a 3, 6 y 7 GeV (pasada d01l: MC con TRUESAT; datos d01k; BDT `opt_bdt_l_cal` 0,23 / gemelo `_h1` 0,20,
+  elegidos por el usuario). Nota de congelación `notes/congelacion_B.md` (regla: después de desblindar, todo cambio con los
+  dos resultados, sección 9). Cambios tras desblindar (usuario): MC de 6 GeV = v100-v109; **fondo del ajuste = plantilla
+  alisada exp(pol3) x N(1 + a u) (`bkgMode 4`)** (chi2 115,8 / 63,2 / 86,7 -> 54,4 / 42,2 / 57,0). **Resultado nominal
+  datos/MC (Y_reco, clase pi): 0,945 +- 0,090 / 0,894 +- 0,071 / 0,889 +- 0,094; cocientes dobles 6/3 0,945 +- 0,103 y
+  7/3 0,940 +- 0,114** (Bertini 10.6: 1,135 / 1,227; FTFP_BERT 11.2: 0,754 / 0,747). Logs `data/measB_data_{3,6,7}GeV_d01l_
+  unblind.log` (variantes `_tplbkg_`, `_cb_b4_`, `_cbw1_`, `_lo170_`, `_lo190_`, `_deg2_`, `_deg4_`); figuras
+  `claude/plots/measB_unblind/` (`plot_measB_unblind.C`, `plot_measB_Y.C`). **Sistemático del modelo del ajuste** (sección 6
+  de la congelación): 4,8 / 4,5 / 10,1 %; cocientes 3,3 % (6/3), 9,3 % (7/3). A 7 GeV domina el rango: el exceso de trazas
+  cortas en datos a 150-190 MeV/c (bandas 1,30 a 7, 1,17 a 6, 1,02 a 3 GeV; pi 77 % del fondo ahí) tira de N_K hacia abajo.
+  Forma de la señal: Crystal Ball doble (`fit_sigshape.C`, `mc/sigshape_d01l.txt`, `MEASB_SIGSHAPE`, `MEASB_FREEWIDTH`) no
+  mejora a la plantilla: variante. Haz de K: escala del momento como comprobación (7 GeV igual que los pi; 6 GeV 2,4 sigma),
+  no sirve para la anchura (no cierra ni en el MC); anchura en datos (haz de pi) w = 1,08 +- 0,07, compatible. 3 GeV: las K
+  del haz son la especie 3 (ambigua) y se separan con el TOF (hombro en 96,4 ns, ~1.440 K, pureza ~0,54; ~30-40 mu): posible
+  comprobación, no hecho.
+  **C (todas las K, sin BI, usuario):** BDT de fuera reentrenado con la d01l (`mc/opt_bdt_l_calout{,_h1}`, 13 variables;
+  **umbrales provisionales 0,24 / 0,29: decisión del usuario**). `measC_count.C`: parejas en datos 952 / 1.620 / 968 =
+  **3.540** (dentro 2.633, fuera 907), correctas esperadas ~1.935, uniones > 20 grados 1.092. **Fuera de la slice datos/MC
+  por evento 0,94 / 0,49 / 0,50** (los mu del BDT ya 1,01 / 0,61 / 0,57): normalización de lo de fuera en el MC de 6 y 7 GeV
+  (pileup del haz, cósmicos) por entender antes de usar su pureza.
+  **Siguiente (16-dic), propuesto:** (1) umbrales del BDT de fuera (usuario); (2) normalización de fuera de la slice a 6 y
+  7 GeV (tasa de cósmicos y pileup por evento, datos frente a MC); (3) exceso de trazas cortas a 7 GeV (reduce el
+  sistemático de B); (4) 1 GeV: el usuario hace collect/summarize de 24053-24055 (comandos dados), luego volcados por justIN,
+  calibración y validación con `beamMode = 1` (Michel). **Gpvm: prohibido correr pasadas (todo a justIN).** Commits sin
+  subir: 22 en highlandPD desde `0353406` (último `d940aba` + este); el push lo hace el usuario.
+- **15-dic (hecho, resumen; el handoff del 15-dic quedó cumplido):** d01l traída (650/650) y comparada con la d01k: TRUESAT
+  se queda (k_dedx 1,05-1,08, dedx_stop ~0,97); BDT reentrenado; validación d01l (cósmicos con T0 0,94 +- 0,09 combinado,
+  protones 0,96 / 1,02 / 1,06, chi2p ~1); prueba limpia: la corrección arregla los protones (1,13 / 1,23 -> 1,02 / 1,06).
 
 - **14-dic, ~10:50 CST: d01k MATADA entera** tras un aviso de los admins de FNAL (24 trabajos = 30 % de las gpvm de la
   colaboración, riesgo de ban). Comprobado: 0 procesos nuestros en gpvm01-09. Acabadas antes: v101, v102 y v105; el resto, a
