@@ -274,6 +274,9 @@ SITES=US_FNAL-FermiGrid <highlandAnalysis>/justin/submit_ana.sh <pasada> <N> $IN
 scp <fnal>:<highlandPD>/ana_<pasada>_index.txt . ; <highlandAnalysis>/justin/fetch_ana.sh <wf> ana_<pasada>_index.txt <pasada>
 ```
 
+Con un fichero de parámetros de highland (p. ej. la pasada de toys de los pesos del haz): `OVERRIDE=<highlandAnalysis>/justin/override_beamtoys.dat`
+delante de `pack_analysis.sh` (va en el tarball como `pdsp_ana/override.dat` y el jobscript lo pasa con `-p`).
+
 Etiqueta = nombre de la salida: `xs_<etiqueta>_<pasada>.root` en `mc/` o `data/` (`data_*`), los nombres de `run_d01k.sh`,
 así que `after_pass.sh merge|train|validate` sigue valiendo. Ensayado en local (14-dic) con `LOCAL_TEST=1` y un
 `justin-get-file` falso: salida correcta; un fichero que no abre se salta (como en las colas) y se cuenta en `badopen`.

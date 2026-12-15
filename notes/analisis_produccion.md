@@ -1571,9 +1571,23 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   `SuccessfulBranch > -1`); en la tesis (conteo) bastaba; en B no (denominador y penúltimo nivel). Solución en el análisis:
   `beamw_corr[NTOYS][3]` y `beamw_syst[NTOYS][3]` (0 identificación, 1 composición, 2 momento) en todos los eventos
   guardados de `all_syst` (1 en `ana` y en datos). Probado en local con 10 minitrees de 6 GeV y 10 toys.
-  **Siguiente:** (a) `measB_*` con los toys: nominal con `beamw_corr` (¿corrección nominal o solo dispersión? decisión del
-  usuario), ajuste por toy con `beamw_syst`, sistemático = dispersión de Y y de los cocientes dobles; (b) pasada de toys
-  en justIN (override); (c) selección en datos: `beam_nmomenta == 1` y, a 6 GeV, x dentro del rango del MC [0,835, 1,165].
+  **Decisión del usuario (15-dic): los pesos se aplican también como corrección nominal**, sin contar dos veces el
+  sistemático: `Systematic` de highland = valor central + error x variación, así que en el toy t el peso es
+  prod beamw_syst[t] y SUSTITUYE a prod beamw_corr (no se multiplica). Hecho:
+  - `measB_data.C`: `beamW` (0 sin pesos, árbol ana; 1 corrección, árbol all_syst; 2 corrección + toys), `toyOut`, `beamComp`
+    (bitmask 1 identificación, 2 composición, 4 momento). Probado: beamW 1 con beamComp 0 = beamW 0 (idéntico); el modo de
+    toys corre (MC local de 50 minitrees, sin estadística para el número). `measB_beamsyst.C`: dispersión por energía y
+    cocientes dobles toy a toy.
+  - Selección de xs: sin variaciones no se rehace en cada toy (`CheckRedoSelection`; 92 s -> 24 s por 10 minitrees y 10
+    toys, salida idéntica).
+  - justIN: `OVERRIDE=<fichero>` en `pack_analysis.sh` (va como `pdsp_ana/override.dat`; el jobscript lo pasa con `-p`),
+    `justin/override_beamtoys.dat` (100 toys, semilla 4357); probado con `LOCAL_TEST=1`.
+  - Nota técnica: subsección "Beam: momentum, composition and identification" en los sistemáticos de B (`94612f7`), con
+    figuras del momento y del final en z (pdf en inglés con `BEAM_PLOT_EN=1`) y la tabla de pesos; el resultado, TODO.
+  **Siguiente:** pasada de toys del MC (d01lw, solo MC: los datos no cambian; código = d01l + pesos) en justIN; traer,
+  comprobar que `ana` reproduce la d01l, y `measB_data.C` con beamW 2 a 3/6/7 GeV (resto de argumentos = nominal) ->
+  `measB_beamsyst.C`; resultado con y sin la corrección (regla de la sección 9 de la congelación). Pendiente aparte (c):
+  selección en datos `beam_nmomenta == 1` y, a 6 GeV, x en [0,835, 1,165].
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
