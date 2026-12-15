@@ -5,11 +5,13 @@
 // traza, a < dMax cm, con chi2 de K < chi2 de p y longitud > lMin cm. Pareja correcta (MC): el mu es signal muon y la fmc
 // es su K madre true (cand_fmc_truek). Uniones > angJoin grados (fmc con un trozo anterior a < 3 cm y prevangle >
 // angJoin), que es donde se mide C, aparte. MC escalado a datos por evento (N_eventos datos / N_eventos MC).
-// Solo dentro de la beam slice: el BDT de fuera no está reentrenado con la d01l.
+// Fuera de la beam slice (cand_pop 1; para C valen TODAS las K, usuario 15-dic): preselección axis_min < 150 y 0 <= chi2_mu
+// < 20 (sin caras), BDT de fuera (13 variables: las 10 + axis, clear, slice_min) wOut/wOut2 > cutOut/cutOut2. Sin wOut, solo dentro.
 //   root -l -b -q 'measC_count.C+("mc/xs_v100to109d01l.root", "data/xs_data_6GeV_d01k.root", "mc/opt_bdt_l_cal/...xml",
 //        0.23, "mc/opt_bdt_l_cal_h1/...xml", 0.20, "mc/xs_v100to105d01l.root", "6 GeV")'
 #include "TFile.h"
 #include "TTree.h"
+#include "TString.h"
 #include "TMVA/Reader.h"
 #include "kfold_keys.h"
 #include <cmath>
@@ -18,21 +20,25 @@
 #include <algorithm>
 
 int measC_count(const char* mc, const char* data, const char* w1, double cut, const char* w2, double cut2, const char* kfoldRef,
-                const char* tag = "", double pMin = 205, double pMax = 240, double dMax = 5, double lMin = 5, double angJoin = 20){
+                const char* tag = "", double pMin = 205, double pMax = 240, double dMax = 5, double lMin = 5, double angJoin = 20,
+                const char* wOut = "", double cutOut = 0.2, const char* wOut2 = "", double cutOut2 = 0.2){
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
   const char* vs[10] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak"};
   for(int i = 0; i < 10; i++){ rd.AddVariable(vs[i], &buf[i]); rd2.AddVariable(vs[i], &buf[i]); }
   rd.BookMVA("BDT", w1); rd2.BookMVA("BDT", w2);
+  const bool out = wOut[0]; TMVA::Reader ro("!Color:Silent"), ro2("!Color:Silent"); float bufO[13];
+  if(out){ const char* vo[13] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak", "axis", "clear", "slice_min"};
+    for(int i = 0; i < 13; i++){ ro.AddVariable(vo[i], &bufO[i]); ro2.AddVariable(vo[i], &bufO[i]); } ro.BookMVA("BDT", wOut); ro2.BookMVA("BDT", wOut2); }
   const int N = 1000;
   // [lado][0 parejas, 1 correctas, 2 uniones > angJoin, 3 uniones correctas, 4 mu del BDT en la ventana, 5 signal muons del BDT]
-  double nEv[2] = {0, 0}, c[2][6] = {{0}};
+  double nEv[2] = {0, 0}, c[2][2][6] = {{{0}}};   // [lado][población][...]
   for(int side = 0; side < 2; side++){
     TFile f(side ? data : mc); TTree* t = (TTree*)f.Get("ana"); if(!t){ printf("sin árbol en %s\n", f.GetName()); return 1; }
     if(t->GetMaximum("ncand") > N){ printf("ERROR: ncand > %d\n", N); return 1; }
     Int_t run, sub, evt, nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N];
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N];
-    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fPD[N], fPA[N];
+    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fPD[N], fPA[N], axm[N], slm[N]; Int_t clr[N];
     t->SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
     I("run", &run); I("subrun", &sub); I("evt", &evt);
@@ -42,34 +48,45 @@ int measC_count(const char* mc, const char* data, const char* w1, double cut, co
     I("cand_ar_charge10", arc10); I("cand_intpeak", ipk); I("cand_qcal_start", qst); I("cand_qcal_stop", qsp);
     I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk);
     I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
+    if(out){ I("cand_axis_min", axm); I("cand_clearcosmic", clr); I("cand_slice_min", slm); }
     if(side == 0){ I("cand_truesignalmuon", sig); I("cand_fmc_truek", fTK); }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       t->GetEntry(e); nEv[side]++;
       bool twin = e % 2 == 0;
       if(side == 0 && !kHalf.empty()){ const int h = kfold::Half(kHalf, run, sub, evt); if(h >= 0)twin = h == 0; }
       for(int j = 0; j < nc; j++){
-        if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < pMin || pr[j] > pMax)continue;
+        const int pp = pop[j]; if(pp < 0 || pp > 1 || (pp == 1 && !out))continue;
+        if(lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || pr[j] < pMin || pr[j] > pMax)continue;
+        if(pp == 0 ? std::min(fs[j], fa[j]) <= 10 : axm[j] >= 150)continue;
         buf[0] = asn5[j] > 0 ? (qst[j] > 0 ? qst[j]*asc5[j]/asn5[j] : -1) : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j];
         buf[4] = mown[j]; buf[5] = nm10[j]; buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = qsp[j] > 0 ? qsp[j]*arc10[j] : -1; buf[9] = ipk[j];
-        if(twin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
+        if(pp == 0){ if(twin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue; }
+        else { for(int i = 0; i < 10; i++)bufO[i] = buf[i]; bufO[10] = axm[j]; bufO[11] = clr[j]; bufO[12] = slm[j];
+          if(twin ? ro2.EvaluateMVA("BDT") <= cutOut2 : ro.EvaluateMVA("BDT") <= cutOut)continue; }
+        double* C = c[side][pp];
         const bool isSig = side == 0 && sig[j] == 1;
-        c[side][4]++; if(isSig)c[side][5]++;
+        C[4]++; if(isSig)C[5]++;
         if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
         const bool ok = isSig && fTK[j] == 1, join = fPD[j] >= 0 && fPD[j] < 3 && fPA[j] > angJoin;
-        c[side][0]++; if(ok)c[side][1]++; if(join){ c[side][2]++; if(ok)c[side][3]++; }
+        C[0]++; if(ok)C[1]++; if(join){ C[2]++; if(ok)C[3]++; }
       }
     }
   }
   const double sc = nEv[1]/nEv[0];
-  printf("== C, parejas K -> mu %s (beam slice, BDT > %.2f / %.2f, p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p, L > %.0f cm)\n",
-         tag, cut, cut2, pMin, pMax, dMax, lMin);
+  printf("== C, parejas K -> mu %s (p en [%.0f, %.0f], fmc traza a < %.0f cm, chi2 K < chi2 p, L > %.0f cm; dentro BDT > %.2f / %.2f%s)\n",
+         tag, pMin, pMax, dMax, lMin, cut, cut2, out ? Form(", fuera BDT > %.2f / %.2f", cutOut, cutOut2) : ", solo dentro");
   printf("   eventos: MC %.0f, datos %.0f (MC x %.4f)\n", nEv[0], nEv[1], sc);
-  printf("   mu del BDT en la ventana: MC %.0f (signal muons %.0f, pureza %.3f) -> escalado %.1f | datos %.0f (datos/MC %.3f +- %.3f)\n",
-         c[0][4], c[0][5], c[0][5]/std::max(1., c[0][4]), sc*c[0][4], c[1][4], c[1][4]/(sc*c[0][4]), std::sqrt(c[1][4])/(sc*c[0][4]));
-  printf("   PAREJAS: MC %.0f (correctas %.0f, pureza %.3f +- %.3f) -> escalado %.1f | DATOS %.0f (datos/MC %.3f +- %.3f); correctas esperadas en datos %.0f\n",
-         c[0][0], c[0][1], c[0][1]/std::max(1., c[0][0]), std::sqrt(c[0][1]*(c[0][0] - c[0][1])/std::max(1., c[0][0]))/std::max(1., c[0][0]),
-         sc*c[0][0], c[1][0], c[1][0]/(sc*c[0][0]), std::sqrt(c[1][0])/(sc*c[0][0]), c[1][0]*c[0][1]/std::max(1., c[0][0]));
-  printf("   uniones > %.0f grados: MC %.0f (correctas %.0f, pureza de pareja %.3f) -> escalado %.1f | datos %.0f (datos/MC %.3f +- %.3f)\n",
-         angJoin, c[0][2], c[0][3], c[0][3]/std::max(1., c[0][2]), sc*c[0][2], c[1][2], c[1][2]/std::max(1e-9, sc*c[0][2]), std::sqrt(c[1][2])/std::max(1e-9, sc*c[0][2]));
+  const char* pn[3] = {"DENTRO de la beam slice", "FUERA", "TODAS"};
+  for(int q = 0; q < (out ? 3 : 1); q++){
+    double c0[6], c1[6]; for(int k = 0; k < 6; k++){ c0[k] = q < 2 ? c[0][q][k] : c[0][0][k] + c[0][1][k]; c1[k] = q < 2 ? c[1][q][k] : c[1][0][k] + c[1][1][k]; }
+    printf("  -- %s\n", pn[q]);
+    printf("   mu del BDT en la ventana: MC %.0f (signal muons %.0f, pureza %.3f) -> escalado %.1f | datos %.0f (datos/MC %.3f +- %.3f)\n",
+           c0[4], c0[5], c0[5]/std::max(1., c0[4]), sc*c0[4], c1[4], c1[4]/std::max(1e-9, sc*c0[4]), std::sqrt(c1[4])/std::max(1e-9, sc*c0[4]));
+    printf("   PAREJAS: MC %.0f (correctas %.0f, pureza %.3f +- %.3f) -> escalado %.1f | DATOS %.0f (datos/MC %.3f +- %.3f); correctas esperadas en datos %.0f\n",
+           c0[0], c0[1], c0[1]/std::max(1., c0[0]), std::sqrt(c0[1]*(c0[0] - c0[1])/std::max(1., c0[0]))/std::max(1., c0[0]),
+           sc*c0[0], c1[0], c1[0]/std::max(1e-9, sc*c0[0]), std::sqrt(c1[0])/std::max(1e-9, sc*c0[0]), c1[0]*c0[1]/std::max(1., c0[0]));
+    printf("   uniones > %.0f grados: MC %.0f (correctas %.0f, pureza de pareja %.3f) -> escalado %.1f | datos %.0f (datos/MC %.3f +- %.3f)\n",
+           angJoin, c0[2], c0[3], c0[3]/std::max(1., c0[2]), sc*c0[2], c1[2], c1[2]/std::max(1e-9, sc*c0[2]), std::sqrt(c1[2])/std::max(1e-9, sc*c0[2]));
+  }
   return 0;
 }

@@ -1475,3 +1475,18 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   0,76 / 0,86 / 0,96; pureza de pareja (MC) 0,567 / 0,614 / 0,629 -> correctas esperadas 452 / 724 / 413 (**~1.590**).
   Uniones > 20 grados en datos 274 / 368 / 181 (**823**), pureza de pareja 0,76 / 0,75 / 0,73 (aparte, la fracción
   quasi-elástica entre las correctas, ~44 % en la d01f).
+- **B en datos con fondo alisado (15-dic, usuario: "sí"; logs `data/measB_data_{3,6,7}GeV_d01l_{b4,cb_b4}_unblind.log`).**
+  chi2/ndf nominal (plantillas) -> fondo alisado: 3 GeV 115,8 -> 54,4; 6 GeV 63,2 -> 42,2; 7 GeV 86,7 -> 57,0 (ndf 45).
+  N_K y datos/MC (Y_reco): 3 GeV 498,5 +- 43,6 / 0,982 -> 479,7 +- 39,4 / 0,945 +- 0,090; 6 GeV 552,4 +- 41,2 / 0,915 ->
+  539,6 +- 39,3 / 0,894 +- 0,071; 7 GeV 408,1 +- 40,2 / 0,936 -> 387,9 +- 34,7 / 0,889 +- 0,094. Con la CB doble (colas fijas,
+  `mc/sigshape_d01l.txt`) + fondo alisado y el mismo ajuste en el MC (ajuste/ajuste): 0,946 +- 0,101 / 0,884 +- 0,075 / 0,911
+  +- 0,110; chi2 56/44/60; el ajuste del MC da -1,7/-2,4/-2,3 % respecto a la verdad. Cambio coherente de -2/-5 % en los tres
+  (se cancela en los cocientes dobles). Pendiente: decidir nominal (usuario) y apuntarlo en `congelacion_B.md` (sección 9).
+- **C con TODAS las K (15-dic, usuario: para C valen todas, sin BI): BDT de fuera reentrenado con la d01l** (`opt_bdt2.C`,
+  pop 1, 13 variables con carga calibrada, señal = todos los signal muons, ventana 210-245; `mc/opt_bdt_l_calout{,_h1}`;
+  error de B en la mitad no vista 7,6 % a 0,24 / gemelo 8,2 % a 0,29; antes, d01e, 7,9 % a 0,26). **Umbrales provisionales
+  0,24 / 0,29 (decisión del usuario pendiente).** Parejas (`data/measC_count_{3,6,7}GeV_d01l_all.log`), fuera de la beam
+  slice: datos 154 / 441 / 312, pureza de pareja 0,36 / 0,47 / 0,43, datos/MC por evento 0,94 / 0,49 / 0,50 (los mu del BDT
+  fuera ya dan 1,01 / 0,61 / 0,57: normalización de lo de fuera en el MC de 6 y 7 GeV, pileup del haz y cósmicos; ya visto el
+  4-dic, 0,80). **Todas: datos 952 / 1.620 / 968 = 3.540 parejas; correctas esperadas (pureza del MC) 513 / 904 / 518 =
+  ~1.935; uniones > 20 grados 318 / 502 / 272 = 1.092** (pureza de pareja 0,74 / 0,67 / 0,59).
