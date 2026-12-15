@@ -42,6 +42,10 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   (`ce66f37`, logs idénticos); fase 1.1 toys de sesgo/cobertura (`measB_toys.C`, `c7d2a17`: cobertura 0,93-1,00; sesgo del
   alisado -0,4 a -2,4 / 0 a -1,2 / -2,7 a -5,5 %, cubierto por el sistemático del fondo: propuesto); fase 1.3 umbral del BDT
   (`measB_thr.C`, `ef326ba`: 6 y 7 GeV planos, 3 GeV pendiente -2,1 sigma; mueve los cocientes dobles: decisión del usuario).
+  **Pendiente de 3 GeV con el umbral, investigada (15-dic noche, `analisis_produccion.md` puntos 1-8; nota técnica `fb7df35`):**
+  en datos la K de los mu de K no se reconstruye más a menudo que en el MC de 3 GeV (señal sin K 0,35 / 0,20 frente a 0,24 /
+  0,10); repesando el MC por clase la pendiente desaparece y los cocientes dobles pasan a 0,815 / 0,856. **Decisión del
+  usuario: corrección o sistemático del punto de control.** d01lw (24118) acabada (650 salidas en scratch): falta el xrdcp del usuario a `/exp/dune/data/users/miagarc/d01lw_24118`.
   **(Superado) Propuesto, mientras corre:** fase 0: fichero versionado de la configuración
   nominal de B que lea `measB_data.C` (con `beamW`), y `CLAUDE.md` a ~5 KB con los handoffs en `notes/`.
   **1 GeV:** copia local completa (`claude/files/minitrees/1GeV_dump`, 3.974 ficheros: datos 1.974, v1_00-v1_04 400 cada
@@ -50,6 +54,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   menos dentro (forma del chi2: dE/dx de la K); elásticas > 20 grados ~0. Umbrales del BDT de fuera 0,24 / 0,29: decisión
   del usuario. Otros pendientes de B: selección en datos `beam_nmomenta == 1` y, a 6 GeV, x en [0,835, 1,165]; exceso de
   trazas cortas a 7 GeV; run 5146; tabla 6c de la congelación.
+  **Traer pasadas de justIN: NUNCA directamente de /pnfs** (usuario): xrdcp del usuario a `/exp/dune/data/users/miagarc/<pasada>_<wf>`, rsync y `NOFETCH=1 fetch_ana.sh`.
   **Commits sin subir:** highlandPD desde `0353406` (último, el de este handoff), highlandAnalysis `6aa4d33`, nota técnica
   `94612f7` (sin remoto). `notes/mapa_proyecto.md` modificado por el usuario, sin commit (suyo). Push: el usuario.
 - **15-dic (hecho, resumen; el handoff del 15-dic quedó cumplido):** d01l traída (650/650) y comparada con la d01k: TRUESAT

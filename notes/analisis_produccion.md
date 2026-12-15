@@ -1688,3 +1688,15 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   ~+-5 % en la eficiencia de 3 GeV. **Decisión del usuario:** ¿corrección (repeso por clase con su error como sistemático) o
   sistemático del punto de control (diferencia repesado - nominal)? Antes, quizá entender por qué el MC de 3 GeV reconstruye
   la K mejor.
+  (9) **Usuario (15-dic noche): el repeso de (8) NO vale como corrección ni como sistemático** (se estima con la muestra en
+  la que se mide: es ajustar el MC a los datos). Queda como diagnóstico. Hace falta una muestra independiente: **haz de K a
+  3 GeV** (`measB_kbeam_kn.C`). En datos la K va con los protones (especie ambigua de los Cherenkov, 20 % del haz); el TOF
+  separa p (99,7 ns) de K (~96,3 ns), pero K y pi solo ~0,9 ns (rms 1,3): la ventana de K (95-97,5) lleva pi con Cherenkov
+  ineficiente, que dan 13 veces menos mu de K por haz (0,0029 frente a 0,041 con los cortes): la señal de la ventana es de K.
+  En el MC la fracción k_n == 0 de la señal es igual con haz de K y de pi (0,173 / 0,171 con cortes del mu; 0,26 / 0,28 sin
+  ellos): se transfiere. Con los cortes del lado del mu: datos, ventana de K del TOF 226 candidatos en 220-245, k_n == 0
+  0,261 +- 0,029; exceso sobre las bandas 2,27 frente a 1,23 de la ventana de p (sin señal) -> pureza ~0,46; fondo con
+  k_n == 0 0,444 (ventana de p) -> **señal sin K en datos ~0,05 +- 0,07 frente a 0,17 en el MC**: NO confirma que los datos
+  pierdan más la K (si acaso al revés, ~-1,7 sigma). Contradice la estimación de dentro de la muestra (0,35 frente a 0,24).
+  Pendiente: pureza con un ajuste del espectro (no la cuenta con la forma de la ventana de p), error del fondo, y lo mismo a
+  6 y 7 GeV (K separadas por Cherenkov) como comprobación.
