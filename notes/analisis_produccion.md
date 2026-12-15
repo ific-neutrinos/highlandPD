@@ -1504,6 +1504,22 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   ver el codo); quasi-elástico > 20 grados: ~495. De las uniones reco > 20 grados correctas en el MC (751), solo 284 son
   quasi-elástico > 20 en la verdad y ~1 elástica: **la elástica de K+ en Ar es de ángulo pequeño; por encima de 20 grados no
   hay**. Para verla haría falta bajar a 5-10 grados (la resolución angular con dispersión múltiple, pendiente desde el 1-dic).
+- **B, composición del haz datos/MC (15-dic; `beam_composition.C`, logs `data/beam_composition_{3,6,7}GeV_d01l.log`).**
+  `beam_trigger` = 12 siempre; especie por la BI en datos y por la verdad en MC. Con slice + calidad: e/mu/pi datos/MC
+  0,972 / 0,954 / 0,969; K 1,51 (6) y 1,38 (7); p 1,16 / 1,07; a 3 GeV K + p (ambigua) 1,11. **Dentro de e/mu/pi, la subclase
+  mu (final > 550 cm) es x1,63 / 1,64 / 1,65 en datos**, e 1,17 / 0,94 / 1,09, pi 0,915 / 0,933 / 0,917. Con la migración
+  del MC: mu true en datos ~19-20 % frente a ~10-11 % en el MC; pureza de pi en la clase pi 0,913 / 0,911 / 0,917 frente a
+  0,953 / 0,950 / 0,957 -> **Y_reco datos/MC x 0,958 / 0,959 / 0,959** (igual en los tres: se cancela en los cocientes).
+  Supone que P(reco | true) es igual en datos: el exceso de "mu" podría ser en parte pi que no interaccionan (longitud de
+  interacción o trazas empalmadas): por separar con la forma del final en z. Estable por run (pi reco 0,74-0,79); run 5146
+  (7 GeV): 19.718 eventos pero solo 617 e/mu/pi con slice + calidad (mirar).
+- **Pesos del haz en `pdSystematics` (15-dic, revisión):** `BeamCompositionWeight` (`beamComp.dat`): peso por |PDG| true y
+  momento nominal, solo 6 y 7 GeV (sin 3 ni 1 GeV: peso 1 y sin sistemático), e, mu y pi con el mismo 0,97 +- 0,03 (no
+  puede corregir la mezcla mu/pi de la clase pi, que es lo que mueve B; un peso común a e/mu/pi se cancela en N_K/N_haz),
+  K 1,47 +- 0,47 / 1,37 +- 0,37 (cuadra con lo de hoy: 1,51 / 1,38), p 1,10 / 1,05 (hoy 1,16 / 1,07). `BeamPartIdEffWeight`:
+  no es el PID de la BI sino si la partícula de Pandora del haz es la verdadera (Origin 4), tipo eficiencia; columna "real"
+  (meanMCANA) en PORCENTAJE (90,9) en vez de fracción: en las ineficiencias da (1 - 90,9 x r)/(1 - 90,9), sin sentido;
+  datos 0,986 > MC 0,948 iguales para e/mu/pi; solo 6 y 7 GeV.
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
