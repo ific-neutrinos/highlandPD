@@ -19,7 +19,7 @@
 #include "BeamPartIdEffWeight.hxx"
 #include "BrokenTrackWeight.hxx"
 #include "SCEGeometricVariation.hxx"
-#include "NominalBeamMomWeight.hxx"
+#include "BeamMomentumWeight.hxx"
 #include "BeamCompositionWeight.hxx"
 #include "ProtonBackgroundWeight.hxx"
 
@@ -138,11 +138,11 @@ void secondaryKaonPairXSAnalysis::DefineSystematics(){
   if(_ApplyBrokenTracksSystematic)
     eweight().AddEventWeight(kBrokenTracks     ,"Broken track weight",     new BrokenTrackWeight());
   if(_ApplyBeamPIDEfficiencySystematic)				          
-    eweight().AddEventWeight(kBeamPIDEfficiency,"Beam PID efficiency",     new BeamPartIdEffWeight());
+    eweight().AddEventWeight(kBeamPIDEfficiency,"Beam PID efficiency",     new BeamPartIdEffWeight("BeamPartIdEffWeight_d01"));
   if(_ApplyBeamMomWeightSystematic)				          
-    eweight().AddEventWeight(kBeamMomWeight    ,"Beam Nom Mom Weight",     new NominalBeamMomWeight());
+    eweight().AddEventWeight(kBeamMomWeight    ,"Beam momentum weight",    new BeamMomentumWeight("BeamMomentum_d01"));   // 15-dic: p_BI/p_nom datos/MC (sustituye a NominalBeamMomWeight, normalización global)
   if(_ApplyBeamPartWeightSystematic)
-    eweight().AddEventWeight(kBeamPartWeight   ,"Beam Particle Weight",    new BeamCompositionWeight());
+    eweight().AddEventWeight(kBeamPartWeight   ,"Beam Particle Weight",    new BeamCompositionWeight("beamComp_d01"));   // 15-dic: por especie y periodo
   if(_ApplyProtonBackgroundWeightSystematic)
     eweight().AddEventWeight(kProtonBackgroundWeight   ,"ProtonBackground Weight",    new ProtonBackgroundWeight());
 }

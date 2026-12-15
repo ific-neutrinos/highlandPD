@@ -23,7 +23,13 @@
 #include <algorithm>
 #include "TString.h"
 
-int beam_composition(const char* mc, const char* data, const char* tag = "", double emCut = 0.8, double zMu = 550, int perRun = 1){
+// datOut (15-dic): tabla de BeamCompositionWeight (pdSystematics/data/beamComp_d01.dat; se AÑADE al fichero): por especie
+//   true (|PDG| 11, 13, 211, 321, 2212) y p_nom +- 0,5: peso = fracción en datos / fracción en MC tras slice + calidad, con
+//   e/mu/pi repartido por la composición true estimada (M^-1 r); a 3 GeV K y p con el cociente de K + p (la BI no los
+//   separa). Error relativo: mu relErrMu (diferencia entre la inversión y el final en z, ~7 %), e relErrE, K y p relErrKP;
+//   pi, el de mu propagado (la suma de e/mu/pi está fijada por la BI), más el estadístico.
+int beam_composition(const char* mc, const char* data, const char* tag = "", double emCut = 0.8, double zMu = 550, int perRun = 1,
+                     const char* datOut = "", double relErrMu = 0.07, double relErrE = 0.10, double relErrKP = 0.10){
   // n[side][etapa][especie+1]: especie -1..3
   double n[2][3][5] = {{{0}}};
   // dentro de e/mu/pi con slice + calidad: rc[side][reco 0 e, 1 mu, 2 pi]; M[reco][true 0 e, 1 mu, 2 pi, 3 otra] (MC)
@@ -94,6 +100,30 @@ int beam_composition(const char* mc, const char* data, const char* tag = "", dou
   const double inPiD = fd(0)*P(2, 0) + fd(1)*P(2, 1) + fd(2)*P(2, 2) + fOther*(M[2][3]/std::max(1., tt[3]));
   const double purD = fd(2)*P(2, 2)/inPiD;
   printf("   Pureza de pi en la clase pi: MC %.4f, datos (estimada) %.4f -> efecto en Y_reco datos/MC: x %.3f\n", purMC, purD, purD/purMC);
+  if(datOut[0]){
+    const int k = 2;   // slice + calidad
+    double tot[2] = {0, 0}; for(int side = 0; side < 2; side++)for(int s2 = 1; s2 < 5; s2++)tot[side] += n[side][k][s2];
+    const double Gd = n[1][k][1]/tot[1], Gm = n[0][k][1]/tot[0];
+    double pn = 0; { TFile f(data); TTree* t = (TTree*)f.Get("ana"); Float_t v; t->SetBranchAddress("beam_nominal_mom", &v); t->GetEntry(0); pn = v; }
+    const double fmc[3] = {tt[0]/tm, tt[1]/tm, tt[2]/tm};
+    double w[5], ew[5]; const int pdg[5] = {11, 13, 211, 321, 2212};
+    for(int i = 0; i < 3; i++)w[i] = (Gd*fd(i))/(Gm*fmc[i]);
+    ew[0] = w[0]*relErrE; ew[1] = w[1]*relErrMu;
+    ew[2] = (Gd*fd(1)*relErrMu)/(Gm*fmc[2]);   // pi: lo que se lleva mu
+    const bool amb = n[1][k][4] > 0;
+    for(int i = 3; i < 5; i++){
+      const double fdk = amb ? (n[1][k][2] + n[1][k][3] + n[1][k][4])/tot[1] : n[1][k][i - 1]/tot[1];
+      const double fmk = amb ? (n[0][k][2] + n[0][k][3] + n[0][k][4])/tot[0] : n[0][k][i - 1]/tot[0];
+      w[i] = fmk > 0 ? fdk/fmk : 1; ew[i] = w[i]*relErrKP;
+    }
+    FILE* fo = fopen(datOut, "a");
+    printf("  tabla de BeamCompositionWeight (p_nom %.0f) -> %s:\n", pn, datOut);
+    for(int i = 0; i < 5; i++){
+      fprintf(fo, "%d\t%d\t%.1f\t%.1f\t%.4f\t%.4f\n", pdg[i] - 1, pdg[i] + 1, pn - 0.5, pn + 0.5, w[i], ew[i]);
+      printf("     |PDG| %4d: peso %.4f +- %.4f\n", pdg[i], w[i], ew[i]);
+    }
+    fclose(fo);
+  }
   if(perRun){
     printf("(3) Por run (datos): eventos con especie, fracción e/mu/pi, K, p, ambigua (BI); clase pi / e-mu-pi (slice + calidad)\n");
     for(auto& [r, a] : runs){

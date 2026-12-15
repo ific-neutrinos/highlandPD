@@ -131,6 +131,7 @@ private:
   bool _ApplyRecombinationSystematic;
   bool _ApplySCESystematic;
   bool _ApplyBrokenTracksSystematic;
+  bool _beamWeightsAllEvents;   // algún peso del haz encendido: se guardan beamw_corr/beamw_syst
   bool _ApplyBeamPIDEfficiencySystematic;
   bool _ApplyBeamPartWeightSystematic;
   bool _ApplyBeamMomWeightSystematic;
@@ -208,6 +209,8 @@ public:
     truekc_lent,
     truemu_korigin, truemu_kmodel_w, truemu_level_full, truemu_mom, truemu_kmomend, truemu_start, truemu_end, truemu_contained,
     truek_length, truek_nreco, truek_besteff, truek_bestpur, truek_bestlength, truek_bestistrack,
+    // pesos del haz por toy, para todos los eventos guardados (15-dic-2026; ver FillToyVarsInMicroTrees)
+    beamw_corr, beamw_syst,
     // árbol config
     highlandpd_version,
     enumMicroTreesLast_secondaryKaonProductionXSAnalysis

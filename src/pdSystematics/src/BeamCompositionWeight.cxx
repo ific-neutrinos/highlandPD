@@ -5,7 +5,7 @@
 #include "EventBoxPD.hxx"
 
 //********************************************************************
-BeamCompositionWeight::BeamCompositionWeight():EventWeightBase(), BinnedParams(pd::DataDir("pdSystematics"),"beamComp", BinnedParams::k2D_SYMMETRIC){
+BeamCompositionWeight::BeamCompositionWeight(const std::string& name):EventWeightBase(), BinnedParams(pd::DataDir("pdSystematics"), name, BinnedParams::k2D_SYMMETRIC){
 //********************************************************************
 
   // Read the systematic source parameters from the data files

@@ -3,6 +3,9 @@
 //     de la BI) frente a MC (especie true), para e/mu/pi y para la clase pi reconstruida (como measB_data.C), K y p; MC
 //     normalizado al número de datos de cada figura; cociente = peso por intervalo de p_BI/p_nom (tabla impresa).
 //     nMomOne: en datos (y MC) solo eventos con exactamente un momento (beam_nmomenta == 1), como la nota de 1 GeV.
+// datOut (15-dic): tabla de BeamMomentumWeight (pdSystematics/data/BeamMomentum_d01.dat; se AÑADE al fichero):
+//     p_nom - 0,5, p_nom + 0,5, x_min, x_max, peso = datos/MC (MC normalizado a los datos), error estadístico; intervalos de
+//     binW en 0,8-1,2 de la clase pi reco; sin fila (peso 1) si datos o MC < minN.
 // (2) TOF de los datos por especie de la BI (ampliado en tofLo-tofHi ns), con el momento: contaminación de p y K en la
 //     etiqueta e/mu/pi (eficiencia y pureza del PID de la BI; el MC no emula ni Cherenkov ni TOF).
 //   root -l -b -q 'beam_bi.C+("mc/xs_v100to109d01l.root", "data/xs_data_6GeV_d01k.root", "6 GeV", "../../plots/beam_bi/bi_6GeV")'
@@ -21,7 +24,7 @@
 #include <algorithm>
 
 int beam_bi(const char* mc, const char* data, const char* tag, const char* outBase, int nMomOne = 1, double emCut = 0.8,
-            double zMu = 550, double tofLo = 90, double tofHi = 110){
+            double zMu = 550, double tofLo = 90, double tofHi = 110, const char* datOut = "", double binW = 0.02, double minN = 50){
   gStyle->SetOptStat(0);
   // [side][grupo]: 0 e/mu/pi, 1 clase pi reco, 2 K, 3 p
   const int nb = 50; const double lo = 0.80, hi = 1.20;
@@ -87,6 +90,21 @@ int beam_bi(const char* mc, const char* data, const char* tag, const char* outBa
     TLine* one = new TLine(lo, 1, hi, 1); one->SetLineStyle(2); one->Draw();
   }
   gSystem->mkdir(gSystem->DirName(outBase), true); c1->SaveAs(Form("%s_mom.png", outBase));
+  if(datOut[0]){
+    const int nw = (int)std::lround((hi - lo)/binW);
+    TH1D* wd = (TH1D*)hp[1][1]->Rebin(nb/nw, "wd"); TH1D* wm = (TH1D*)hp[0][1]->Rebin(nb/nw, "wm");   // hp[0][1] ya normalizado
+    FILE* fo = fopen(datOut, "a"); double pn = 0;
+    { TFile f(data); TTree* t = (TTree*)f.Get("ana"); Float_t v; t->SetBranchAddress("beam_nominal_mom", &v); t->GetEntry(0); pn = v; }
+    int nl = 0;
+    for(int i = 1; i <= wd->GetNbinsX(); i++){
+      const double d = wd->GetBinContent(i), m = wm->GetBinContent(i);
+      const double mRaw = wm->GetBinError(i) > 0 ? std::pow(m/wm->GetBinError(i), 2) : 0;   // entradas efectivas del MC
+      if(d < minN || mRaw < minN)continue;
+      const double w = d/m, ew = w*std::sqrt(1/d + 1/mRaw);
+      fprintf(fo, "%.1f\t%.1f\t%.3f\t%.3f\t%.4f\t%.4f\n", pn - 0.5, pn + 0.5, wd->GetBinLowEdge(i), wd->GetBinLowEdge(i + 1), w, ew); nl++;
+    }
+    fclose(fo); printf("  tabla de BeamMomentumWeight: %d filas añadidas a %s (p_nom %.0f)\n", nl, datOut, pn);
+  }
   // (2) TOF de los datos por especie
   TCanvas* c2 = new TCanvas("c2", "", 1400, 600); c2->Divide(2, 1); c2->cd(1)->SetLogy();
   const int col[4] = {kBlack, kRed + 1, kAzure + 1, kGreen + 2};

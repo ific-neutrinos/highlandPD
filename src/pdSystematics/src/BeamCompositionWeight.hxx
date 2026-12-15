@@ -8,7 +8,8 @@
 class BeamCompositionWeight: public EventWeightBase, public BinnedParams {
 public:
   
-  BeamCompositionWeight();
+  /// name: fichero data/<name>.dat (la tesis usa "beamComp"; secondaryKaonProductionXS, "beamComp_d01", 15-dic-2026)
+  BeamCompositionWeight(const std::string& name = "beamComp");
   virtual ~BeamCompositionWeight(){}
   
   using EventWeightBase::ComputeWeight;

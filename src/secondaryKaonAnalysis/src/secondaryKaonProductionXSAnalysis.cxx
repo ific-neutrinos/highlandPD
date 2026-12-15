@@ -20,7 +20,7 @@
 #include "BeamPartIdEffWeight.hxx"
 #include "BrokenTrackWeight.hxx"
 #include "SCEGeometricVariation.hxx"
-#include "NominalBeamMomWeight.hxx"
+#include "BeamMomentumWeight.hxx"
 #include "BeamCompositionWeight.hxx"
 #include "ProtonBackgroundWeight.hxx"
 
@@ -81,6 +81,7 @@ bool secondaryKaonProductionXSAnalysis::Initialize(){
   _ApplyBeamPIDEfficiencySystematic = ND::params().GetParameterI("secondaryKaonAnalysis.xsAnalysis.ApplyBeamPIDEfficiencySystematic");
   _ApplyBeamPartWeightSystematic = ND::params().GetParameterI("secondaryKaonAnalysis.xsAnalysis.ApplyBeamPartWeightSystematic");
   _ApplyBeamMomWeightSystematic = ND::params().GetParameterI("secondaryKaonAnalysis.xsAnalysis.ApplyBeamMomWeightSystematic");
+  _beamWeightsAllEvents = _ApplyBeamPIDEfficiencySystematic || _ApplyBeamPartWeightSystematic || _ApplyBeamMomWeightSystematic;
   _ApplyProtonBackgroundWeightSystematic = ND::params().GetParameterI("secondaryKaonAnalysis.xsAnalysis.ApplyProtonBackgroundWeightSystematic");
 
   _ApplySCECorrection = ND::params().GetParameterI("secondaryKaonAnalysis.xsAnalysis.ApplySCECorrection");
@@ -176,11 +177,11 @@ void secondaryKaonProductionXSAnalysis::DefineSystematics(){
   if(_ApplyBrokenTracksSystematic)
     eweight().AddEventWeight(kBrokenTracks     ,"Broken track weight",     new BrokenTrackWeight());
   if(_ApplyBeamPIDEfficiencySystematic)				          
-    eweight().AddEventWeight(kBeamPIDEfficiency,"Beam PID efficiency",     new BeamPartIdEffWeight());
+    eweight().AddEventWeight(kBeamPIDEfficiency,"Beam PID efficiency",     new BeamPartIdEffWeight("BeamPartIdEffWeight_d01"));
   if(_ApplyBeamMomWeightSystematic)				          
-    eweight().AddEventWeight(kBeamMomWeight    ,"Beam Nom Mom Weight",     new NominalBeamMomWeight());
+    eweight().AddEventWeight(kBeamMomWeight    ,"Beam momentum weight",    new BeamMomentumWeight("BeamMomentum_d01"));   // 15-dic: p_BI/p_nom datos/MC (sustituye a NominalBeamMomWeight, normalización global)
   if(_ApplyBeamPartWeightSystematic)
-    eweight().AddEventWeight(kBeamPartWeight   ,"Beam Particle Weight",    new BeamCompositionWeight());
+    eweight().AddEventWeight(kBeamPartWeight   ,"Beam Particle Weight",    new BeamCompositionWeight("beamComp_d01"));   // 15-dic: por especie y periodo
   if(_ApplyProtonBackgroundWeightSystematic)
     eweight().AddEventWeight(kProtonBackgroundWeight   ,"ProtonBackground Weight",    new ProtonBackgroundWeight());
 }
@@ -221,6 +222,10 @@ void secondaryKaonProductionXSAnalysis::DefineMicroTrees(bool addBase){
 
   // Add standard sets of variables for ProtoDUNE analysis  (those methods are in highlandPD/src/pdUtils/standardPDTree.cxx)
   standardPDTree::AddStandardVariables_EventInfo(output());
+  if(_beamWeightsAllEvents){
+    AddToyVarVF(output(), beamw_corr, "pesos del haz, valor central (0 identificación, 1 composición, 2 momento)", 3);
+    AddToyVarVF(output(), beamw_syst, "pesos del haz con la variación del toy (0 identificación, 1 composición, 2 momento)", 3);
+  }
   if(_FillBeamInstrumentationInfo){
     standardPDTree::AddStandardVariables_BeamInstrumentationReco(output());
     standardPDTree::AddStandardVariables_BeamInstrumentationTrue(output());
@@ -919,6 +924,34 @@ void secondaryKaonProductionXSAnalysis::FillToyVarsInMicroTrees(bool addBase){
 
   // Fill the common variables  (highland/src/highland2/baseAnalysis)
   if (addBase) baseAnalysis::FillToyVarsInMicroTreesBase(addBase);
+
+  // Pesos del haz por toy para TODOS los eventos guardados (15-dic-2026). highland solo calcula los pesos (weight_syst,
+  // weight_corr) de los eventos que pasan una rama entera (AnalysisLoop::FinalizeSelection exige SuccessfulBranch > -1),
+  // pero en la medida B el denominador son todas las partículas del haz y el ajuste usa el penúltimo nivel. Estos pesos
+  // solo dependen de la partícula del haz (no de la selección ni de su SystBox): se calculan aquí con la variación del
+  // toy actual. Componentes: 0 eficiencia de identificación del haz, 1 composición, 2 momento. Peso 1 si el peso no está
+  // encendido en la configuración actual o en datos.
+  if(!_beamWeightsAllEvents)return;
+  const Int_t idx[3] = {kBeamPIDEfficiency, kBeamPartWeight, kBeamMomWeight};
+  ConfigurationBase* cf = conf().GetCurrentConfiguration();
+  const std::vector<Int_t>& en = cf->GetEnabledEventWeights();
+  ToyExperiment* toy = NULL;   // la configuración por defecto no tiene toys
+  if(!en.empty() && GetEvent().GetIsMC()){
+    const std::vector<ToyExperiment*>& toys = cf->GetToyMaker().GetToyExperiments();
+    if(conf().GetToyIndex() >= 0 && conf().GetToyIndex() < (int)toys.size())toy = toys[conf().GetToyIndex()];
+  }
+  for(int k = 0; k < 3; k++){
+    Float_t wc = 1, ws = 1;
+    if(GetEvent().GetIsMC() && toy && std::find(en.begin(), en.end(), idx[k]) != en.end()){
+      EventWeightBase* w = eweight().GetEventWeight(idx[k]);
+      if(w && w->IsEnabled()){
+        const Weight_h wh = w->ComputeWeight(*toy, GetEvent(), box());
+        wc = wh.Correction; ws = wh.Systematic;
+      }
+    }
+    output().FillToyVectorVar(beamw_corr, wc, k);
+    output().FillToyVectorVar(beamw_syst, ws, k);
+  }
 }
 
 //********************************************************************
