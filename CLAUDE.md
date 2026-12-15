@@ -32,11 +32,17 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   una rama). **Decisión del usuario: corrección nominal + sistemático**; en el toy el peso SUSTITUYE a la corrección (no se
   cuenta dos veces). `measB_data.C` (`beamW` 1/2, `toyOut`, `beamComp`) y `measB_beamsyst.C` (cocientes toy a toy),
   probados en local. Nota técnica: subsección de sistemáticos del haz (`94612f7`; resultado TODO).
-  **En marcha: pasada de toys d01lw (solo MC, 650 trozos, override `justin/override_beamtoys.dat`, 100 toys) que lanza el
-  usuario: esperar su workflow ID.** Al acabar: `fetch_ana.sh <wf> ana_d01lw_index.txt d01lw` (traer el índice de FNAL),
+  **En marcha: pasada de toys d01lw en justIN, WORKFLOW 24118** (solo MC, 650 trozos, override `justin/override_beamtoys.dat`,
+  100 toys; tarball `b5378d31...` = highlandPD `c9cf4fe` compilado a las 10:10 CST; el primer tarball de las 09:54 llevaba la
+  librería vieja, sin pesos, y no se usó; test de un trozo bien: 703 s, 1,4 GB, `all_syst` con 100 toys). Al acabar: `fetch_ana.sh <wf> ana_d01lw_index.txt d01lw` (traer el índice de FNAL),
   juntar como la d01l, comprobar que `ana` reproduce la d01l, `measB_data.C` con `beamW 2` a 3/6/7 GeV (resto = nominal)
   y `measB_beamsyst.C`; resultado con y sin corrección (sección 9 de la congelación); tabla en la nota.
-  **Propuesto (pendiente de respuesta del usuario), mientras corre:** fase 0: fichero versionado de la configuración
+  **Hecho el 15-dic tarde (tras el crash del portátil):** nota técnica al día (`2bf7270`, `faa71eb`, `fcda666`: modelo 2 en
+  calibración, resultado de B en datos, tabla de estado de sistemáticos); fase 0.2 `measB_nominal.cfg` + `measB_run.C`
+  (`ce66f37`, logs idénticos); fase 1.1 toys de sesgo/cobertura (`measB_toys.C`, `c7d2a17`: cobertura 0,93-1,00; sesgo del
+  alisado -0,4 a -2,4 / 0 a -1,2 / -2,7 a -5,5 %, cubierto por el sistemático del fondo: propuesto); fase 1.3 umbral del BDT
+  (`measB_thr.C`, `ef326ba`: 6 y 7 GeV planos, 3 GeV pendiente -2,1 sigma; mueve los cocientes dobles: decisión del usuario).
+  **(Superado) Propuesto, mientras corre:** fase 0: fichero versionado de la configuración
   nominal de B que lea `measB_data.C` (con `beamW`), y `CLAUDE.md` a ~5 KB con los handoffs en `notes/`.
   **1 GeV:** copia local completa (`claude/files/minitrees/1GeV_dump`, 3.974 ficheros: datos 1.974, v1_00-v1_04 400 cada
   uno); siguiente, volcados locales y cadena de calibración (no empezada).
