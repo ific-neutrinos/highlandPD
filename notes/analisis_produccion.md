@@ -1537,6 +1537,24 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   muestra de 1 GeV); (5) Ccal 2 % -> ±3 % en el dE/dx; (6) espectros y multiplicidad del estado final con pesos de modelos;
   (7) SCE ±8 % (con MC rehecho; para nosotros `SCEGeometricVariation`); (8) estadística del MC con Poisson por suceso;
   (9) MC normalizado a datos por intervalos del momento reconstruido del haz; en datos, exactamente un momento.
+- **B, momento del haz y TOF (15-dic; `beam_bi.C`, logs `data/beam_bi_{3,6,7}GeV_d01l.log`, figuras `claude/plots/beam_bi/`).**
+  Datos con un solo momento: 96,2 / 95,7 / 96,5 % (MC 100 %). **Generador del MC (dunesim `ProtoDUNETriggeredBeam`, fcl
+  `prod4_gen_protoDUNE_beam_cosmics_datadriven_{3,6,7}GeV.fcl`):** a 6 GeV `NominalP "6"` -> primario datadriven (momento y
+  posiciones muestreados de PDF de datos, `6GeV_PDF.root`), p_BI en GeV/c, recortado a [5,0, 7,0] GeV/c; **a 3 y 7 GeV
+  `NominalP "1"` (error de configuración: `Setup1GeV`, sin rango en `SetMinMax`, LB del espectrómetro de 1 GeV)** -> el
+  primario sale de la simulación pura de G4beamline y `beam_mom` viene en fracción del nominal (correlación con el true 0,77
+  frente a 0,89 a 6 GeV). Clase pi reco, p_BI/p_nom datos - MC: media +0,17 / +0,66 / +0,66 %, rms datos/MC 1,15 / 1,02 /
+  0,87; pesos por intervalo: 6 GeV 0,75 -> 1,3 (suave), 3 GeV en U (0,82 en el centro, ~2 en las colas), 7 GeV joroba
+  (0,35-1,34). TOF (datos, pico pi 95,0-95,5 ns; p 96,4 a 6 GeV, 99,8 a 3 GeV): bulto a ~100 ns en TODAS las especies (2,4
+  / 3,3 / 4,0 % de e/mu/pi y también en K y p a 6 y 7): artefacto del TOF, no protones; a 6-7 GeV p y pi a ~1 ns (rms 1,4):
+  el TOF no mide la pureza del PID de la BI ahí.
+- **Artículo de Pandora en ProtoDUNE-SP (arXiv 2206.14521, 15-dic):** eficiencia de reconstrucción e identificación del haz
+  en MC (tabla 1) pi+ 86,1 / 87,3 / 87,5 / 78,8 / 75,3 % a 1/2/3/6/7 GeV, p 84,1 ... 73,8, K 80,7 / 78,3 (6/7), mu 95,4
+  (6); datos dentro del 5 % del MC (fig. 20), pi/mu algo sobreestimado en MC. Sistemáticos que usan: SCE apagado (banda
+  simétrica), halo del haz -15 % (**el MC sobreestima la tasa de trigger y el pileup**, ref. [14]: cuadra con nuestro 0,5
+  fuera de la slice), corte de 3D hits 8/12. Causas citadas de la diferencia pi/mu: SCE subestimado en el MC, **cociente
+  mu/pi distinto en datos y MC**, y **trazas de pi y mu rotas en la frontera de las dos primeras APA en datos por un
+  desviador de electrones averiado** (nuestro pico a z ~ 230 en `beam_endz`). La normalización global se cancela.
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
