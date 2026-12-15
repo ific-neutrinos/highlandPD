@@ -10,10 +10,12 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
   como comparación datos/MC), para el haz de pi (clase pi reconstruida, `piCut = 1`) a **3, 6 y 7 GeV**; datos/MC de
   Y_reco y comparación con los modelos por pesos (QGSP_BERT 10.6 nominal, FTFP_BERT 11.2, Bertini).
 - **Se desblinda:** N_K, Y_reco y datos/MC del haz de pi en los tres periodos (`measB_data.C`, `blind = 0`).
-- **[DECIDIR] Haz de K:** a 6 GeV el ajuste no converge (chi2 82/32) y a 7 GeV chi2 171/28; a 3 GeV no hay K etiquetadas
-  (la BI no separa p de K). Propuesta: no desblindar el haz de K en esta ronda.
-- **[DECIDIR] Cantidad publicada** (K+ parados por pi+ que entra en el TPC, con c y BR): con `piCut = 1` las líneas por pi+
-  no están adaptadas (avisa la macro). Propuesta: desblindar solo el nivel reconstruido; la cantidad corregida después.
+- **Haz de K: no va a la publicación** (usuario, 3-dic: no es control de la eficiencia, las K del haz no se paran). Se usa
+  solo para comprobaciones dentro de la muestra: escala y resolución del momento del mu con el BDT (pico de 236 MeV/c);
+  la escala ajustada ya sale a ciegas (6 GeV 1,019 +- 0,001, 7 GeV 0,993 +- 0,001; haz pi 1,013 / 1,008). A 3 GeV no hay K
+  etiquetadas en datos (la BI no separa p de K; haría falta el TOF).
+- **Cantidad:** el nivel reconstruido (Y_reco datos/MC y modelos), según la decisión del 1-dic (B como comparación datos/MC
+  con el mismo procedimiento). La cantidad corregida (K+ parados por pi+ que entra en el TPC) queda para después.
 
 ## 2. Código y muestras
 
@@ -66,7 +68,7 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
 | escala del momento | libre en el ajuste | dentro del estadístico |
 
 - **[DECIDIR] Lado mu del BDT:** (a) corrección 0,94 +- 0,09 a la eficiencia, o (b) sistemático del 9 % sin corregir.
-- **[DECIDIR] 3 GeV como control** (decisión del 2-dic: cociente doble con 6 y 7 GeV): se mantiene.
+- **3 GeV como control** (decisión del 2-dic, confirmada el 15-dic): cociente doble con 6 y 7 GeV.
 
 ## 7. Regla para 1 GeV (fijada antes de desblindar)
 
