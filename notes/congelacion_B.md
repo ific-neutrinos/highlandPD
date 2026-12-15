@@ -88,6 +88,23 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
   tira de N_K hacia abajo**. Es lo que domina el sistemático de 7 GeV; se reduciría entendiendo ese exceso.
 - **3 GeV como control** (decisión del 2-dic, confirmada el 15-dic): cociente doble con 6 y 7 GeV.
 
+### 6b. Sistemáticos del detector y del haz: pendientes (15-dic, comentario del usuario)
+
+La tabla de arriba es sobre todo del procedimiento. Faltan, con su método (control en datos, nunca variación a mano):
+- **Denominador / haz:** composición de la clase pi en datos frente a MC (mu y e que quedan, K y p mal identificados;
+  eficiencia del Cherenkov por run; configuración del trigger por run): medir la fracción de mu (traza larga) y de e (CNN EM)
+  en datos y MC por periodo. Espectro del momento del haz (BI). Interacciones antes del TPC (inicio del primario en z).
+  No se cancela en los cocientes (depende del momento).
+- **Calorimetría:** propagar el cierre que queda de la calibración (k_dedx 1,05-1,08, dedx_stop ~0,97, escala por run) a la
+  eficiencia del BDT con variaciones del modelo de corrección dentro de lo medido; vida media y recombinación por periodo.
+- **Reconstrucción:** trazas rotas (huecos entre APA, `brokenTracksAnalysis`), mu no separado de la K (kink perdido), mu
+  como cascada; tasa datos/MC con cósmicos que paran y mu del haz de 1 GeV.
+- **Estado del detector por run:** RCE perdidos (6 GeV), canales muertos: estabilidad de Y_reco por run.
+- **SCE geométrico:** caras, gapCut y p de rango (`SCEGeometricVariation`, mapa con su incertidumbre).
+- **Pileup y cósmicos por evento:** tasa datos/MC (fuera de la slice 0,5 a 6 y 7 GeV): afecta al fondo y a la slice.
+- 3 GeV (datos/MC 0,945 +- 0,090) mide en conjunto lo que no es producción; en los cocientes solo cuenta la parte que
+  cambia con el momento.
+
 ## 7. Regla para 1 GeV (fijada antes de desblindar)
 
 Las muestras de control de 1 GeV (mu y protones del haz) solo pueden cambiar el **tamaño** del sistemático de la
