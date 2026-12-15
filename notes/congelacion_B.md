@@ -1,0 +1,81 @@
+# Congelación de la medida B antes de desblindar (15-dic-2026)
+
+Lo que se fija ANTES de ver el pico de B en datos. Tras desblindar no se cambia nada de esta lista por lo que se vea en
+el pico; si aparece un error, se arregla, se documenta aquí con fecha y se dan los dos resultados (antes y después).
+Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
+
+## 1. Qué se mide y qué se desblinda
+
+- **Cantidad:** Y_reco = N_K / N_haz en datos frente a la simulación con el mismo procedimiento (decisión del 1-dic: B
+  como comparación datos/MC), para el haz de pi (clase pi reconstruida, `piCut = 1`) a **3, 6 y 7 GeV**; datos/MC de
+  Y_reco y comparación con los modelos por pesos (QGSP_BERT 10.6 nominal, FTFP_BERT 11.2, Bertini).
+- **Se desblinda:** N_K, Y_reco y datos/MC del haz de pi en los tres periodos (`measB_data.C`, `blind = 0`).
+- **[DECIDIR] Haz de K:** a 6 GeV el ajuste no converge (chi2 82/32) y a 7 GeV chi2 171/28; a 3 GeV no hay K etiquetadas
+  (la BI no separa p de K). Propuesta: no desblindar el haz de K en esta ronda.
+- **[DECIDIR] Cantidad publicada** (K+ parados por pi+ que entra en el TPC, con c y BR): con `piCut = 1` las líneas por pi+
+  no están adaptadas (avisa la macro). Propuesta: desblindar solo el nivel reconstruido; la cantidad corregida después.
+
+## 2. Código y muestras
+
+- highlandPD `phase2/minitrees` en `4c31961` (macros), pasada del MC **d01l** (código `0353406`: `dEdxMCCorrection`
+  modelo 2 con TRUESAT 0,2 5, tabla `dEdxMC_charge.dat`) y datos **d01k** (código `8c61dde`: escala de la carga por run
+  `dataChargeScale.dat`, recombinación de datos). Ficheros en `claude/files/minitrees`:
+  MC `mc/xs_v100to105d01l.root` (6 GeV), `mc/xs_3GeV_v100to102_d01l.root`, `mc/xs_7GeV_d01l.root`;
+  datos `data/xs_data_{3,6,7}GeV_d01k.root`.
+- Datos usados: los runs de `filelist_data_{3,6,7}GeV_runs.txt`; a 6 GeV los 5758-5760 no tienen Cherenkov y quedan fuera
+  (25 % de los eventos); a 7 GeV, 5141-5174 y 5181-5815 juntos (compatibles en las bandas, 1,4 sigma).
+
+## 3. Selección
+
+- Beam slice, calidad del haz con SCE (`beam_quality_sce`), haz e/mu/pi de la BI reducido a la clase pi reconstruida
+  (e: CNN EM del primario > 0,8; mu: final empalmado > 550 cm).
+- Candidato: `cand_level >= 1`, 0 <= chi2_mu < 20, caras > 10 cm, extremos a > 10 cm de los huecos en z (`gapCut 10`),
+  guardado completo, p de rango 150-400 MeV/c.
+- **BDT `opt_bdt_l_cal` > 0,23 / gemelo `opt_bdt_l_cal_h1` > 0,20** (10 entradas: `as_mean5_cal, k_dedx, k_n, cnn_michel,
+  michel_own, nmich10, cosbeam, dedx_stop, ar_charge10_cal, intpeak`), k-fold por clave de evento con
+  `kfoldRef = mc/xs_v100to105d01l.root`; en datos, paridad de la entrada.
+
+## 4. Ajuste
+
+- p de rango 150-400 MeV/c, 50 intervalos de 5 MeV/c. Señal: forma del MC del mu de K; pi de K -> pi pi0: forma del MC;
+  fondo: plantilla del MC x N (1 + a u), u = (p - 150)/100 (`bkgMode 2`); escala del momento libre (`freeScale 1`).
+- Comandos (uno por periodo, MC del mismo periodo):
+  `measB_data.C+("<MC>","data/xs_data_<p>GeV_d01k.root","mc/opt_bdt_l_cal/dataset/weights/bdt0_BDT.weights.xml",0.23,
+  "mc/opt_bdt_l_cal_h1/dataset/weights/bdt0_BDT.weights.xml",0.20,"mc/xs_v100to105d01l.root",<blind>,0,1,1,2,0.8,550,10,"",0,4357,"data/measB_spectra_<p>GeV_d01l.root")`.
+
+## 5. Comprobaciones hechas a ciegas (15-dic)
+
+- Cierre con pseudo-datos (v106-v109 d01l): N_K -9,2 % (-1,0 sigma), pulls de anchura 1,05-1,10. chi2 de los pseudo-datos
+  117/45: los chi2 de los datos (116 / 98 / 87) son normales para esta plantilla.
+- Bandas laterales tras el BDT, datos/MC (150-190 / 260-400): 3 GeV 1,02 / 1,02; 6 GeV 1,17 / 1,05; 7 GeV 1,30 / 0,98.
+  La banda baja (77 % pi que paran) sube con el momento; no es la BI ni el trigger; ±30 % de pi en los pseudo-datos mueve
+  N_K < 5 %.
+- Error estadístico esperado de N_K en datos: 8,7 % / 9,0 % / 9,9 % (3/6/7 GeV).
+
+## 6. Sistemáticos (método fijado; el tamaño puede afinarse después sin mirar el pico)
+
+| fuente | método | tamaño actual |
+|---|---|---|
+| eficiencia del BDT, lado K (inicio) | protones secundarios que paran, fracción sobre el corte datos/MC | 0,96 / 1,02 / 1,06 +- 0,05-0,07 |
+| eficiencia del BDT, lado mu (parada, Michel) | cósmicos con T0, todo el MC | 0,94 +- 0,09 (plano con el umbral; Michel datos/MC 0,81-0,88) |
+| forma del fondo (pi que paran) | pseudo-datos con pi x0,7 / x1,3 | < 5 % |
+| modelo del fondo | plantilla frente a bandas laterales (exp(pol3)) | diferencia 21 % en pseudo-datos (1,6 sigma): a cuantificar |
+| estadística de las plantillas del MC | réplicas | 5,3 % |
+| r (MC) | estadística del MC | 3,9 % |
+| transporte de las K | ruido común a los modelos | ~1 % |
+| escala del momento | libre en el ajuste | dentro del estadístico |
+
+- **[DECIDIR] Lado mu del BDT:** (a) corrección 0,94 +- 0,09 a la eficiencia, o (b) sistemático del 9 % sin corregir.
+- **[DECIDIR] 3 GeV como control** (decisión del 2-dic: cociente doble con 6 y 7 GeV): se mantiene.
+
+## 7. Regla para 1 GeV (fijada antes de desblindar)
+
+Las muestras de control de 1 GeV (mu y protones del haz) solo pueden cambiar el **tamaño** del sistemático de la
+eficiencia del BDT. Si dan un cociente datos/MC incompatible con el usado aquí (> 2 sigma), se aplica como corrección con
+el mismo método (fracción sobre el corte), se documenta y se dan los dos resultados.
+
+## 8. Después de desblindar
+
+1. Correr los tres periodos con `blind = 0` y guardar los logs como `data/measB_data_<p>GeV_d01l_unblind.log`.
+2. Primero mirar el chi2, la escala y los residuos en la ventana; después Y_reco.
+3. Nada de lo de arriba se cambia por el valor de Y_reco.

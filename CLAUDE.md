@@ -16,6 +16,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/fase4.md`: reestructuración pendiente de highlandPD tras la de highland.
 - `notes/pesos_modelos.md`: propuesta de pesos por evento para los modelos hadrónicos (producción y transporte de K+), para las predicciones de cada modelo y su sistemático (27-nov).
 - `notes/mapa_proyecto.md`: mapa conceptual (11-dic): A, B, C -> señal -> BDT -> validación -> corrección del dE/dx, con el estado de cada nivel.
+- `notes/congelacion_B.md`: congelación de B antes de desblindar (15-dic): selección, BDT, ajuste, sistemáticos, regla de 1 GeV y lo que falta decidir.
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
 ## Estado actual (14-dic-2026; detalle en las notas)
