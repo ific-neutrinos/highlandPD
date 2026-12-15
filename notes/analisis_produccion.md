@@ -1608,3 +1608,21 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   regla en `congelacion_B.md`, sección 6: Y 4,8 / 4,5 / 10,1 % a 3/6/7 GeV; cocientes dobles 3,3 % (6/3) y 9,3 % (7/3).
   A 7 GeV domina el rango (desde 190: +9,0 %, 2,3 sigma por encima de lo estadístico; en pseudo-datos -1,6 %): el exceso de
   trazas cortas en datos a 150-190 (bandas 1,30) no lo describe el fondo. Pendiente: entender ese exceso a 7 GeV.
+- **Fase 0.2 hecha (15-dic, tarde): configuración nominal de B en `test/phase2/measB_nominal.cfg`** + `measB_run.C` (log con
+  hashes y el .cfg entero; variantes "clave=valor"). Logs idénticos a los nominales a 3/6/7 GeV (`ce66f37`).
+- **Fase 1.1: sesgo y cobertura del ajuste de B con toys (15-dic, `measB_toys.C`; volcado de candidatos del MC con
+  `MEASB_CANDOUT` en `measB_data.C`, solo salida: logs idénticos; logs `mc/toys/measB_toys_{3,6,7}GeV_d01l_b{4,2}[_f<f>].log`).**
+  (B) Cobertura del error del ajuste (Poisson del modelo ajustado a los datos, plantillas nominales): pull 0,05 / 0,01 / -0,04
+  de media y **anchura 1,00 / 0,93 / 0,97** (3/6/7 GeV, fondo alisado); sesgo < 0,5 %. Con la plantilla sin alisar, 0,93-1,05.
+  (A) Sesgo con remuestreo del MC por suceso (mitad A = plantillas, mitad B remuestreada con Poisson al tamaño de los datos =
+  pseudo-datos con N_K verdadero), 500 toys, barrido de la fracción f del MC para las plantillas 0,15-0,85. **Fondo alisado
+  (nominal):** f = 0,5: -2,4 / -1,2 / -5,2 % (+-0,3-0,5); en f 0,5-0,85: 3 GeV -0,4 a -2,4, 6 GeV 0 a -1,2, 7 GeV -2,7 a
+  -5,5 %; no escala con el ruido de las plantillas (ajuste a0 + a1/f + a2/(1-f): chi2 11-23 para 2): sesgo propio del alisado.
+  **Plantilla sin alisar (bkg 2):** positivo, crece con el ruido de las plantillas; extrapolado a f = 1 sin ruido de muestra:
+  **+2,1 +- 0,9 / +2,8 +- 0,7 / +3,0 +- 1,0 %** (chi2 1,7-7,3 para 2). Lectura: los dos métodos se sesgan en sentidos
+  opuestos, lo que explica su diferencia en datos (+3,9 / +2,3 / +5,3 %); el sistemático del modelo del fondo (4,7 / 4,4 / 5,3 %)
+  cubre el sesgo del nominal. Criterio del plan (> 1/3 del estadístico, 2,7 / 2,4 / 3,0 %): a 7 GeV el sesgo del alisado lo
+  pasa (-2,7 a -5,5 %), dentro del sistemático del ajuste (10,1 %). En los cocientes dobles (f = 0,5) 6/3 +1,3 %, 7/3 -2,8 %.
+  Prueba conservadora: el desajuste plantilla/pseudo-datos va como 1/f + 1/(1-f) (>= 4) frente a ~1 en la medida.
+  **Decisión pendiente (usuario): corrección del sesgo o sistemático aparte (propuesto: cubierto por el del fondo, sin
+  añadir nada).**

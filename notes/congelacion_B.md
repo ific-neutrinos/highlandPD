@@ -116,6 +116,7 @@ La tabla de arriba es sobre todo del procedimiento. Faltan, con su método (cont
 | fuente | método | tamaño | peso/variación de highland | estado |
 |---|---|---|---|---|
 | modelo del ajuste | variantes del ajuste | 4,8 / 4,5 / 10,1 %; 6/3 3,3 %, 7/3 9,3 % | (variantes del ajuste) | hecho |
+| sesgo del fondo alisado | toys con remuestreo del MC (`measB_toys.C`) | -0,4 a -2,4 / 0 a -1,2 / -2,7 a -5,5 %; cobertura 0,93-1,00 | (toys) | medido; cubierto por el anterior (propuesto) |
 | forma del fondo (pi que paran) | pi x0,7 / x1,3 | < 5 % | no | a mano: rehacer como peso |
 | estadística de las plantillas | réplicas | 5,3 % | (toys) | hecho |
 | r (MC) | estadística del MC | 3,9 % | no | hecho |

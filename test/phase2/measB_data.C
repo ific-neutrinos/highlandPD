@@ -88,6 +88,11 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
       hKT[t][s] = new TH1D(Form("tK%d_%d", t, s), "", nb, x0, x1); hPT[t][s] = new TH1D(Form("tP%d_%d", t, s), "", nb, x0, x1);
       for(TH1D* h : {hAllT[t][s], hKT[t][s], hPT[t][s]})h->SetDirectory(nullptr); } };   // se crean con el fichero del MC abierto
   bool hasKmw = false; long nNoKey = 0;
+  // 15-dic: volcado opcional (MEASB_CANDOUT=<fichero.root>) de los sucesos del haz de pi del MC y de sus candidatos tras el BDT
+  // (entrada, p de rango, categoría: 0 mu de K, 1 pi de K->pi pi0, 2 resto) para los toys de sesgo y cobertura (measB_toys.C).
+  // Solo escribe: no cambia nada del resultado.
+  const char* candOut = getenv("MEASB_CANDOUT");
+  std::vector<Long64_t> dBeamE, dCandE; std::vector<float> dCandP; std::vector<int> dCandC;
   const int N = 1000;
   for(int side = 0; side < 2; side++){
     const char* tname = side == 0 && beamW ? "all_syst" : "ana";
@@ -134,6 +139,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
       if(g == 2){ nBeamP[side]++; continue; }
       if(piCut && g == 0){ const float z1 = reach[2] > -900 ? reach[2] : end[2]; if((cnn[1] > emCut ? 2 : z1 > zMu ? 1 : 0) != 0)continue; }
       nBeam[side][g] += w;
+      if(candOut && side == 0 && g == 0)dBeamE.push_back(e);
       if(side == 0)for(int it = 0; it < nToys; it++)nBeamT[it][g] += wT[it];
       bool twin = e % 2 == 0;
       if(side == 0 && !kHalf.empty()){ const int h = kfold::Half(kHalf, run, sub, evt); if(h >= 0)twin = h == 0; else nNoKey++; }
@@ -165,12 +171,22 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
         if(g == 0)hShw[1][side][ishw[j] ? 1 : 0]->Fill(pr[j], w);
         if(side == 0){
           const bool isK = sig[j] == 1, isP = !isK && tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2;
+          if(candOut && g == 0){ dCandE.push_back(e); dCandP.push_back(pr[j]); dCandC.push_back(isK ? 0 : isP ? 1 : 2); }
           if(isK){ hK[g]->Fill(pr[j], w); if(hasKmw)for(int m = 0; m < kNM; m++)nKw[g][m] += kmw[m]*w; }
           else if(isP)hP[g]->Fill(pr[j], w);
           for(int it = 0; it < nToys; it++){ hAllT[it][g]->Fill(pr[j], wT[it]); if(isK)hKT[it][g]->Fill(pr[j], wT[it]); else if(isP)hPT[it][g]->Fill(pr[j], wT[it]); }
         }
       }
     }
+  }
+  if(candOut && candOut[0]){
+    TFile fo(candOut, "RECREATE"); Long64_t be, ce; float cp; int cc;
+    TTree tb("beam", "sucesos del haz de pi (clase pi) del MC"); tb.Branch("e", &be);
+    for(auto x : dBeamE){ be = x; tb.Fill(); }
+    TTree tc("cand", "candidatos del MC tras el BDT, haz de pi"); tc.Branch("e", &ce); tc.Branch("p", &cp); tc.Branch("c", &cc);
+    for(size_t i = 0; i < dCandE.size(); i++){ ce = dCandE[i]; cp = dCandP[i]; cc = dCandC[i]; tc.Fill(); }
+    TH1D hd(*hAll[1][0]); hd.SetName("data_bdt"); TH1D nbd("nbeam_data", "", 1, 0, 1); nbd.SetBinContent(1, nBeam[1][0]);
+    fo.cd(); tb.Write(); tc.Write(); hd.Write(); nbd.Write(); fo.Close();
   }
   printf("Medida B en datos (Y_reco = N_K/N_haz, mismo procedimiento): MC %s, datos %s%s\n", xs, data, blind ? "  [A CIEGAS]" : "");
   if(gapCut > 0)printf("corte: extremos del candidato a > %.0f cm de los huecos en z (230, 462)\n", gapCut);
