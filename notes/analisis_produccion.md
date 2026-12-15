@@ -1356,3 +1356,16 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   línea, como antes). Prueba local (50 minitrees de MC, `kd_matched.C` base -> TRUESAT, 93 protones limpios): dedx_stop
   idéntico (1,000 en todos los intervalos: el pico de Bragg de la calibración sigue saturado) y k_dedx alto recuperado (x1,4-1,7,
   la inversa de lo que quitaba). Siguiente: pasada d01l SOLO de MC en justIN (los datos no cambian: d01k) y `cmp_corr_pass.C`.
+
+## 15-dic: d01l (MC con TRUESAT, justIN 24099)
+
+- 650/650 trozos, badopen 0; traída por `/exp/dune/data` + rsync; juntada (`fetch_ana.sh` con NOFETCH, `after_pass.sh merge`;
+  solo MC: los datos son los d01k). Tamaños como la d01k.
+- **`cmp_corr_pass.C` MC d01k -> d01l frente a datos d01k** (`claude/plots/corr_d01l/c{6,3,7}kl`), medianas datos/MC, 6/3/7 GeV.
+  Protones limpios: **k_dedx 1,063/1,100/1,084 -> 1,051/1,079/1,078** (sin corregir d01i: 1,043/1,065/1,124); **anchura de
+  k_dedx datos/MC 1,25/1,20/1,25 -> 0,97/0,97/0,95** (la cola vuelve: lo que quería arreglar TRUESAT); dedx_stop 0,968/0,965/
+  0,981 -> 0,964/0,963/0,976 (anchura 1,03/1,04/1,00 -> 0,98/1,00/0,95); trmean_body ~1,00 sin cambio; **as_mean5_cal
+  1,032/1,040/1,067 -> 1,005/1,000/1,044**. Cósmicos con T0 y cascadas: sin cambios apreciables (intpeak de cascadas -1,5 %).
+  La mediana del MC de k_dedx casi no se mueve (5,04 -> 5,09 a 6 GeV): el desacuerdo que queda está en el grueso, no en la
+  cola (composición del vértice: el pico de MIP ya salía 0,8 en d01i y d01k).
+  Criterio del usuario (k_dedx <= ~1,04-1,06 y dedx_stop ~0,97): cumple a 6 GeV, no del todo a 3 y 7 (1,08). Decisión: usuario.
