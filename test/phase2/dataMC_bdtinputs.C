@@ -71,6 +71,7 @@ int dataMC_bdtinputs(const char* mcFiles, const char* dataFiles, const char* out
   // SB_SHW (0 solo trazas, 1 solo cascadas; sin definir, todos). Para localizar el déficit de 300-400 tras el BDT (d01j).
   const double sbLo = getenv("SB_PLO") ? atof(getenv("SB_PLO")) : -1, sbHi = getenv("SB_PHI") ? atof(getenv("SB_PHI")) : -1;
   const int sbShw = getenv("SB_SHW") ? atoi(getenv("SB_SHW")) : -1;
+  const bool sbPeak = getenv("SB_PEAK") && atoi(getenv("SB_PEAK")) == 1 && sbLo >= 0;
   for(int side = 0; side < 2; side++){
     TChain t("ana");
     TObjArray* fl = TString(side ? dataFiles : mcFiles).Tokenize(",");
@@ -92,8 +93,9 @@ int dataMC_bdtinputs(const char* mcFiles, const char* dataFiles, const char* out
       if(useBDT && side == 0 && !kHalf.empty()){ const int hh = kfold::Half(kHalf, run, sub, evt); if(hh >= 0)twin = hh == 0; }
       for(int j = 0; j < std::min(nc, N); j++){
         if(lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || sv[j] != 2)continue;
-        const bool isSb = pop[j] == 0 && hs && ((pr[j] >= 150 && pr[j] < 190) || (pr[j] >= 260 && pr[j] < 400))
-                          && (sbLo < 0 || (pr[j] >= sbLo && pr[j] < sbHi)) && (sbShw < 0 || shw[j] == sbShw);
+        // 15-dic: SB_PEAK=1 (B desblindada): la muestra sb es solo [SB_PLO, SB_PHI), ventana del pico incluida
+        const bool isSb = pop[j] == 0 && hs && (sbPeak ? (pr[j] >= sbLo && pr[j] < sbHi) : ((pr[j] >= 150 && pr[j] < 190) || (pr[j] >= 260 && pr[j] < 400))
+                          && (sbLo < 0 || (pr[j] >= sbLo && pr[j] < sbHi))) && (sbShw < 0 || shw[j] == sbShw);
         const bool isCos = pop[j] == 1 && cc[j] == 1 && (!cosXneg || stp[j][0] < 0);
         // 8-dic: todos los candidatos de la slice con la preselección fuera de la ventana a ciegas de B ([210, 245] con SCE)
         const bool isSlice = pop[j] == 0 && hs && pr[j] >= 150 && pr[j] < 400 && !(pr[j] >= 210 && pr[j] <= 245);

@@ -6,6 +6,8 @@
 // (nominal 0,23 + d, gemelo 0,20 + d). Mismo ajuste que measB_data.C (plantillas del MC con el mismo umbral).
 // Bootstrap: pesos de Poisson(1) por suceso (sucesos enteros), independientes en datos y MC y los mismos en todos los umbrales:
 // da la covarianza entre umbrales (las muestras están anidadas). Pendiente: recta datos/MC frente a d con la covarianza completa.
+// excl = 1 (intervalos exclusivos): el punto k usa D[k] < m <= D[k+1] (el último, m > D[k]); la lista tiene que incluir 0 y el
+//   "nominal" de la tabla es entonces el intervalo que empieza en 0 (las diferencias, frente a él).
 //   cd claude/files/minitrees
 //   root -l -b -q '<highlandPD>/test/phase2/measB_thr.C+("mc/toys/measB_cand_6GeV_d01l.root", 4, 200)'
 #include "measB_mock.C"
@@ -16,7 +18,7 @@
 #include <unordered_map>
 #include <vector>
 
-int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed = 4357, const char* shifts = "-0.13,-0.08,-0.03,0,0.05,0.10,0.17"){
+int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed = 4357, const char* shifts = "-0.13,-0.08,-0.03,0,0.05,0.10,0.17", int excl = 0){
   using namespace mbm;
   gBkgMode = bkgMode; gFreeScale = true; InitSigShape();
   std::vector<double> D; { std::stringstream ss(shifts); std::string it; while(std::getline(ss, it, ','))D.push_back(atof(it.c_str())); }
@@ -42,7 +44,7 @@ int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed =
     for(int k = 0; k < nD; k++){
       TH1D hK("hK", "", nb, x0, x1), hP("hP", "", nb, x0, x1), hA("hA", "", nb, x0, x1), hD("hD", "", nb, x0, x1);
       for(TH1D* h : {&hK, &hP, &hA, &hD})h->SetDirectory(nullptr);
-      for(const Cd& q : cand){ if(q.m <= D[k])continue;
+      for(const Cd& q : cand){ if(q.m <= D[k])continue; if(excl && k + 1 < nD && q.m > D[k + 1])continue;
         if(q.side == 0){ const double w = W(wm, q.e); if(w == 0)continue; hA.Fill(q.p, w); if(q.c == 0)hK.Fill(q.p, w); else if(q.c == 1)hP.Fill(q.p, w); }
         else { const double w = W(wd, q.e); if(w != 0)hD.Fill(q.p, w); } }
       if(wd)for(int b = 1; b <= nb; b++)hD.SetBinError(b, std::sqrt(std::max(0., hD.GetBinContent(b))));

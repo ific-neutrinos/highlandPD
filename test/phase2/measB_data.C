@@ -94,7 +94,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   const char* candOut = getenv("MEASB_CANDOUT");
   std::vector<Long64_t> dBeamE, dCandE; std::vector<float> dCandP; std::vector<int> dCandC;
   // y todos los candidatos del haz de pi antes del BDT, de datos y MC, con el margen de su BDT sobre el corte (barrido del umbral)
-  std::vector<int> dPreS, dPreC; std::vector<Long64_t> dPreE, dBeamDE; std::vector<float> dPreP, dPreM;
+  std::vector<int> dPreS, dPreC, dPreKn; std::vector<Long64_t> dPreE, dBeamDE; std::vector<float> dPreP, dPreM, dPreKd;
   const int N = 1000;
   for(int side = 0; side < 2; side++){
     const char* tname = side == 0 && beamW ? "all_syst" : "ana";
@@ -169,7 +169,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
         if(g == 0)hShw[0][side][ishw[j] ? 1 : 0]->Fill(pr[j], w);
         // margen sobre el corte (15-dic, para el volcado; mismo corte que antes: score <= cut <=> score - cut <= 0)
         const double margin = twin ? rd2.EvaluateMVA("BDT") - cut2 : rd.EvaluateMVA("BDT") - cut;
-        if(candOut && g == 0){ dPreS.push_back(side); dPreE.push_back(e); dPreP.push_back(pr[j]); dPreM.push_back(margin);
+        if(candOut && g == 0){ dPreS.push_back(side); dPreE.push_back(e); dPreP.push_back(pr[j]); dPreM.push_back(margin); dPreKn.push_back(kn[j]); dPreKd.push_back(kd[j]);
           dPreC.push_back(side == 0 ? (sig[j] == 1 ? 0 : (tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2) ? 1 : 2) : -1); }
         if(margin <= 0)continue;
         hAll[side][g]->Fill(pr[j], w);
@@ -196,7 +196,8 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     for(auto x : dBeamDE){ be = x; tbd.Fill(); }
     int ps, pc; float pm; TTree tp2("pre", "candidatos del haz de pi antes del BDT (side 0 MC, 1 datos; m = margen del BDT sobre su corte)");
     tp2.Branch("side", &ps); tp2.Branch("e", &ce); tp2.Branch("p", &cp); tp2.Branch("c", &pc); tp2.Branch("m", &pm);
-    for(size_t i = 0; i < dPreE.size(); i++){ ps = dPreS[i]; ce = dPreE[i]; cp = dPreP[i]; pc = dPreC[i]; pm = dPreM[i]; tp2.Fill(); }
+    int pkn; float pkd; tp2.Branch("k_n", &pkn); tp2.Branch("k_dedx", &pkd);
+    for(size_t i = 0; i < dPreE.size(); i++){ ps = dPreS[i]; ce = dPreE[i]; cp = dPreP[i]; pc = dPreC[i]; pm = dPreM[i]; pkn = dPreKn[i]; pkd = dPreKd[i]; tp2.Fill(); }
     fo.cd(); tb.Write(); tc.Write(); hd.Write(); nbd.Write(); tbd.Write(); tp2.Write(); fo.Close();
   }
   printf("Medida B en datos (Y_reco = N_K/N_haz, mismo procedimiento): MC %s, datos %s%s\n", xs, data, blind ? "  [A CIEGAS]" : "");

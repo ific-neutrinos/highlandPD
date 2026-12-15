@@ -1624,8 +1624,8 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   cubre el sesgo del nominal. Criterio del plan (> 1/3 del estadístico, 2,7 / 2,4 / 3,0 %): a 7 GeV el sesgo del alisado lo
   pasa (-2,7 a -5,5 %), dentro del sistemático del ajuste (10,1 %). En los cocientes dobles (f = 0,5) 6/3 +1,3 %, 7/3 -2,8 %.
   Prueba conservadora: el desajuste plantilla/pseudo-datos va como 1/f + 1/(1-f) (>= 4) frente a ~1 en la medida.
-  **Decisión pendiente (usuario): corrección del sesgo o sistemático aparte (propuesto: cubierto por el del fondo, sin
-  añadir nada).**
+  **Decisión del usuario (15-dic): cubierto por el sistemático del modelo del fondo, sin añadir nada.** Pendiente de 3 GeV
+  con el umbral: investigar (usuario).
 - **Fase 1.3: N_K / Y_reco datos/MC de B frente al umbral del BDT (15-dic, `measB_thr.C`; volcado `pre` con el margen del BDT
   sobre su corte en `MEASB_CANDOUT`, logs idénticos; logs `data/thrscan/measB_thr_{3,6,7}GeV_d01l[_to033].log` y, con
   `measB_run.C` y variantes cut/cut2, `data/thrscan/measB_data_*_cut*.log`).** Los dos BDT desplazados igual (nominal 0,23 + d,
@@ -1641,3 +1641,27 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   1,00). Pendiente (usuario): tratarlo como sistemático de la eficiencia en los cocientes (p. ej. la dispersión en 0,15-0,33
   menos la estadística esperada) y/o investigar la diferencia de 3 GeV (composición de los mu de K por origen y momento de la
   K, actividad del evento). Siguiente: ajuste por intervalos de la salida del BDT.
+- **Pendiente de 3 GeV con el umbral: investigación (15-dic, usuario: "investiga").**
+  (1) Intervalos exclusivos de la salida del BDT (`measB_thr.C` con excl = 1, `data/thrscan/measB_threxcl_*`): ruidosos; a 3 GeV
+  > 0,33 da 0,83 +- 0,10 y los intermedios 1,1-1,9 (la señal de datos tiene la puntuación más baja). (2) No es el ajuste: chi2
+  normal y escala estable (1,005-1,014) en todo el barrido. (3) **Sin ajuste, cuenta en la ventana 220-245 con los cortes del
+  haz, datos/MC por haz**: cae con el umbral en los TRES periodos (3 GeV 1,04 -> 0,99 -> 0,82 -> 0,76 a d -0,13 / 0 / +0,10 /
+  +0,17, pureza 0,31 -> 0,98; 6 GeV 1,00 -> 0,94 -> 0,875 -> 0,79; 7 GeV 1,04 -> 0,95 -> 0,77 -> 0,60): con pureza alta hay
+  menos mu de K de puntuación alta en datos en los tres. A 6 y 7 GeV el ajuste lo aplana al atribuir al fondo el exceso de
+  datos de umbral bajo (bandas 1,17-1,30); a 3 GeV no hay ese exceso y la caída se ve en el ajuste. (4) Entradas del BDT en la
+  ventana del pico (`dataMC_bdtinputs.C` con `SB_PEAK=1 SB_PLO=220 SB_PHI=245`, sin cortes del haz, figuras
+  `claude/plots/bdtin_peak/`): en datos k_dedx, dedx_stop e intpeak ~5 % más bajos en los tres; a 3 GeV, el doble de
+  candidatos con `k_n = 0` (sin partícula que acabe en el inicio = K no reconstruida) en la puntuación alta.
+  (5) **`k_n == 0` en la ventana con los cortes del haz** (volcado con k_n y k_dedx): MC, mu de K preseleccionados sin K
+  reconstruida 0,278 / 0,405 / 0,422 (3/6/7 GeV); eficiencia del BDT nominal 0,18 sin K, 0,58 con K. Fracción en la señal de
+  datos (corrigiendo por pureza con el fondo del MC), umbral bajo / nominal: **3 GeV 0,345 / 0,198 frente a MC 0,236 / 0,104**;
+  6 GeV 0,31 / 0,21 frente a 0,35 / 0,20; 7 GeV 0,41 / 0,27 frente a 0,38 / 0,22. Bandas laterales (fondo), datos / MC: 3 GeV
+  0,539 / 0,523 y 0,309 / 0,318 (casa: el exceso de la ventana es de señal); 6 GeV 0,587 / 0,576, 0,423 / 0,392; 7 GeV 0,619 /
+  0,574, 0,432 / 0,346 (a 7 GeV el fondo de datos también tiene más k_n = 0). **Explica la pendiente de 3 GeV:** con las
+  eficiencias del MC por clase y la fracción de datos, de -0,13 al nominal se predice x0,92 (ajuste 0,90) y del nominal a
+  +0,10 x0,92 (ajuste 0,88). Extrapolado a la preselección: K perdida en datos ~0,40 a 3 GeV (MC 0,28; ~el valor del MC de 6
+  y 7 GeV) -> eficiencia del BDT nominal datos/MC ~0,89 a 3 GeV (6 GeV ~1). Si se corrigiera, datos/MC a 3 GeV 0,945 -> ~1,06 y
+  el cociente 6/3 0,945 -> ~0,85: **afecta al punto de control**. Hipótesis por comprobar: el MC de 3 GeV (generado con la
+  configuración de 1 GeV, haz no datadriven) produce K más fáciles de reconstruir (longitud, ángulo, actividad del vértice)
+  que los datos; mirar en la verdad del MC la probabilidad de reconstruir la K frente a su longitud y ángulo a 3 y 6 GeV, y en
+  datos la longitud de las K reconstruidas.
