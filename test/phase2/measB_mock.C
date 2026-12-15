@@ -91,11 +91,17 @@ namespace mbm {
     fclose(f); gSigMode = 1; gFreeWidth = getenv("MEASB_FREEWIDTH") && atoi(getenv("MEASB_FREEWIDTH")) == 1;
     printf("SEÑAL SUAVE: Crystal Ball doble de %s (mu %.2f sigma %.2f aL %.3f nL %.3f aR %.3f nR %.3f), anchura %s\n", fn,
            gSig[0], gSig[1], gSig[2], gSig[3], gSig[4], gSig[5], gFreeWidth ? "libre" : "fija"); }
+  // variantes del ajuste para el sistemático (15-dic): MEASB_FITLO = borde inferior del ajuste (150 por defecto; N_K sigue siendo
+  // la señal en [x0, x1]); MEASB_SMOOTHDEG = grado del polinomio del alisado exp(pol n) del fondo (3 por defecto)
+  double FitLo(){ static double v = getenv("MEASB_FITLO") ? atof(getenv("MEASB_FITLO")) : x0; return v; }
+  int SmoothDeg(){ static int v = getenv("MEASB_SMOOTHDEG") ? atoi(getenv("MEASB_SMOOTHDEG")) : 3; return v; }
   const char* kBkgName[5] = {"exp(pol2) libre", "plantilla del MC x N", "plantilla del MC x N (1 + a u)", "plantilla alisada x N", "plantilla alisada x N (1 + a u)"};
   void MakeTemplates(const TH1D& bMC){   // bMC: resto del MC (sin normalizar)
     static TH1D tb, tbs; tb = bMC; tb.SetDirectory(nullptr); if(tb.Integral() > 0)tb.Scale(1./tb.Integral()); gTB = &tb;
-    TF1 g("gsm", "exp([0] + [1]*(x-150)/100 + [2]*pow((x-150)/100,2) + [3]*pow((x-150)/100,3))", x0, x1);
-    g.SetParameters(std::log(tb.GetBinContent(1) + 1e-6), -1, 0, 0); TH1D c(tb); c.Fit(&g, "QNR0");
+    TString fs = "exp([0]"; for(int d = 1; d <= SmoothDeg(); d++)fs += Form(" + [%d]*pow((x-150)/100,%d)", d, d); fs += ")";
+    TF1 g("gsm", fs, x0, x1); g.SetParameter(0, std::log(tb.GetBinContent(1) + 1e-6)); g.SetParameter(1, -1);
+    for(int d = 2; d <= SmoothDeg(); d++)g.SetParameter(d, 0);
+    TH1D c(tb); c.Fit(&g, "QNR0");
     tbs = tb; tbs.SetDirectory(nullptr); for(int b = 1; b <= nb; b++)tbs.SetBinContent(b, g.Eval(tbs.GetBinCenter(b)));
     tbs.Scale(1./tbs.Integral()); gTBs = &tbs;
   }
@@ -115,7 +121,7 @@ namespace mbm {
         default: bk = std::exp(p[2] + p[3]*u + p[4]*u*u);
       }
       return p[0]*vK + p[1]*vP + bk; };
-    TF1 f("fmock", fn, x0, x1, 7);
+    TF1 f("fmock", fn, FitLo(), x1, 7);
     const double tot = std::max(1., hD.Integral());
     if(gBkgMode == 0)f.SetParameters(0.2*tot, 0.02*tot, std::log(hD.GetBinContent(1) + 1), -1, 0);
     else{ f.SetParameters(0.2*tot, 0.02*tot, 0.78*tot, 0, 0); f.SetParLimits(2, 0, 3*tot); f.FixParameter(4, 0);
@@ -129,7 +135,7 @@ namespace mbm {
     nK = f.GetParameter(0); eK = f.GetParError(0);
     if(par)for(int i = 0; i < 5; i++)par[i] = f.GetParameter(i);
     // chi2 de Pearson con la predicción (bins con predicción > 0) y grados de libertad
-    double c2 = 0; int nd = 0; for(int b = 1; b <= nb; b++){ const double m = f.Eval(h.GetBinCenter(b)); if(m <= 0)continue; c2 += std::pow(h.GetBinContent(b) - m, 2)/m; nd++; }
+    double c2 = 0; int nd = 0; for(int b = 1; b <= nb; b++){ if(h.GetBinCenter(b) < FitLo())continue; const double m = f.Eval(h.GetBinCenter(b)); if(m <= 0)continue; c2 += std::pow(h.GetBinContent(b) - m, 2)/m; nd++; }
     gLastChi2 = c2; gLastNdf = nd - f.GetNumberFreeParameters();
     return st == 0;
   }

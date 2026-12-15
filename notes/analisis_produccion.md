@@ -1505,3 +1505,8 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   con calidad; ventana [95,96, 96,97] ns: ~1.440 K, pureza ~0,54 (p 560, pi 680). Esperables ~30-40 mu de K (Y ~0,02 por K del
   haz): poco para la forma; posible como comprobación. Si se usa: variable en el árbol (corte de TOF en la especie 3) y
   ajuste de la forma del TOF por run.
+- **B, sistemático del modelo del ajuste (15-dic, usuario: "dale al sistemático").** `measB_mock.C` con `MEASB_FITLO` (borde
+  inferior del ajuste; N_K sigue siendo la señal en 150-400) y `MEASB_SMOOTHDEG` (grado del exp(pol n) del alisado). Tabla y
+  regla en `congelacion_B.md`, sección 6: Y 4,8 / 4,5 / 10,1 % a 3/6/7 GeV; cocientes dobles 3,3 % (6/3) y 9,3 % (7/3).
+  A 7 GeV domina el rango (desde 190: +9,0 %, 2,3 sigma por encima de lo estadístico; en pseudo-datos -1,6 %): el exceso de
+  trazas cortas en datos a 150-190 (bandas 1,30) no lo describe el fondo. Pendiente: entender ese exceso a 7 GeV.

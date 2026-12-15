@@ -62,7 +62,7 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
 | eficiencia del BDT, lado K (inicio) | protones secundarios que paran, fracción sobre el corte datos/MC | 0,96 / 1,02 / 1,06 +- 0,05-0,07 |
 | eficiencia del BDT, lado mu (parada, Michel) | cósmicos con T0, todo el MC | 0,94 +- 0,09 (plano con el umbral; Michel datos/MC 0,81-0,88) |
 | forma del fondo (pi que paran) | pseudo-datos con pi x0,7 / x1,3 | < 5 % |
-| modelo del fondo | plantilla frente a bandas laterales (exp(pol3)) | diferencia 21 % en pseudo-datos (1,6 sigma): a cuantificar |
+| modelo del ajuste (15-dic, nominal = fondo alisado) | variantes: fondo (alisado de grado 2 y 4, plantilla sin alisar), señal (CB doble, anchura libre), rango (desde 170 y 190) | Y: 4,8 / 4,5 / 10,1 % (3/6/7 GeV); cocientes dobles 6/3 3,3 %, 7/3 9,3 % (detalle abajo) |
 | estadística de las plantillas del MC | réplicas | 5,3 % |
 | r (MC) | estadística del MC | 3,9 % |
 | transporte de las K | ruido común a los modelos | ~1 % |
@@ -73,6 +73,19 @@ Detalle y números de cada comprobación: `analisis_produccion.md`, "15-dic".
   parte común de la eficiencia datos/MC se cancela; queda solo la que cambia con el periodo (calibración por periodo, RCE
   perdidos a 6 GeV), acotada por los cósmicos de cada periodo (0,84 +- 0,16 / 1,02 +- 0,13 / 1,06 +- 0,20, compatibles
   con un valor común).
+- **Modelo del ajuste, 15-dic (logs `data/measB_data_{3,6,7}GeV_d01l_{tplbkg,cb_b4,cbw1,lo170,lo190,deg2,deg4}_unblind.log`;
+  pseudo-datos `mc/measB_mock_d01l_fit_*.log`).** Cambio de datos/MC (Y_reco) respecto al nominal, en %, a 3 / 6 / 7 GeV
+  (las variantes con la CB usan el mismo ajuste en el MC, ajuste/ajuste):
+  fondo: grado 2 +1,9 / +4,4 / +0,8; grado 4 +4,7 / +2,3 / +1,1; sin alisar +3,9 / +2,3 / +5,3. Señal: CB +0,1 / -1,1 / +2,5;
+  CB con anchura libre +0,2 / +1,9 / +8,8. Rango: desde 170 -0,8 / -0,3 / +3,9; desde 190 +0,6 / -0,7 / +9,0.
+  Regla: por categoría, el mayor cambio; en las variantes que quitan datos o liberan parámetros se resta en cuadratura la
+  dispersión estadística esperada (Barlow: raíz de la diferencia de los cuadrados de los errores). Resultado: fondo 4,7 / 4,4 /
+  5,3; señal 0,1 / 1,1 / 2,8; rango 0,8 / 0,3 / 8,1; **total 4,8 / 4,5 / 10,1 %**. En los cocientes dobles, variante a variante
+  (correlados): fondo 2,5 (6/3) y 3,6 (7/3); señal 1,7 y ~3; rango 1,3 y ~8; **total 3,3 % (6/3) y 9,3 % (7/3)**, frente a
+  10,9 y 12,1 % de estadística. Pseudo-datos (MC, verdad conocida), cambios respecto al nominal: CB -3,6, anchura libre -1,3,
+  desde 170 -3,6, desde 190 -1,6, grado 2 +3,7, grado 4 +4,1 %: mismo orden que en datos, salvo la subida de 7 GeV al quitar
+  la parte baja (en pseudo-datos no aparece): **a 7 GeV la zona de 150-190 (exceso de trazas cortas en datos, bandas 1,30)
+  tira de N_K hacia abajo**. Es lo que domina el sistemático de 7 GeV; se reduciría entendiendo ese exceso.
 - **3 GeV como control** (decisión del 2-dic, confirmada el 15-dic): cociente doble con 6 y 7 GeV.
 
 ## 7. Regla para 1 GeV (fijada antes de desblindar)
