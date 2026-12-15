@@ -1425,3 +1425,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   normalización antes y después del BDT por igual; las trazas antes del BDT están planas (1,10 / 1,06 / 1,09) y después no
   (1,04 / 1,18 / 1,25): es eficiencia del BDT sobre trazas de la banda (pi que paran), no composición del haz. Aparte: 6 GeV
   5758-5760 sin Cherenkov (162.192 eventos, 25 %, fuera de B; conocido); 7 GeV 5146 con calidad del haz 4 % (19.718).
+- **Hoja de runs (enlace del usuario, 15-dic):** https://docs.google.com/spreadsheets/d/1O4o9_q8F-KynQltKDAfmco3e_s1eKItFkzZ4-g_Vls0
+  (se lee como CSV con `/export?format=csv&gid=0`). Comentarios de nuestros runs: **5181 "First beam run with
+  np04_WibsReal_Ssps_BeamTrig_00023"** (7 GeV: 5141-5174 con la configuración anterior, ~295.000 triggers); 5778 (3 GeV) "Half
+  cosmics"; 6 GeV con RCE perdidos: 5759 (cob3 rce4, APA 2, y dos picos de corriente del HV), 5769 (cob4 rce4, APA 1), 5771
+  (cob5 rce8, APA 4), 5774 (cob8 rce8); 5775 errores del SSP503; 5146 con el cátodo a 160 kV (resto 180). "electron
+  contamination" solo en 5216-5244 (no nuestros).
+- **7 GeV por configuración del trigger (`data/runsplit/`, `measB_data` a ciegas, haz pi):** banda 150-190 tras el BDT
+  5141-5174 1,254 +- 0,061 (antes del BDT 1,130), 5181-5815 1,435 +- 0,113 (antes 1,129); 260-400: 0,956 / 0,893.
+  Compatibles (1,4 sigma) y los dos altos: la configuración del trigger no explica la banda.
