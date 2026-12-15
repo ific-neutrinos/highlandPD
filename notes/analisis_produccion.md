@@ -1411,3 +1411,9 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   del haz y en una banda dominada por pi que paran: rendimiento de pi (modelo hadrónico, cambia con el momento) más que
   eficiencia del BDT; el ajuste deja libre la normalización del fondo por periodo. Propuesto: inyectar en los pseudo-datos
   +-30 % de pi (categoría 2) y medir el cambio de N_K.
+- **Prueba del fondo de pi en los pseudo-datos (15-dic, `MEASB_PDCATW=211:<w>` en `measB_mock.C`, cuentas enteras por
+  candidato con semilla fija; logs `mc/measB_mock_d01l_picut1_pi{0.7,1.3}.log`):** candidatos de fondo con pi true (sin los
+  de K -> pi pi0) 1.149 -> 802 / 1.479. N_K 478,7 (nominal) -> 501,0 (x0,7, +4,7 %) / 481,3 (x1,3, +0,5 %), error 40-46
+  (9 %): el ajuste absorbe +-30 % de pi (cambio < 5 %, no monótono: fluctuación de los candidatos quitados). chi2 del ajuste
+  99 / 117 / 154 para 45: los chi2 de los datos (87-116) son los de los pseudo-datos nominales (117): no indican un problema
+  de los datos. Sin plantilla: -17 / -27 / -30 %.

@@ -153,6 +153,9 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
   // prueba (2-dic): MEASB_PDSHIFT = factor aplicado al momento de rango de los pseudo-datos (comprueba que la escala libre lo recupera)
   const double kPDShift = getenv("MEASB_PDSHIFT") ? atof(getenv("MEASB_PDSHIFT")) : 1.;
   if(kPDShift != 1)printf("PRUEBA: momento de rango de los pseudo-datos x %.4f\n", kPDShift);
+  int kCatPdg = 0; double kCatW = 1, nCatIn = 0, nCatOut = 0;
+  if(getenv("MEASB_PDCATW")){ sscanf(getenv("MEASB_PDCATW"), "%d:%lf", &kCatPdg, &kCatW); kCatPdg = std::abs(kCatPdg);
+    printf("PRUEBA: candidatos de fondo con |pdg| true %d en los pseudo-datos x %.3f\n", kCatPdg, kCatW); }
   // resFile (27-nov): añade una línea por especie con el momento del haz, la medida y su error, la verdad de los
   // pseudo-datos y la del MC (para la figura del resultado, measB_result.C)
   FILE* res = resFile[0] ? fopen(resFile, "a") : nullptr;
@@ -290,12 +293,22 @@ int measB_mock(const char* xs, const char* weights, double cut = 0.19, double em
       if(sig[j] == 1){ const int cl = (ko[j] >= 0 && ko[j] <= 3) ? (tend[2] > 0 ? 0 : 1) : ko[j] == 6 ? 2 : 3;
         nSel[role][sp][cl]++; if(pr[j] >= 205 && pr[j] <= 240)nSelW[role][sp][cl]++; }
       if(sp == 2)continue;
-      hAll[role][sp]->Fill(pr[j]); if(role)hSub[k][sp]->Fill(pr[j]);
+      // prueba (15-dic): MEASB_PDCATW = "<pdg>:<w>" cambia en los pseudo-datos el número de candidatos de fondo con esa
+      // partícula true (|pdg|; los pi de K -> pi pi0 no, tienen su propia forma) por w, con cuentas enteras: w < 1 quita cada
+      // candidato con probabilidad 1 - w; w > 1 lo duplica con probabilidad w - 1 (semilla fija por candidato).
+      int nfill = 1;
+      if(role == 1 && kCatPdg && sig[j] != 1 && std::abs(tp[j]) == kCatPdg && !(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)){
+        TRandom3 rnd(1 + (UInt_t)(run*1000003u + sub*10007u + evt*101u + j)); const double u = rnd.Rndm();
+        nfill = kCatW < 1 ? (u < kCatW ? 1 : 0) : (u < kCatW - 1 ? 2 : 1); nCatIn += 1; nCatOut += nfill; }
+      for(int f = 0; f < nfill; f++){
+      hAll[role][sp]->Fill(pr[j]); if(role)hSub[k][sp]->Fill(pr[j]); }
+      if(nfill == 0)continue;
       if(sig[j] == 1){ hK[role][sp]->Fill(pr[j]); if(role == 0 && hasKmw)for(int m = 0; m < kNM; m++)nKw[sp][m] += kmw[m]; }
       else if(tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2)hP[role][sp]->Fill(pr[j]);
     }
   }
   }
+  if(kCatPdg)printf("PRUEBA: candidatos de fondo |pdg| %d en los pseudo-datos (todas las especies del haz): %.0f -> %.0f\n", kCatPdg, nCatIn, nCatOut);
   // fracción de pi: matriz del MC (P(reco|true)) e inversión con las clases reconstruidas
   TMatrixD M(3, 3); double nTr[3] = {0}; for(int a = 0; a < 3; a++)for(int b = 0; b < 3; b++)nTr[a] += mat[a][b];
   for(int a = 0; a < 3; a++)for(int b = 0; b < 3; b++)M(b, a) = mat[a][b]/nTr[a];
