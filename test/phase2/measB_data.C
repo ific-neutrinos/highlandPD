@@ -93,6 +93,8 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   // Solo escribe: no cambia nada del resultado.
   const char* candOut = getenv("MEASB_CANDOUT");
   std::vector<Long64_t> dBeamE, dCandE; std::vector<float> dCandP; std::vector<int> dCandC;
+  // y todos los candidatos del haz de pi antes del BDT, de datos y MC, con el margen de su BDT sobre el corte (barrido del umbral)
+  std::vector<int> dPreS, dPreC; std::vector<Long64_t> dPreE, dBeamDE; std::vector<float> dPreP, dPreM;
   const int N = 1000;
   for(int side = 0; side < 2; side++){
     const char* tname = side == 0 && beamW ? "all_syst" : "ana";
@@ -139,7 +141,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
       if(g == 2){ nBeamP[side]++; continue; }
       if(piCut && g == 0){ const float z1 = reach[2] > -900 ? reach[2] : end[2]; if((cnn[1] > emCut ? 2 : z1 > zMu ? 1 : 0) != 0)continue; }
       nBeam[side][g] += w;
-      if(candOut && side == 0 && g == 0)dBeamE.push_back(e);
+      if(candOut && g == 0)(side == 0 ? dBeamE : dBeamDE).push_back(e);
       if(side == 0)for(int it = 0; it < nToys; it++)nBeamT[it][g] += wT[it];
       bool twin = e % 2 == 0;
       if(side == 0 && !kHalf.empty()){ const int h = kfold::Half(kHalf, run, sub, evt); if(h >= 0)twin = h == 0; else nNoKey++; }
@@ -165,7 +167,11 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
         hPre[side][g]->Fill(pr[j], w);
         if(side == 0 && g == 0)hCat[0][Cat(sig[j], tp[j])]->Fill(pr[j], w);
         if(g == 0)hShw[0][side][ishw[j] ? 1 : 0]->Fill(pr[j], w);
-        if(twin ? rd2.EvaluateMVA("BDT") <= cut2 : rd.EvaluateMVA("BDT") <= cut)continue;
+        // margen sobre el corte (15-dic, para el volcado; mismo corte que antes: score <= cut <=> score - cut <= 0)
+        const double margin = twin ? rd2.EvaluateMVA("BDT") - cut2 : rd.EvaluateMVA("BDT") - cut;
+        if(candOut && g == 0){ dPreS.push_back(side); dPreE.push_back(e); dPreP.push_back(pr[j]); dPreM.push_back(margin);
+          dPreC.push_back(side == 0 ? (sig[j] == 1 ? 0 : (tp[j] == 211 && tpp[j] == 321 && tpr[j] == 2) ? 1 : 2) : -1); }
+        if(margin <= 0)continue;
         hAll[side][g]->Fill(pr[j], w);
         if(side == 0 && g == 0)hCat[1][Cat(sig[j], tp[j])]->Fill(pr[j], w);
         if(g == 0)hShw[1][side][ishw[j] ? 1 : 0]->Fill(pr[j], w);
@@ -186,7 +192,12 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     TTree tc("cand", "candidatos del MC tras el BDT, haz de pi"); tc.Branch("e", &ce); tc.Branch("p", &cp); tc.Branch("c", &cc);
     for(size_t i = 0; i < dCandE.size(); i++){ ce = dCandE[i]; cp = dCandP[i]; cc = dCandC[i]; tc.Fill(); }
     TH1D hd(*hAll[1][0]); hd.SetName("data_bdt"); TH1D nbd("nbeam_data", "", 1, 0, 1); nbd.SetBinContent(1, nBeam[1][0]);
-    fo.cd(); tb.Write(); tc.Write(); hd.Write(); nbd.Write(); fo.Close();
+    TTree tbd("beamd", "sucesos del haz de pi (clase pi) de los datos"); tbd.Branch("e", &be);
+    for(auto x : dBeamDE){ be = x; tbd.Fill(); }
+    int ps, pc; float pm; TTree tp2("pre", "candidatos del haz de pi antes del BDT (side 0 MC, 1 datos; m = margen del BDT sobre su corte)");
+    tp2.Branch("side", &ps); tp2.Branch("e", &ce); tp2.Branch("p", &cp); tp2.Branch("c", &pc); tp2.Branch("m", &pm);
+    for(size_t i = 0; i < dPreE.size(); i++){ ps = dPreS[i]; ce = dPreE[i]; cp = dPreP[i]; pc = dPreC[i]; pm = dPreM[i]; tp2.Fill(); }
+    fo.cd(); tb.Write(); tc.Write(); hd.Write(); nbd.Write(); tbd.Write(); tp2.Write(); fo.Close();
   }
   printf("Medida B en datos (Y_reco = N_K/N_haz, mismo procedimiento): MC %s, datos %s%s\n", xs, data, blind ? "  [A CIEGAS]" : "");
   if(gapCut > 0)printf("corte: extremos del candidato a > %.0f cm de los huecos en z (230, 462)\n", gapCut);

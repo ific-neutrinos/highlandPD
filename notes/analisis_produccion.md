@@ -1626,3 +1626,18 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   Prueba conservadora: el desajuste plantilla/pseudo-datos va como 1/f + 1/(1-f) (>= 4) frente a ~1 en la medida.
   **Decisión pendiente (usuario): corrección del sesgo o sistemático aparte (propuesto: cubierto por el del fondo, sin
   añadir nada).**
+- **Fase 1.3: N_K / Y_reco datos/MC de B frente al umbral del BDT (15-dic, `measB_thr.C`; volcado `pre` con el margen del BDT
+  sobre su corte en `MEASB_CANDOUT`, logs idénticos; logs `data/thrscan/measB_thr_{3,6,7}GeV_d01l[_to033].log` y, con
+  `measB_run.C` y variantes cut/cut2, `data/thrscan/measB_data_*_cut*.log`).** Los dos BDT desplazados igual (nominal 0,23 + d,
+  gemelo 0,20 + d), d de -0,13 a +0,17 (0,10-0,40); plantillas con el mismo umbral; bootstrap por suceso (Poisson(1), datos y
+  MC, 300) para la covarianza entre umbrales (muestras anidadas). datos/MC a 0,10 / 0,15 / 0,20 / 0,23 / 0,28 / 0,33 / 0,40:
+  3 GeV 1,055 / 1,026 / 1,059 / 0,945 / 0,883 / 0,831 / 0,738; 6 GeV 0,857 / 0,870 / 0,912 / 0,894 / 0,854 / 0,879 / 0,786;
+  7 GeV 0,881 / 0,843 / 0,930 / 0,889 / 0,981 / 0,829 / 0,720 (a 0,40 el ajuste no converge en algunos bootstraps).
+  Pendiente (por unidad de d, covarianza completa): **3 GeV -0,97 +- 0,46 (-2,1 sigma; hasta 0,33: -1,7)**, 6 GeV -0,08 +-
+  0,31 (plano), 7 GeV (hasta 0,33) -0,12 +- 0,54 (plano); combinadas -0,31 +- 0,23 (1,3 sigma). A 0,40 los tres caen
+  (0,74 / 0,79 / 0,72, -1,1 a -1,7 sigma frente al nominal): en datos hay menos mu de K en la cola alta del BDT (el lado del
+  Michel, 0,81-0,88 en cósmicos, encaja). **A 6 y 7 GeV (A1) se sostiene; a 3 GeV, el punto de control, hay indicio de
+  pendiente**: los cocientes dobles se mueven con el umbral (6/3: 0,81 a 0,10, 0,95 a 0,23, 1,06 a 0,33; 7/3: 0,84 / 0,94 /
+  1,00). Pendiente (usuario): tratarlo como sistemático de la eficiencia en los cocientes (p. ej. la dispersión en 0,15-0,33
+  menos la estadística esperada) y/o investigar la diferencia de 3 GeV (composición de los mu de K por origen y momento de la
+  K, actividad del evento). Siguiente: ajuste por intervalos de la salida del BDT.

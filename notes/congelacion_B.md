@@ -123,6 +123,7 @@ La tabla de arriba es sobre todo del procedimiento. Faltan, con su método (cont
 | escala del p del mu | libre en el ajuste | en el estadístico | no | hecho |
 | BDT, lado K | protones secundarios que paran | 0,96 / 1,02 / 1,06 +- 0,05-0,07 | no | medido; pasar a variación |
 | BDT, lado mu (Michel) | cósmicos con T0 | 0,94 +- 0,09 común | no | medido; afinar con 1 GeV |
+| eficiencia del BDT sobre la señal | Y datos/MC frente al umbral 0,10-0,40 (`measB_thr.C`, bootstrap) | pendiente 3 GeV -2,1 sigma, 6 y 7 GeV planas | no | medido; decidir sistemático |
 | calorimetría | residuos de la calibración (modelo 2, escala por run) | — | `dEdxVariation`, `RecombinationVariation` (tamaños de la tesis) | por hacer |
 | vida media | escala por run | — | `LifetimeVariation` (no registrada en xs) | por hacer |
 | trazas rotas | huecos de las APA (`beam_endz`) | — | `BrokenTrackWeight` (tesis) | por revisar |
