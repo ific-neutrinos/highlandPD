@@ -58,7 +58,7 @@ void SigTpl(const std::vector<float>& ps, double s, std::vector<double>& h){
       h[b] += 0.5 * (TMath::Erf((hi - p) / (sqrt(2.) * w)) - TMath::Erf((lo - p) / (sqrt(2.) * w))); } }
   double s0 = 0; for(double x : h)s0 += x; if(s0 > 0)for(double& x : h)x /= s0;
 }
-struct Res { double f, ef, S0, S1, eS0, eS1, scale, chi2; int ndf; bool ok; };
+struct Res { double f, ef, S0, S1, eS0, eS1, scale, chi2; int ndf; bool ok; std::vector<double> sig[2], bkg[2]; };
 
 // ajuste conjunto de los dos subconjuntos
 Res Fit(const std::vector<double> H[2], const std::vector<float>& sigP, const std::vector<double> Bt[2], int bkgMode){
@@ -97,13 +97,14 @@ Res Fit(const std::vector<double> H[2], const std::vector<float>& sigP, const st
   r.ef = sqrt(std::max(0., d0 * d0 * c00 + d1 * d1 * c11 + 2 * d0 * d1 * c01));
   // chi2 de Pearson con los intervalos de > 0 entradas esperadas
   std::vector<double> m; r.chi2 = 0; int nb = 0;
-  for(int j = 0; j < 2; j++){ model(x, j, m); for(int b = 0; b < NB; b++)if(m[b] > 0.5){ r.chi2 += pow(H[j][b] - m[b], 2) / m[b]; nb++; } }
+  for(int j = 0; j < 2; j++){ model(x, j, m); for(int b = 0; b < NB; b++)if(m[b] > 0.5){ r.chi2 += pow(H[j][b] - m[b], 2) / m[b]; nb++; }
+    r.sig[j].resize(NB); r.bkg[j].resize(NB); for(int b = 0; b < NB; b++){ r.sig[j][b] = x[j] * st[b]; r.bkg[j][b] = m[b] - r.sig[j][b]; } }
   r.ndf = nb - np;
   delete mn; return r;
 }
 }
 
-int measB_kbeam_kn(int pBeam = 3, int bkgMode = 0, int cuts = 1){
+int measB_kbeam_kn(int pBeam = 3, int bkgMode = 0, int cuts = 1, const char* outRoot = ""){
   using namespace kbkn;
   const char* mcF = pBeam == 3 ? "mc/xs_3GeV_v100to102_d01l.root" : pBeam == 6 ? "mc/xs_v100to109d01l.root" : "mc/xs_7GeV_d01l.root";
   const TString dF = Form("data/xs_data_%dGeV_d01k.root", pBeam);
@@ -136,6 +137,11 @@ int measB_kbeam_kn(int pBeam = 3, int bkgMode = 0, int cuts = 1){
   printf("     S0 + S1 = %.1f frente a %.0f mu de K true\n", rm.S0 + rm.S1, a0 + a1);
   for(int j = 0; j < 2; j++){ Hist(dKc, j, H[j]); Hist(dPc, j, B[j]); }
   Res rd = Fit(H, sigP, B, bkgMode);
+  if(outRoot[0]){ TFile fo(outRoot, "RECREATE");   // histogramas del ajuste de los datos (para las figuras)
+    for(int j = 0; j < 2; j++){ TH1D hd(Form("data_kn%d", j), "", NB, PLO, PHI), hs(Form("sig_kn%d", j), "", NB, PLO, PHI), hb(Form("bkg_kn%d", j), "", NB, PLO, PHI);
+      for(int b = 0; b < NB; b++){ hd.SetBinContent(b + 1, H[j][b]); hd.SetBinError(b + 1, sqrt(H[j][b])); hs.SetBinContent(b + 1, rd.sig[j][b]); hb.SetBinContent(b + 1, rd.bkg[j][b]); }
+      hd.Write(); hs.Write(); hb.Write(); }
+    fo.Close(); }
   printf("  DATOS: S0 %.1f +- %.1f, S1 %.1f +- %.1f, escala %.4f, chi2/ndf %.1f/%d -> f = %.3f +- %.3f\n",
          rd.S0, rd.eS0, rd.S1, rd.eS1, rd.scale, rd.chi2, rd.ndf, rd.f, rd.ef);
   printf("  RESULTADO %d GeV: f datos %.3f +- %.3f, MC %.3f -> datos - MC = %+.3f +- %.3f (%+.1f sigmas)\n", pBeam, rd.f, rd.ef,

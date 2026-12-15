@@ -47,8 +47,12 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
   **Traer pasadas de justIN: NUNCA directamente de /pnfs** (usuario): xrdcp del usuario a `/exp/dune/data/users/miagarc/<pasada>_<wf>`
   (comando en la conversación del 15-dic), rsync y `NOFETCH=1 fetch_ana.sh`. La d01lw está en `/exp/dune/data/users/miagarc/d01lw_24118`.
   `measB_data.C`: no sacar el cálculo de las variables a una lambda (desborda la pila de 8 MB; probado el 15-dic).
+  **Nota técnica al día (`24b3b73`, 15-dic ~23:10):** nominal con la corrección del haz (tabla de datos, figuras
+  `B_Y_w`/`B_Y_double_w`, resumen e introducción), toys del haz (`B_beamtoys`), barrido del umbral con cuenta sin ajuste
+  (`B_thr`, `sec:measB:effthr`), control con el haz de K (`B_kbeam_tof`, `_knfit`, `_kn`, `_eff`), tablas de estado y de
+  pendientes. Figuras: `test/phase2/measB_techplots_1215.C` (de logs y volcados; salida `claude/plots/measB_1215/`).
   **Commits sin subir:** highlandPD hasta el de este handoff (desde `0353406`), highlandAnalysis `6aa4d33`, nota técnica hasta
-  `daeaa33` (sin remoto). `notes/mapa_proyecto.md` modificado por el usuario, sin commit (suyo). Push: el usuario.
+  `24b3b73` (sin remoto). `notes/mapa_proyecto.md` modificado por el usuario, sin commit (suyo). Push: el usuario.
 - **15-dic (hecho, resumen):** nota técnica al día (modelo 2, resultado de B en datos, estado de sistemáticos); fase 0.2
   (`measB_nominal.cfg` + `measB_run.C`); fase 1.1 toys de sesgo y cobertura (`measB_toys.C`: cobertura 0,93-1,00); fase 1.3
   barrido del umbral (`measB_thr.C`); B desblindada con d01l/d01k (BDT `opt_bdt_l_cal` 0,23 / `_h1` 0,20, `bkgMode 4`).
