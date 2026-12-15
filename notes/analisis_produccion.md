@@ -1369,3 +1369,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   La mediana del MC de k_dedx casi no se mueve (5,04 -> 5,09 a 6 GeV): el desacuerdo que queda está en el grueso, no en la
   cola (composición del vértice: el pico de MIP ya salía 0,8 en d01i y d01k).
   Criterio del usuario (k_dedx <= ~1,04-1,06 y dedx_stop ~0,97): cumple a 6 GeV, no del todo a 3 y 7 (1,08). Decisión: usuario.
+- **BDT reentrenado con la d01l** (`after_pass.sh train`, 90 min, casi todo `opt_flat`): `opt_bdt_l_cal` error de B (mitad 1)
+  4,15 % a 0,23 (4,22 % a 0,20), gemelo `_h1` 4,29 % a 0,20; d01j 4,19 / 4,41 %. **Umbrales (usuario): 0,23 / 0,20.**
+- **Validación d01l** (`bdtvar_d01l/`, datos = d01k enlazados como `data/xs_data_{3,6,7}GeV_d01l.root`), fracción sobre el
+  corte datos/MC, 3/6/7 GeV (d01j entre paréntesis): cósmicos con T0 0,83+-0,15 / 1,00+-0,14 / 0,89+-0,15 (0,98/0,99/1,13);
+  protones secundarios que paran 0,96+-0,05 / 1,02+-0,05 / 1,06+-0,07 (0,99/1,11/1,09); limpios hseg 1,03+-0,13 /
+  1,29+-0,15 / 0,84+-0,11 (1,10/1,01/0,90); limpios chi2p 0,99+-0,11 / 1,03+-0,10 / 0,98+-0,12 (1,11/1,07/0,98). Cósmicos
+  sin T0 1,12/1,15/1,20 (sin cambio; no valen para la calorimetría). Con el umbral más alto hay ~2,4 veces menos candidatos
+  (error mayor). Todo compatible con 1 (hseg a 6 GeV a 1,9 sigma, chi2p de la misma región 1,03). Los cósmicos con T0 usan
+  el mismo MC de 6 GeV en los tres periodos (correlados).
