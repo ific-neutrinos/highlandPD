@@ -8,6 +8,8 @@
 // da la covarianza entre umbrales (las muestras están anidadas). Pendiente: recta datos/MC frente a d con la covarianza completa.
 // excl = 1 (intervalos exclusivos): el punto k usa D[k] < m <= D[k+1] (el último, m > D[k]); la lista tiene que incluir 0 y el
 //   "nominal" de la tabla es entonces el intervalo que empieza en 0 (las diferencias, frente a él).
+// wKn0, wKn1 (15-dic): peso de los mu de K del MC sin K reconstruida en su inicio (k_n == 0) y con ella, para probar si la
+//   diferencia de esa fracción entre datos y MC explica la dependencia con el umbral (prueba, no corrección).
 //   cd claude/files/minitrees
 //   root -l -b -q '<highlandPD>/test/phase2/measB_thr.C+("mc/toys/measB_cand_6GeV_d01l.root", 4, 200)'
 #include "measB_mock.C"
@@ -18,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed = 4357, const char* shifts = "-0.13,-0.08,-0.03,0,0.05,0.10,0.17", int excl = 0){
+int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed = 4357, const char* shifts = "-0.13,-0.08,-0.03,0,0.05,0.10,0.17", int excl = 0, double wKn0 = 1, double wKn1 = 1){
   using namespace mbm;
   gBkgMode = bkgMode; gFreeScale = true; InitSigShape();
   std::vector<double> D; { std::stringstream ss(shifts); std::string it; while(std::getline(ss, it, ','))D.push_back(atof(it.c_str())); }
@@ -31,8 +33,9 @@ int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed =
   for(Long64_t i = 0; i < tbd->GetEntries(); i++){ tbd->GetEntry(i); bd.push_back(e); }
   int side, c; float p, m; tp->SetBranchAddress("side", &side); tp->SetBranchAddress("e", &e); tp->SetBranchAddress("p", &p);
   tp->SetBranchAddress("c", &c); tp->SetBranchAddress("m", &m);
-  struct Cd { int side; Long64_t e; float p; int c; float m; }; std::vector<Cd> cand(tp->GetEntries());
-  for(Long64_t i = 0; i < tp->GetEntries(); i++){ tp->GetEntry(i); cand[i] = {side, e, p, c, m}; }
+  int kn = 1; if(tp->GetBranch("k_n"))tp->SetBranchAddress("k_n", &kn); else if(wKn0 != 1 || wKn1 != 1){ printf("ERROR: volcado sin k_n\n"); return 1; }
+  struct Cd { int side; Long64_t e; float p; int c; float m; int kn; }; std::vector<Cd> cand(tp->GetEntries());
+  for(Long64_t i = 0; i < tp->GetEntries(); i++){ tp->GetEntry(i); cand[i] = {side, e, p, c, m, kn}; }
   printf("measB_thr: %s, fondo %s, %d bootstraps; haz de pi: MC %zu, datos %zu sucesos; %zu candidatos antes del BDT\n",
          candFile, kBkgName[gBkgMode], nBoot, bm.size(), bd.size(), cand.size());
   // una medida completa con pesos por suceso (vacío = 1)
@@ -45,7 +48,7 @@ int measB_thr(const char* candFile, int bkgMode = 4, int nBoot = 200, int seed =
       TH1D hK("hK", "", nb, x0, x1), hP("hP", "", nb, x0, x1), hA("hA", "", nb, x0, x1), hD("hD", "", nb, x0, x1);
       for(TH1D* h : {&hK, &hP, &hA, &hD})h->SetDirectory(nullptr);
       for(const Cd& q : cand){ if(q.m <= D[k])continue; if(excl && k + 1 < nD && q.m > D[k + 1])continue;
-        if(q.side == 0){ const double w = W(wm, q.e); if(w == 0)continue; hA.Fill(q.p, w); if(q.c == 0)hK.Fill(q.p, w); else if(q.c == 1)hP.Fill(q.p, w); }
+        if(q.side == 0){ const double w = W(wm, q.e)*(q.c == 0 ? (q.kn == 0 ? wKn0 : wKn1) : 1.); if(w == 0)continue; hA.Fill(q.p, w); if(q.c == 0)hK.Fill(q.p, w); else if(q.c == 1)hP.Fill(q.p, w); }
         else { const double w = W(wd, q.e); if(w != 0)hD.Fill(q.p, w); } }
       if(wd)for(int b = 1; b <= nb; b++)hD.SetBinError(b, std::sqrt(std::max(0., hD.GetBinContent(b))));
       const double nKmc = hK.Integral(); if(nKmc <= 0)continue;

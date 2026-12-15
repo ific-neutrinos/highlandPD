@@ -1672,3 +1672,19 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   configuración de 1 GeV, actividad del haz, pileup?). Siguiente: actividad alrededor del inicio del mu (as_mean5, número de
   partículas cerca) en datos y MC de 3 GeV con K reconstruida y sin ella; decidir con el usuario si corregir la eficiencia de
   3 GeV o tomarlo como sistemático del punto de control.
+  (7) **Origen (15-dic, noche):** la actividad del suceso casa datos/MC en los tres periodos (hijas del primario +2-3 %,
+  candidatos en la slice +-1 %); la fracción de candidatos preseleccionados con k_n == 0 es mayor en datos a 3 GeV
+  (+2,4 a +5,7 % por run, uniforme en los 11 runs: no es el estado del detector) y casi igual a 6 GeV (+0 a +3 %). La dirección
+  del haz difiere igual en los tres periodos (dir y -0,25 datos / -0,19 MC; x de entrada +2-4 cm): no explica algo de 3 GeV. En
+  la verdad del MC la K se pierde menos a 3 GeV para todos los orígenes y trozos de la cadena (origen 0: 0,24 frente a 0,34):
+  propiedad del MC de 3 GeV (generado con la configuración de 1 GeV), sin identificar.
+  (8) **Prueba de consistencia: MC repesado por clase** (mu de K con k_n == 0 x w0, con K x w1, para llevar la fracción en
+  la preselección a la estimada en datos: 3 GeV 0,278 -> ~0,40, w0 1,428 / w1 0,835; 6 GeV 0,405 -> ~0,37, 0,904 / 1,066;
+  7 GeV 0,422 -> ~0,46, 1,081 / 0,941 (7 GeV menos fiable: el fondo de datos también tiene más k_n = 0); `measB_thr.C` con
+  wKn0/wKn1, logs `data/thrscan/measB_thr_*_knw.log`): **pendiente de 3 GeV -0,97 +- 0,46 -> -0,39 +- 0,53 (-0,7 sigma)**;
+  6 GeV -0,24 +- 0,30, 7 GeV +0,05 +- 0,56. datos/MC nominal: 3 GeV 0,945 -> 1,050, 6 GeV 0,894 -> 0,856, 7 GeV 0,889 -> 0,899;
+  **cocientes dobles 6/3 0,945 -> 0,815, 7/3 0,940 -> 0,856.** El mecanismo explica la pendiente; su tamaño en los cocientes
+  (-9 a -14 %) es del orden del estadístico. La fracción de datos tiene un error de ~+-0,05 (corrección por pureza) ->
+  ~+-5 % en la eficiencia de 3 GeV. **Decisión del usuario:** ¿corrección (repeso por clase con su error como sistemático) o
+  sistemático del punto de control (diferencia repesado - nominal)? Antes, quizá entender por qué el MC de 3 GeV reconstruye
+  la K mejor.
