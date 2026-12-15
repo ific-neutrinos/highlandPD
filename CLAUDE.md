@@ -21,45 +21,37 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (15-dic-2026; detalle en las notas)
 
-- **HANDOFF PARA EL 16-DIC (actualizado 15-dic, tarde; lo primero).** Plan de trabajo: `notes/mapa_proyecto.md` (fases 0-4;
-  oficialmente en la fase 0, consolidar; hoy se avanzó la 1.2, haz y denominador). Detalle de hoy: `analisis_produccion.md`
-  (entradas del 15-dic: C con chi2_K, composición, final en z, momento de la BI, pesos del haz) y `congelacion_B.md` (6b, 6c).
-  **B desblindada** (d01l MC / d01k datos; BDT `opt_bdt_l_cal` 0,23 / `_h1` 0,20; fondo `bkgMode 4`): datos/MC 0,945 +- 0,090 /
-  0,894 +- 0,071 / 0,889 +- 0,094; cocientes 6/3 0,945 +- 0,103, 7/3 0,940 +- 0,114 (logs `data/measB_data_*_d01l_unblind.log`).
-  **Pesos del haz en highland (regla: sistemáticos numéricos con pesos y toys):** `BeamMomentumWeight` (nuevo, p_BI/p_nom),
-  `BeamCompositionWeight` (`beamComp_d01.dat`: mu x1,7-1,8, pi x0,85), `BeamPartIdEffWeight` (`_d01.dat`, unidades
-  arregladas, 3 GeV de Pandora); `beamw_corr`/`beamw_syst` por toy en todos los eventos (highland solo pesa los que pasan
-  una rama). **Decisión del usuario: corrección nominal + sistemático**; en el toy el peso SUSTITUYE a la corrección (no se
-  cuenta dos veces). `measB_data.C` (`beamW` 1/2, `toyOut`, `beamComp`) y `measB_beamsyst.C` (cocientes toy a toy),
-  probados en local. Nota técnica: subsección de sistemáticos del haz (`94612f7`; resultado TODO).
-  **En marcha: pasada de toys d01lw en justIN, WORKFLOW 24118** (solo MC, 650 trozos, override `justin/override_beamtoys.dat`,
-  100 toys; tarball `b5378d31...` = highlandPD `c9cf4fe` compilado a las 10:10 CST; el primer tarball de las 09:54 llevaba la
-  librería vieja, sin pesos, y no se usó; test de un trozo bien: 703 s, 1,4 GB, `all_syst` con 100 toys). Al acabar: `fetch_ana.sh <wf> ana_d01lw_index.txt d01lw` (traer el índice de FNAL),
-  juntar como la d01l, comprobar que `ana` reproduce la d01l, `measB_data.C` con `beamW 2` a 3/6/7 GeV (resto = nominal)
-  y `measB_beamsyst.C`; resultado con y sin corrección (sección 9 de la congelación); tabla en la nota.
-  **Hecho el 15-dic tarde (tras el crash del portátil):** nota técnica al día (`2bf7270`, `faa71eb`, `fcda666`: modelo 2 en
-  calibración, resultado de B en datos, tabla de estado de sistemáticos); fase 0.2 `measB_nominal.cfg` + `measB_run.C`
-  (`ce66f37`, logs idénticos); fase 1.1 toys de sesgo/cobertura (`measB_toys.C`, `c7d2a17`: cobertura 0,93-1,00; sesgo del
-  alisado -0,4 a -2,4 / 0 a -1,2 / -2,7 a -5,5 %, cubierto por el sistemático del fondo: propuesto); fase 1.3 umbral del BDT
-  (`measB_thr.C`, `ef326ba`: 6 y 7 GeV planos, 3 GeV pendiente -2,1 sigma; mueve los cocientes dobles: decisión del usuario).
-  **Pendiente de 3 GeV con el umbral, investigada (15-dic noche, `analisis_produccion.md` puntos 1-8; nota técnica `fb7df35`):**
-  en datos la K de los mu de K no se reconstruye más a menudo que en el MC de 3 GeV (señal sin K 0,35 / 0,20 frente a 0,24 /
-  0,10); repesando el MC por clase la pendiente desaparece y los cocientes dobles pasan a 0,815 / 0,856. **Decisión del
-  usuario: corrección o sistemático del punto de control.** **d01lw HECHA (15-dic noche, `congelacion_B.md` sección 9):** pesos del haz, datos/MC 0,977 / 0,927 / 0,907 (sin: 0,945 /
-  0,894 / 0,889), cocientes 0,949 / 0,928, sistemático del haz ~1 % en los cocientes; nota técnica `tab:measB:beamw`.
-  Repeso por k_n retirado (usuario: no se corrige con la muestra de la medida); control independiente con el haz de K a
-  3 GeV (`measB_kbeam_kn.C`): datos 0,05 +- 0,07 frente a MC 0,17 sin K, no confirma; pendiente pureza con ajuste y 6/7 GeV.
-  **(Superado) Propuesto, mientras corre:** fase 0: fichero versionado de la configuración
-  nominal de B que lea `measB_data.C` (con `beamW`), y `CLAUDE.md` a ~5 KB con los handoffs en `notes/`.
-  **1 GeV:** copia local completa (`claude/files/minitrees/1GeV_dump`, 3.974 ficheros: datos 1.974, v1_00-v1_04 400 cada
-  uno); siguiente, volcados locales y cadena de calibración (no empezada).
-  **C (aparcada):** chi2_K < 10 de la madre forzada: 1.738 parejas, pureza ~0,9 (~1.570 correctas); en datos pasa un 7-10 %
-  menos dentro (forma del chi2: dE/dx de la K); elásticas > 20 grados ~0. Umbrales del BDT de fuera 0,24 / 0,29: decisión
-  del usuario. Otros pendientes de B: selección en datos `beam_nmomenta == 1` y, a 6 GeV, x en [0,835, 1,165]; exceso de
-  trazas cortas a 7 GeV; run 5146; tabla 6c de la congelación.
-  **Traer pasadas de justIN: NUNCA directamente de /pnfs** (usuario): xrdcp del usuario a `/exp/dune/data/users/miagarc/<pasada>_<wf>`, rsync y `NOFETCH=1 fetch_ana.sh`.
-  **Commits sin subir:** highlandPD desde `0353406` (último, el de este handoff), highlandAnalysis `6aa4d33`, nota técnica
-  `94612f7` (sin remoto). `notes/mapa_proyecto.md` modificado por el usuario, sin commit (suyo). Push: el usuario.
+- **HANDOFF PARA EL 16-DIC (actualizado 15-dic, ~23:30 CST; lo primero).** Plan: `notes/mapa_proyecto.md` (fases 0-4).
+  Detalle de hoy: `analisis_produccion.md` (entrada "Pendiente de 3 GeV con el umbral", puntos 1-11) y `congelacion_B.md`
+  (sección 9: pesos del haz). Estado de las fases: 0.1 y 0.2 hechas; 0.3 (push, remoto de la nota, CERNBox) del usuario;
+  0.4 (`CLAUDE.md` a ~5 KB, handoffs a `notes/`) sin hacer; 1.1 hecha (sesgo cubierto por el sistemático del fondo, usuario);
+  1.2 a medias (pesos del haz hechos; faltan sigma(pi+Ar) con el final en z, pileup y cósmicos); 1.3 abierta (3 GeV); 1.4-1.6 sin empezar.
+  **B nominal = con los pesos del haz (decisión del usuario, 15-dic noche):** `measB_nominal.cfg` con `beamW = 2` y MC d01lw
+  (justIN 24118, 650/650; reproduce la d01l sin pesos). Datos/MC (pi): 0,977 +- 0,097 / 0,927 +- 0,075 / 0,907 +- 0,101
+  (sin pesos 0,945 / 0,894 / 0,889); cocientes 6/3 0,949, 7/3 0,928; sistemático del haz (100 toys) 0,8 / 0,7 / 0,6 %, cocientes
+  ~1 % (`measB_beamsyst.C`, toyOut por p). Composición +4,7 / +3,5 / +2,2 % domina. Nota técnica `tab:measB:beamw`.
+  **Pendiente de 3 GeV con el umbral (1.3), abierta:** con pureza alta hay menos mu de K en datos en los tres periodos
+  (cuenta sin ajuste en 220-245 a d +0,17: 0,76 / 0,79 / 0,60); a 6 y 7 GeV el ajuste lo absorbe en el fondo, a 3 GeV no.
+  Hipótesis "K no reconstruida (k_n = 0)": el repeso con la muestra de la medida está RETIRADO (usuario: no se corrige el MC
+  con la muestra en la que se mide; solo diagnóstico). Hipótesis del usuario (K de baja energía en el MC de 3 GeV): NO (el MC
+  de 3 GeV pierde menos la K en cada intervalo de KE). Control independiente con el haz de K (3 GeV con TOF 95-97,5 ns,
+  6/7 GeV con Cherenkov; fondo = haz de protones de datos): fracción sin K datos/MC 0,09 / 0,22, 0,38 / 0,26, 0,38 / 0,38
+  (`measB_kbeam_kn.C`): no confirma. Eficiencia del BDT datos/MC con el haz de K (`measB_kbeam_eff.C` + volcado
+  `MEASB_KDUMP` de `measB_data.C`): 1,33 +- 0,34 / 0,87 +- 0,23 / 0,97 +- 0,40, media 1,01 +- 0,17: sin déficit, pero
+  precisión 20-40 %: ni confirma ni excluye. **Siguiente propuesto (sin decidir; el usuario paró aquí):** controles por
+  variable (cósmicos que paran y mu de 1 GeV para las variables del mu; haz de K para las de la K), ajuste por intervalos
+  del BDT; si no, sistemático de eficiencia con la precisión del haz de K (~17 %, mayor que el estadístico).
+  Otros pendientes de B: selección en datos `beam_nmomenta == 1` y, a 6 GeV, x en [0,835, 1,165] (con los dos resultados);
+  exceso de trazas cortas a 7 GeV; run 5146; tabla 6c de la congelación. 1 GeV: copia local completa
+  (`claude/files/minitrees/1GeV_dump`), cadena sin empezar. C aparcada (umbrales del BDT de fuera 0,24 / 0,29: usuario).
+  **Traer pasadas de justIN: NUNCA directamente de /pnfs** (usuario): xrdcp del usuario a `/exp/dune/data/users/miagarc/<pasada>_<wf>`
+  (comando en la conversación del 15-dic), rsync y `NOFETCH=1 fetch_ana.sh`. La d01lw está en `/exp/dune/data/users/miagarc/d01lw_24118`.
+  `measB_data.C`: no sacar el cálculo de las variables a una lambda (desborda la pila de 8 MB; probado el 15-dic).
+  **Commits sin subir:** highlandPD hasta el de este handoff (desde `0353406`), highlandAnalysis `6aa4d33`, nota técnica hasta
+  `daeaa33` (sin remoto). `notes/mapa_proyecto.md` modificado por el usuario, sin commit (suyo). Push: el usuario.
+- **15-dic (hecho, resumen):** nota técnica al día (modelo 2, resultado de B en datos, estado de sistemáticos); fase 0.2
+  (`measB_nominal.cfg` + `measB_run.C`); fase 1.1 toys de sesgo y cobertura (`measB_toys.C`: cobertura 0,93-1,00); fase 1.3
+  barrido del umbral (`measB_thr.C`); B desblindada con d01l/d01k (BDT `opt_bdt_l_cal` 0,23 / `_h1` 0,20, `bkgMode 4`).
 - **15-dic (hecho, resumen; el handoff del 15-dic quedó cumplido):** d01l traída (650/650) y comparada con la d01k: TRUESAT
   se queda (k_dedx 1,05-1,08, dedx_stop ~0,97); BDT reentrenado; validación d01l (cósmicos con T0 0,94 +- 0,09 combinado,
   protones 0,96 / 1,02 / 1,06, chi2p ~1); prueba limpia: la corrección arregla los protones (1,13 / 1,23 -> 1,02 / 1,06).
