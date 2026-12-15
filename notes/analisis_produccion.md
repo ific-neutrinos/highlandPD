@@ -1378,3 +1378,11 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   sin T0 1,12/1,15/1,20 (sin cambio; no valen para la calorimetría). Con el umbral más alto hay ~2,4 veces menos candidatos
   (error mayor). Todo compatible con 1 (hseg a 6 GeV a 1,9 sigma, chi2p de la misma región 1,03). Los cósmicos con T0 usan
   el mismo MC de 6 GeV en los tres periodos (correlados).
+- **¿Mejora la corrección el BDT? Prueba limpia (15-dic, `bdtvar_d01l_mcsincorr/`):** mismo BDT (`opt_bdt_l_cal` 0,23 /
+  0,20), mismos datos (d01k), solo cambia el MC: sin corregir (d01i a 6 GeV, d01h a 3 y 7; enlaces `*_d01u.root`) frente a
+  d01l. Fracción sobre el corte datos/MC, 3/6/7 GeV, sin corregir -> corregido: protones secundarios 1,00/1,13/1,23 ->
+  0,96/1,02/1,06; limpios chi2p 1,10/1,37/1,31 -> 0,99/1,03/0,98; limpios hseg 1,20/1,45/1,08 -> 1,03/1,29/0,84; cósmicos
+  con T0 0,82/0,99/0,89 -> 0,83/1,00/0,89 (sin cambio: MIP, ancla 1,00); cósmicos sin T0 1,12/1,15/1,19 sin cambio. Mismos
+  eventos de MC: el desplazamiento (p. ej. fracción del MC de protones a 6 GeV 0,00353 -> 0,00391) es mucho más
+  significativo que los errores independientes. **Sí: la corrección lleva al MC a los datos en las variables de dE/dx alto
+  (protones), y no toca la parada de MIP.**
