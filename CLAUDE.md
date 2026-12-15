@@ -15,7 +15,7 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/servicios.md`: `pd::services()` (SCE, calorimetría, PID), SCE en los toys (global y por vóxel), `pd::DataFile`, masas.
 - `notes/fase4.md`: reestructuración pendiente de highlandPD tras la de highland.
 - `notes/pesos_modelos.md`: propuesta de pesos por evento para los modelos hadrónicos (producción y transporte de K+), para las predicciones de cada modelo y su sistemático (27-nov).
-- `notes/mapa_proyecto.md`: mapa conceptual (11-dic): A, B, C -> señal -> BDT -> validación -> corrección del dE/dx, con el estado de cada nivel.
+- `notes/mapa_proyecto.md`: estado, valoración y plan de acción del 15-dic (fases 0–4 para A, B y C, con criterios de cierre). Leer antes de decidir qué hacer a continuación.
 - `notes/congelacion_B.md`: congelación de B antes de desblindar (15-dic): selección, BDT, ajuste, sistemáticos, regla de 1 GeV y lo que falta decidir.
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
