@@ -1490,6 +1490,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   fuera ya dan 1,01 / 0,61 / 0,57: normalización de lo de fuera en el MC de 6 y 7 GeV, pileup del haz y cósmicos; ya visto el
   4-dic, 0,80). **Todas: datos 952 / 1.620 / 968 = 3.540 parejas; correctas esperadas (pureza del MC) 513 / 904 / 518 =
   ~1.935; uniones > 20 grados 318 / 502 / 272 = 1.092** (pureza de pareja 0,74 / 0,67 / 0,59).
+- **C, parejas con el corte chi2_K de la madre forzada (15-dic; `measC_count.C` con `chi2KMax`, `3c2cd0b`; logs
+  `data/measC_count_{3,6,7}GeV_d01l_all_chi2k{10,5}.log`).** chi2_K < 10: parejas en datos 454 / 804 / 480 = **1.738**
+  (dentro 1.417, fuera 321), pureza (MC) 0,93 / 0,90 / 0,88 (dentro 0,95 / 0,92 / 0,93; fuera 0,79 / 0,86 / 0,80) ->
+  **correctas esperadas ~1.570** (dentro ~1.320, fuera ~265); uniones > 20 grados 212 / 306 / 158 = 676 (pureza 0,97 /
+  0,90 / 0,90). chi2_K < 5: 334 / 593 / 329, pureza 0,95 / 0,92 / 0,90, correctas ~1.160. El corte guarda el ~91 % de las
+  correctas en el MC, pero **en datos pasa menos de lo esperado** (dentro, con la pureza del MC: 403 / 645 / 369 frente a ~432
+  / ~711 / ~410, un 7-10 % menos; fuera, ~20-25 % menos): la eficiencia del chi2_K en datos es menor (dE/dx de la K: pico de
+  Bragg, `k_dedx`) -> sistemático o calibrar la eficiencia con datos.
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
