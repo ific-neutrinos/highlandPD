@@ -1454,3 +1454,6 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   0,814, datos/FTFP_BERT 11.2 1,205; bandas 150-190 1,128 +- 0,041, 260-400 0,994 +- 0,050. Lectura: el chi2 malo era sobre
   todo la estadística de la plantilla del MC (no la forma de los datos), y la plantilla mueve N_K un 6 %: con 3 y 7 GeV
   (MC más pequeño) pasa lo mismo -> más MC de 3 y 7 GeV, o plantilla alisada, antes de afinar el modelo del fondo.
+  Figuras rehechas con v100-v109 como nominal de 6 GeV (el de v100-v105 queda con sufijo `_mc6`): cocientes dobles 6/3 0,932 +-
+  0,108 (BERT 10.6 1,135, FTFP_BERT 11.2 0,754), 7/3 0,954 +- 0,127. Usuario: no se puede producir más MC; hay que ir a
+  funciones suaves para el fondo.

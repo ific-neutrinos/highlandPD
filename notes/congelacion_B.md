@@ -85,3 +85,10 @@ el mismo método (fracción sobre el corte), se documenta y se dan los dos resul
 1. Correr los tres periodos con `blind = 0` y guardar los logs como `data/measB_data_<p>GeV_d01l_unblind.log`.
 2. Primero mirar el chi2, la escala y los residuos en la ventana; después Y_reco.
 3. Nada de lo de arriba se cambia por el valor de Y_reco.
+
+## 9. Cambios después de desblindar
+
+- **15-dic: MC de 6 GeV = v100-v109** (`mc/xs_v100to109d01l.root`) en vez de v100-v105. Motivo: estadística de la plantilla
+  (decisión del usuario: no hay más MC; usar todo el que hay), no el valor de Y. Resultado con v100-v105: datos/MC 0,862 +-
+  0,086 (log `data/measB_data_6GeV_d01l_mc6_unblind.log`); con v100-v109: 0,915 +- 0,074 (nominal ahora,
+  `data/measB_data_6GeV_d01l_unblind.log`). k-fold: v106-v109 no entrenaron el BDT (paridad de la entrada).
