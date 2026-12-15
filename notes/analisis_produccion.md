@@ -1665,3 +1665,10 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   configuración de 1 GeV, haz no datadriven) produce K más fáciles de reconstruir (longitud, ángulo, actividad del vértice)
   que los datos; mirar en la verdad del MC la probabilidad de reconstruir la K frente a su longitud y ángulo a 3 y 6 GeV, y en
   datos la longitud de las K reconstruidas.
+  (6) **Verdad del MC (mu de K en 220-245, preselección):** K sin reconstruir 0,294 a 3 GeV y 0,411 a 6 GeV. La longitud true
+  de la K se reparte igual (< 2 cm 25 / 21 %, > 10 cm 58 / 62 %), pero A IGUAL LONGITUD a 6 GeV se pierde más (K > 10 cm: 0,24
+  a 3 GeV frente a 0,38 a 6 GeV): no es la cinemática de la K sino la topología/actividad del evento alrededor de su final.
+  Los datos de 3 GeV (~0,40) se parecen al MC de 6 GeV: el MC de 3 GeV tendría eventos demasiado limpios (¿haz de la
+  configuración de 1 GeV, actividad del haz, pileup?). Siguiente: actividad alrededor del inicio del mu (as_mean5, número de
+  partículas cerca) en datos y MC de 3 GeV con K reconstruida y sin ella; decidir con el usuario si corregir la eficiencia de
+  3 GeV o tomarlo como sistemático del punto de control.
