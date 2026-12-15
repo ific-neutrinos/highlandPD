@@ -192,6 +192,9 @@ void secondaryKaonProductionXSAnalysis::DefineConfigurations(){
 
   // Some configurations are defined in baseAnalysis (highland/src/highland2/baseAnalysis)
   baseAnalysis::DefineConfigurations();
+  // Sin variaciones (solo pesos) la selección no cambia entre toys: no rehacerla (15-dic-2026)
+  if(SelectionBase* sb = sel().GetSelection("XS"))
+    static_cast<secondaryKaonProductionXSSelection*>(sb)->SetRedoForToys(evar().GetNEventVariations() > 0);
   // Enable all variation systematics in the all_syst configuration (created in baseAnalysis)
   if(_enableAllSystConfig){
     if(_ApplySCESystematic)

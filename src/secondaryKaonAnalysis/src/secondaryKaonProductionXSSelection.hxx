@@ -100,6 +100,16 @@ class secondaryKaonProductionXSSelection: public SelectionBase{
   SampleId_h GetSampleId(){return UNASSIGNEDID;}
   Int_t GetRelevantRecObjectGroupsForSystematic(SystId_h, Int_t* IDs, Int_t) const{ IDs[0] = EventBoxKaon::kCandidatesAndDaughters;return 1;}
   Int_t GetRelevantTrueObjectGroupsForSystematic(SystId_h, Int_t* IDs, Int_t) const{IDs[0] = EventBoxKaon::kCandidatesAndDaughters;return 1;}
+
+  /// Rehacer la selección en cada toy (15-dic-2026). Por defecto sí (lo de highland). Con solo pesos (ninguna variación
+  /// registrada) los objetos no cambian de un toy a otro y la selección daría lo mismo: el análisis lo apaga
+  /// (DefineConfigurations) y highland reutiliza la caja del toy anterior. Una pasada de toys pasa de ~6 s a ~0 por
+  /// toy y 10 minitrees.
+  void SetRedoForToys(bool r){ _redoForToys = r; }
+  bool CheckRedoSelection(const AnaEventC&, const ToyBoxB&, Int_t& redoFromStep){ redoFromStep = 0; return _redoForToys; }
+
+ private:
+  bool _redoForToys = true;
 };
 
 //------------------------------------------------------------------------------------------------------------------
