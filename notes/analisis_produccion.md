@@ -1457,3 +1457,21 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   Figuras rehechas con v100-v109 como nominal de 6 GeV (el de v100-v105 queda con sufijo `_mc6`): cocientes dobles 6/3 0,932 +-
   0,108 (BERT 10.6 1,135, FTFP_BERT 11.2 0,754), 7/3 0,954 +- 0,127. Usuario: no se puede producir más MC; hay que ir a
   funciones suaves para el fondo.
+- **Ajuste de B con formas suaves (15-dic).** La forma de la señal del MC no depende del momento (3/6/7 GeV: media
+  232,4/232,6/232,9, RMS 7,4/7,7/7,1, colas 11 % / 4-5 %; KS 0,92-1,0): `fit_sigshape.C` ajusta una Crystal Ball doble a los
+  1.743 mu de K de los tres periodos (mu 232,1, sigma 6,1, aL 1,18, nL 1,90, aR 1,22, nR 2,77; chi2 40/32; `mc/sigshape_d01l.txt`;
+  para los pseudo-datos, sin v106-v109: `mc/sigshape_d01l_mock.txt`). Opción en `measB_mock.C`/`measB_data.C`:
+  `MEASB_SIGSHAPE=<fichero>` (señal = CB doble, media x s, N_K = integral en 150-400; el MC se ajusta igual: "MISMO AJUSTE EN
+  EL MC", datos/MC = ajuste/ajuste) y `MEASB_FREEWIDTH=1` (anchura libre). Pseudo-datos (`mc/measB_mock_d01l_fit_*.log`;
+  verdad 527, PD/MC verdadero 1,008):
+  nominal (plantillas, bkg 2): chi2 117, N_K 479 +- 43, PD/MC 0,916 +- 0,091, pulls 1,10;
+  **plantilla de señal + fondo alisado (bkg 4): chi2 42,6/45, N_K 479 +- 39 (plantillas 3,9 %), PD/MC 0,917 +- 0,083, pulls
+  1,01-1,07**; CB fija + bkg 2: chi2 126, N_K 457, ajuste/ajuste 0,889, pulls 1,11-1,20; CB con anchura libre: error 15 %
+  (bkg 2) / 11 % (bkg 4) y pulls 1,3-1,6 (malo). Todos los métodos dan ~-9/-13 % en estos pseudo-datos: fluctuación de la
+  muestra, no del método. Mejor por ahora: fondo alisado; la CB no mejora frente a la plantilla de señal.
+- **C: parejas K -> mu en datos con la d01l (15-dic, usuario; `measC_count.C`, logs `data/measC_count_{3,6,7}GeV_d01l.log`).**
+  Dentro de la beam slice (el BDT de fuera no está reentrenado), BDT l 0,23/0,20, p en [205, 240], fmc traza a < 5 cm, chi2 K
+  < chi2 p, L > 5 cm; MC escalado a datos por evento. 3 / 6 / 7 GeV: parejas en datos 798 / 1.179 / 656 (**2.633**), datos/MC
+  0,76 / 0,86 / 0,96; pureza de pareja (MC) 0,567 / 0,614 / 0,629 -> correctas esperadas 452 / 724 / 413 (**~1.590**).
+  Uniones > 20 grados en datos 274 / 368 / 181 (**823**), pureza de pareja 0,76 / 0,75 / 0,73 (aparte, la fracción
+  quasi-elástica entre las correctas, ~44 % en la d01f).

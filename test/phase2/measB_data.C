@@ -19,7 +19,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
                int freeScale = 1, int bkgMode = 2, double emCut = 0.8, double zMu = 550, double gapCut = 0,
                const char* corrFile = "", int ccalUnits = 0, int seed = 4357, const char* outRoot = ""){
   using namespace mbm;
-  gBkgMode = bkgMode; gFreeScale = freeScale;
+  gBkgMode = bkgMode; gFreeScale = freeScale; InitSigShape();
   // 10-dic: corrección nominal de la calorimetría (como dataMC_bdtcontrol.C con corrMode 1, ancla de MIP 1,00, smearing por
   // traza por ángulo y por hit): corrFile = r_Q(Q, theta_XZ) de los protones (figs_stopping_protons/all_q_b6_2c.root);
   // ccalUnits: carga calibrada de datos en las unidades del MC (C_cal 1,0156e-3 / 1,038e-3)
@@ -151,6 +151,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     double nK, eK; const bool ok = Fit(*hAll[1][s], tK, tP, nK, eK);
     printf("   ajuste: chi2/ndf = %.1f/%d%s", gLastChi2, gLastNdf, ok ? "" : " (no convergió)");
     if(gFreeScale)printf("; escala del momento de rango s = %.4f +- %.4f", gLastScale, gLastScaleErr);
+    if(gSigMode && gFreeWidth)printf("; anchura de la señal w = %.4f +- %.4f (sigma %.2f MeV/c)", gLastWidth, gLastWidthErr, gSig[1]*gLastWidth);
     printf("\n");
     // estadística de las plantillas (como en measB_mock)
     double eTpl = 0;
@@ -192,6 +193,12 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     const double yD = nK/nBeam[1][s], eyD = eK/nBeam[1][s];
     printf("   datos: N_K = %.1f +- %.1f; Y_reco = %.5f +- %.5f (%.1f %%); datos/MC nominal = %.3f +- %.3f\n", nK, eK, yD, eyD, 100*eyD/yD,
            yD/yMC, yD/yMC*std::hypot(eyD/yD, eMC/yMC));
+    // señal suave (15-dic): el MC con el MISMO ajuste; datos/MC = ajuste/ajuste (el sesgo del método se cancela)
+    if(gSigMode){ double nKm, eKm; Fit(*hAll[0][s], tK, tP, nKm, eKm); const double yMf = nKm/nBeam[0][s], eMf = eKm/nBeam[0][s];
+      printf("   MISMO AJUSTE EN EL MC: N_K %.1f +- %.1f (true %.0f: %+.1f %%; s %.4f, w %.4f); Y_reco MC %.5f +- %.5f; datos/MC (ajuste/ajuste) = %.3f +- %.3f\n",
+             nKm, eKm, nKmc, 100*(nKm/nKmc - 1), gLastScale, gLastWidth, yMf, eMf, yD/yMf, yD/yMf*std::hypot(eyD/yD, eMf/yMf));
+      if(hasKmw){ printf("   datos frente a cada modelo con el ajuste del MC (datos/modelo):");
+        for(int m = 0; m < kNM; m++){ const double ym = yMf*nKw[s][m]/nKmc; printf(" %s %.3f", mn[m], yD/ym); } printf("\n"); } }
     if(hasKmw){ printf("   datos frente a cada modelo (datos/modelo):");
       for(int m = 0; m < kNM; m++){ const double ym = nKw[s][m]/nBeam[0][s]; printf(" %s %.3f", mn[m], yD/ym); } printf("\n"); }
   }
