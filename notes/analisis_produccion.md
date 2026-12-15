@@ -1448,3 +1448,9 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   Figuras de Y (`plot_measB_Y.C`, lee los logs): `claude/plots/measB_unblind/Y.png` (Y_reco y cociente al nominal) y
   `Y_double.png` (cociente doble a 3 GeV). Con solo el estadístico de los datos (sin el del MC) los cocientes dobles son
   6/3 0,878 +- 0,110 y 7/3 0,954 +- 0,127 (con el del MC, 0,124 / 0,144, los de arriba).
+- **6 GeV con todo el MC (v100-v109, `mc/xs_v100to109d01l.root`; log `data/measB_data_6GeV_d01l_mc10_unblind.log`):**
+  N_haz MC 93.186 -> 178.945; chi2 97,7 -> **63,2/45**; escala 1,0121; N_K 521,1 +- 47,0 -> **552,4 +- 41,2** (+6 %, error
+  9,0 -> 7,5 %); MC nominal Y 0,00557 +- 0,00018 (997 mu de K); **datos/MC 0,862 +- 0,086 -> 0,915 +- 0,074**; datos/BERT 10.6
+  0,814, datos/FTFP_BERT 11.2 1,205; bandas 150-190 1,128 +- 0,041, 260-400 0,994 +- 0,050. Lectura: el chi2 malo era sobre
+  todo la estadística de la plantilla del MC (no la forma de los datos), y la plantilla mueve N_K un 6 %: con 3 y 7 GeV
+  (MC más pequeño) pasa lo mismo -> más MC de 3 y 7 GeV, o plantilla alisada, antes de afinar el modelo del fondo.
