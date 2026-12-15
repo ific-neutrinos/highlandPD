@@ -1490,3 +1490,18 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   fuera ya dan 1,01 / 0,61 / 0,57: normalización de lo de fuera en el MC de 6 y 7 GeV, pileup del haz y cósmicos; ya visto el
   4-dic, 0,80). **Todas: datos 952 / 1.620 / 968 = 3.540 parejas; correctas esperadas (pureza del MC) 513 / 904 / 518 =
   ~1.935; uniones > 20 grados 318 / 502 / 272 = 1.092** (pureza de pareja 0,74 / 0,67 / 0,59).
+- **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
+  fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
+  0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
+  Anchura w (libre), datos: haz pi 1,12 +- 0,10 (6) y 1,04 +- 0,10 (7), compatibles con 1; haz K 1,58 +- 0,67 y 1,39 +- 0,20.
+  **El ajuste del haz de K no cierra ni en el MC** (N_K +9 / +14 % con w fija, +17 / +20 % con w libre; w del MC 1,24 / 1,19):
+  el fondo de los eventos de K cerca del pico no lo describe el fondo alisado. Conclusión: el haz de K no sirve para fijar la
+  anchura; para la escala es una comprobación (de acuerdo a 7 GeV, 2,4 sigma a 6). La anchura se mide mejor en el propio haz
+  de pi (w = 1,08 +- 0,07 combinando 6 y 7): compatible con el MC; variante de sistemático: w libre (N_K +5 % a 6 GeV, +2 % a 7).
+- **3 GeV, K del haz con el TOF (15-dic, idea del usuario).** En datos de 3 GeV `beam_species` nunca es 1 (K): las K caen en
+  la especie 3 (ambigua, la BI da K y p; 96.313 sucesos, 51.289 con calidad). En su TOF se ven los p en ~99,7 ns y un hombro
+  de K en ~96,4 ns (pi de la especie 0 en 95,28, sigma 0,87; la separación p-pi de 4,45 ns da el vuelo y K-pi = 1,19 ns,
+  donde cae el hombro). Ajuste de tres gaussianas (malo, chi2 3.718/111, sólo orden de magnitud; scratch `tofk2.C`): ~2.100 K
+  con calidad; ventana [95,96, 96,97] ns: ~1.440 K, pureza ~0,54 (p 560, pi 680). Esperables ~30-40 mu de K (Y ~0,02 por K del
+  haz): poco para la forma; posible como comprobación. Si se usa: variable en el árbol (corte de TOF en la especie 3) y
+  ajuste de la forma del TOF por run.
