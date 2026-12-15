@@ -34,11 +34,14 @@ int measC_count(const char* mc, const char* data, const char* w1, double cut, co
     for(int i = 0; i < 13; i++){ ro.AddVariable(vo[i], &bufO[i]); ro2.AddVariable(vo[i], &bufO[i]); } ro.BookMVA("BDT", wOut); ro2.BookMVA("BDT", wOut2); }
   const int N = 1000;
   // dumpFile: árbol con las parejas antes del corte chi2KMax (side 0 MC / 1 datos, pop, chi2k, chi2p, nhits, longitud, dist,
-  // ok = pareja correcta, sig = el mu es signal muon, prange del mu)
+  // ok = pareja correcta, sig = el mu es signal muon, prange del mu; unión reco > angJoin y prevangle; verdad de la cadena de la K
+  // en MC: nhe, nhe5, nhe10 (hadElastic), nqe10, nqe20, npieces, heangmax, angmax)
   TFile* fdump = dumpFile[0] ? TFile::Open(dumpFile, "RECREATE") : nullptr; TTree* td = nullptr;
-  Int_t dSide, dPop, dNh, dOk, dSig; Float_t dC2K, dC2P, dL, dD, dP;
+  Int_t dSide, dPop, dNh, dOk, dSig, dJoin, dHe, dHe5, dHe10, dQe10, dQe20, dPieces; Float_t dC2K, dC2P, dL, dD, dP, dHeAng, dAngMax, dPA;
   if(fdump){ td = new TTree("pairs", "parejas"); td->Branch("side", &dSide); td->Branch("pop", &dPop); td->Branch("chi2k", &dC2K);
-    td->Branch("chi2p", &dC2P); td->Branch("nhits", &dNh); td->Branch("len", &dL); td->Branch("dist", &dD); td->Branch("ok", &dOk); td->Branch("sig", &dSig); td->Branch("prange", &dP); }
+    td->Branch("chi2p", &dC2P); td->Branch("nhits", &dNh); td->Branch("len", &dL); td->Branch("dist", &dD); td->Branch("ok", &dOk); td->Branch("sig", &dSig); td->Branch("prange", &dP);
+    td->Branch("join", &dJoin); td->Branch("prevangle", &dPA); td->Branch("nhe", &dHe); td->Branch("nhe5", &dHe5); td->Branch("nhe10", &dHe10);
+    td->Branch("nqe10", &dQe10); td->Branch("nqe20", &dQe20); td->Branch("npieces", &dPieces); td->Branch("heangmax", &dHeAng); td->Branch("angmax", &dAngMax); }
   // [lado][0 parejas, 1 correctas, 2 uniones > angJoin, 3 uniones correctas, 4 mu del BDT en la ventana, 5 signal muons del BDT]
   double nEv[2] = {0, 0}, c[2][2][6] = {{{0}}};   // [lado][población][...]
   for(int side = 0; side < 2; side++){
@@ -46,7 +49,7 @@ int measC_count(const char* mc, const char* data, const char* w1, double cut, co
     if(t->GetMaximum("ncand") > N){ printf("ERROR: ncand > %d\n", N); return 1; }
     Int_t run, sub, evt, nc, pop[N], lev[N], sig[N], asn5[N], kn[N], nm10[N], fTrk[N], fTK[N];
     Float_t pr[N], chi2mu[N], fs[N], fa[N], asc5[N], kd[N], cnnm[N], mown[N], cosb[N], dstop[N], arc10[N], ipk[N], qst[N], qsp[N];
-    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fPD[N], fPA[N], axm[N], slm[N]; Int_t clr[N], fNh[N];
+    Float_t fD[N], fL[N], fC2K[N], fC2P[N], fPD[N], fPA[N], axm[N], slm[N]; Int_t clr[N], fNh[N], tHe[N], tHe5[N], tHe10[N], tQe10[N], tQe20[N], tPc[N]; Float_t tHeA[N], tAm[N];
     t->SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
     I("run", &run); I("subrun", &sub); I("evt", &evt);
@@ -57,7 +60,9 @@ int measC_count(const char* mc, const char* data, const char* w1, double cut, co
     I("cand_fmc_dist", fD); I("cand_fmc_length", fL); I("cand_fmc_chi2k", fC2K); I("cand_fmc_chi2p", fC2P); I("cand_fmc_istrack", fTrk); I("cand_fmc_nhits", fNh);
     I("cand_fmc_prevdist", fPD); I("cand_fmc_prevangle", fPA);
     if(out){ I("cand_axis_min", axm); I("cand_clearcosmic", clr); I("cand_slice_min", slm); }
-    if(side == 0){ I("cand_truesignalmuon", sig); I("cand_fmc_truek", fTK); }
+    if(side == 0){ I("cand_truesignalmuon", sig); I("cand_fmc_truek", fTK);
+      if(fdump){ I("cand_truekc_nhe", tHe); I("cand_truekc_nhe5", tHe5); I("cand_truekc_nhe10", tHe10); I("cand_truekc_nqe10", tQe10);
+        I("cand_truekc_nqe20", tQe20); I("cand_truekc_npieces", tPc); I("cand_truekc_heangmax", tHeA); I("cand_truekc_angmax", tAm); } }
     for(Long64_t e = 0; e < t->GetEntries(); e++){
       t->GetEntry(e); nEv[side]++;
       bool twin = e % 2 == 0;
@@ -75,7 +80,10 @@ int measC_count(const char* mc, const char* data, const char* w1, double cut, co
         const bool isSig = side == 0 && sig[j] == 1;
         C[4]++; if(isSig)C[5]++;
         if(fD[j] < 0 || fD[j] > dMax || fTrk[j] != 1 || fL[j] < lMin || fC2K[j] < 0 || fC2K[j] >= fC2P[j])continue;
-        if(td){ dSide = side; dPop = pp; dC2K = fC2K[j]; dC2P = fC2P[j]; dNh = fNh[j]; dL = fL[j]; dD = fD[j]; dOk = isSig && fTK[j] == 1; dSig = isSig; dP = pr[j]; td->Fill(); }
+        if(td){ dSide = side; dPop = pp; dC2K = fC2K[j]; dC2P = fC2P[j]; dNh = fNh[j]; dL = fL[j]; dD = fD[j]; dOk = isSig && fTK[j] == 1; dSig = isSig; dP = pr[j];
+          dJoin = fPD[j] >= 0 && fPD[j] < 3 && fPA[j] > angJoin; dPA = fPD[j] >= 0 && fPD[j] < 3 ? fPA[j] : -1;
+          const bool tr = side == 0; dHe = tr ? tHe[j] : -1; dHe5 = tr ? tHe5[j] : -1; dHe10 = tr ? tHe10[j] : -1; dQe10 = tr ? tQe10[j] : -1;
+          dQe20 = tr ? tQe20[j] : -1; dPieces = tr ? tPc[j] : -1; dHeAng = tr ? tHeA[j] : -1; dAngMax = tr ? tAm[j] : -1; td->Fill(); }
         if(chi2KMax > 0 && fC2K[j] >= chi2KMax)continue;
         const bool ok = isSig && fTK[j] == 1, join = fPD[j] >= 0 && fPD[j] < 3 && fPA[j] > angJoin;
         C[0]++; if(ok)C[1]++; if(join){ C[2]++; if(ok)C[3]++; }

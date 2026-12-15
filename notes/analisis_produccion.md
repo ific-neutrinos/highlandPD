@@ -1498,6 +1498,12 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   correctas en el MC, pero **en datos pasa menos de lo esperado** (dentro, con la pureza del MC: 403 / 645 / 369 frente a ~432
   / ~711 / ~410, un 7-10 % menos; fuera, ~20-25 % menos): la eficiencia del chi2_K en datos es menor (dE/dx de la K: pico de
   Bragg, `k_dedx`) -> sistemático o calibrar la eficiencia con datos.
+- **C, elásticas en las parejas (15-dic; `measC_elastic_count.C` sobre el volcado de `measC_count.C`, log
+  `data/measC_elastic_count_d01l_chi2k10.log`; ventana 205-240, chi2_K < 10).** De ~1.570 parejas correctas esperadas en
+  datos, K con una elástica hadrónica (hadElastic) > 5 / 10 / 20 / 30 grados: ~109 / ~36 / ~2 / 0 (verdad, sin eficiencia de
+  ver el codo); quasi-elástico > 20 grados: ~495. De las uniones reco > 20 grados correctas en el MC (751), solo 284 son
+  quasi-elástico > 20 en la verdad y ~1 elástica: **la elástica de K+ en Ar es de ángulo pequeño; por encima de 20 grados no
+  hay**. Para verla haría falta bajar a 5-10 grados (la resolución angular con dispersión múltiple, pendiente desde el 1-dic).
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
