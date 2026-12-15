@@ -1520,6 +1520,23 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   no es el PID de la BI sino si la partícula de Pandora del haz es la verdadera (Origin 4), tipo eficiencia; columna "real"
   (meanMCANA) en PORCENTAJE (90,9) en vez de fracción: en las ineficiencias da (1 - 90,9 x r)/(1 - 90,9), sin sentido;
   datos 0,986 > MC 0,948 iguales para e/mu/pi; solo 6 y 7 GeV.
+- **B, final en z del haz e/mu/pi sin e (15-dic; `beam_endz.C`, logs `data/beam_endz_{3,6,7}GeV_d01l.log`, figuras
+  `claude/plots/beam_endz/`).** Datos/MC (normalizado al total): z < 300 0,91 / 0,89 / 0,88; 300-550 1,12 / 1,15 / 1,14;
+  550-690 1,3-1,7; salida (690-750, 86 % mu en el MC) 1,67 / 1,67 / 1,70. Dos efectos: (a) **más mu de verdad**: con los pi
+  de la salida escalados como los de 550-690, los mu salen x1,73 (6) y x1,75 (7); (b) **los pi sobreviven más en datos**
+  (menos fin temprano, más a 300-690): sección eficaz pi+ Ar inelástica efectiva menor en datos o reconstrucción (picos en
+  los huecos de las APA, 230 y ~470: en el MC más trazas acaban en el hueco). (b) toca B directamente (menos pi que
+  interaccionan en el TPC = menos K): candidato a peso tipo Geant4Reweight de pi+, constreñido con esta misma distribución.
+- **Ideas de la nota de 1 GeV (pi+ Ar, respuestas de la primera ronda, 15-dic):** ±1 sigma por fuente con covarianza
+  (ec. 11) y conjuntos de universos para el momento del haz; (1) eficiencias de traza y de emparejamiento del haz por
+  truncamiento de trazas largas (Liu21: 10 cm, datos 87,2/62,7 %, MC 92,5/88,4 %) como pesos W = c y (1 - c f)/(1 - f),
+  c = 1,71 +- 0,26, cósmico como haz c = 1 +- 1 (mejor que nuestro `BeamPartIdEffWeight`); (2) secciones eficaces de p y
+  pi+ aguas abajo con Geant4Reweight, 33 % a priori, pi+ en dos regiones de momento; (3) **peso del raspado del tapón del
+  haz** (anillos de Al; fuera de una región XY 0,30 MC / 0,35 datos), ±50 %, separado para pi y mu (mu de pi que decaen al
+  final de la línea): relacionado con nuestro exceso de mu; (4) momento del haz BI frente al rango de mu que paran (nuestra
+  muestra de 1 GeV); (5) Ccal 2 % -> ±3 % en el dE/dx; (6) espectros y multiplicidad del estado final con pesos de modelos;
+  (7) SCE ±8 % (con MC rehecho; para nosotros `SCEGeometricVariation`); (8) estadística del MC con Poisson por suceso;
+  (9) MC normalizado a datos por intervalos del momento reconstruido del haz; en datos, exactamente un momento.
 - **Haz de K para la forma de la señal (15-dic; logs `data/measB_data_{6,7}GeV_d01l_cbw{0,1}_unblind.log`: CB doble con colas
   fijas, fondo alisado, anchura fija (0) o libre (1)).** Escala s, datos (pi / K del haz): 6 GeV 1,0116 +- 0,0024 / 1,0228 +-
   0,0040 (2,4 sigma; con plantillas 1,012 / 1,029, ~4 sigma); 7 GeV 1,0133 / 1,0136 +- 0,0036 (iguales). MC: s 0,995-1,004.
