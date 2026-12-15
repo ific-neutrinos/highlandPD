@@ -1386,3 +1386,17 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   eventos de MC: el desplazamiento (p. ej. fracción del MC de protones a 6 GeV 0,00353 -> 0,00391) es mucho más
   significativo que los errores independientes. **Sí: la corrección lleva al MC a los datos en las variables de dE/dx alto
   (protones), y no toca la parada de MIP.**
+- **Pasos previos al desblindeo (15-dic, decisión del usuario: (1) y (2)).**
+  (1) Cósmicos con T0 con TODO el MC de la d01l (`run_cosT0_allmc.sh`, `bdtvar_d01l_cosall/`; cada periodo con su MC, 6 GeV
+  con v100-v109): 0,84+-0,16 / 1,02+-0,13 / 1,06+-0,20 (3/6/7 GeV); **juntos 0,938+-0,086** (MC 312, datos 193 sobre el
+  corte: ahora limitan los datos). Barrido del umbral plano 0,89-0,93 desde -0,20 (0,933+-0,004) hasta 0,25: deficit de ~7 %
+  que no es de la cola. Variables: Michel en datos/MC 0,82 (cnn_michel), 0,81 (michel_own), 0,88 (nmich10) en toda la muestra;
+  repesar michel_own lleva la fracción a 1,15: el modelado del Michel lo mueve.
+  (2) `measB_mock` d01l (`mc/measB_mock_d01l_picut1.log`, BDT l 0,23/0,20, PD = v106-v109 d01l): N_K 478,7+-42,8 (true 527,
+  -9,2 %); nivel reconstruido PD/MC 0,916+-0,091 (verdad 1,008): -1,0 sigma; pulls media -0,22/+0,40, anchura 1,10/1,05; sin
+  plantilla -26,6 % (plantilla/bandas 1,24, 1,6 sigma). `measB_data` a ciegas (`data/measB_data_{3,6,7}GeV_d01l_blind.log`,
+  datos d01k, MC d01l del periodo), haz pi, bandas tras el BDT 150-190 / 260-400 (300-400): 3 GeV 1,02+-0,04 / 1,02+-0,05
+  (0,94); **6 GeV 1,17+-0,04 / 1,05+-0,05 (0,92+-0,06; d01j 1,11 / 0,93 (0,86))**; **7 GeV 1,30+-0,05 / 0,98+-0,06 (1,12)**.
+  El déficit de 300-400 desaparece; aparece una tendencia en la banda baja tras el BDT (1,02 -> 1,17 -> 1,30) que antes del
+  BDT no está (1,15 / 1,10 / 1,13): eficiencia del BDT datos/MC en 150-190 0,89 / 1,07 / 1,15. chi2 del ajuste 116/98/87
+  para 45. Haz K a 6 GeV: ajuste sin converger.
