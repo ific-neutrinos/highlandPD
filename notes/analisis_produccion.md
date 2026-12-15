@@ -1400,3 +1400,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   El déficit de 300-400 desaparece; aparece una tendencia en la banda baja tras el BDT (1,02 -> 1,17 -> 1,30) que antes del
   BDT no está (1,15 / 1,10 / 1,13): eficiencia del BDT datos/MC en 150-190 0,89 / 1,07 / 1,15. chi2 del ajuste 116/98/87
   para 45. Haz K a 6 GeV: ajuste sin converger.
+- **Banda 150-190 tras el BDT (15-dic).** Composición del MC tras el BDT (espectros de `measB_data`, haz pi): pi 77 %, e/gamma
+  9 %, p 5-6 %, otros mu 3-4 %, señal 2 % (antes del BDT: pi 41 %, p 25 %, e/gamma 30 %): tras el BDT la banda es una muestra
+  de pi+ que paran (pi -> mu -> e). Haz pi con calidad, datos/MC por partícula del haz, antes -> después del BDT: 3 GeV
+  1,146 -> 1,023 (trazas 1,04, cascadas 0,94); 6 GeV 1,103 -> 1,170 (1,18 / 1,16); 7 GeV 1,129 -> 1,298 (1,25 / 1,58).
+  Sin cortes del haz (`dataMC_bdtinputs.C`, SB_PLO 150, SB_PHI 190, `bdtin_sb150_d01l/`), candidatos por evento datos/MC
+  antes -> después: 0,93 -> 0,88 / 1,05 -> 1,17 / 1,24 -> 1,24 (eficiencia del BDT datos/MC 0,95 / 1,11 / 1,00: sin
+  tendencia). Entradas sobre el corte: as_mean5_cal 0,98-1,01, dedx_stop 0,97-0,99, Michel 0,94-1,05 (bien); **k_n 1,13 /
+  1,03 / 0,87** y cosbeam 0,76 / 0,81 / 1,02, k_dedx 1,05 / 0,94 / 0,94. Lectura: la tendencia aparece solo con la selección
+  del haz y en una banda dominada por pi que paran: rendimiento de pi (modelo hadrónico, cambia con el momento) más que
+  eficiencia del BDT; el ajuste deja libre la normalización del fondo por periodo. Propuesto: inyectar en los pseudo-datos
+  +-30 % de pi (categoría 2) y medir el cambio de N_K.
