@@ -1417,3 +1417,11 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   (9 %): el ajuste absorbe +-30 % de pi (cambio < 5 %, no monótono: fluctuación de los candidatos quitados). chi2 del ajuste
   99 / 117 / 154 para 45: los chi2 de los datos (87-116) son los de los pseudo-datos nominales (117): no indican un problema
   de los datos. Sin plantilla: -17 / -27 / -30 %.
+- **¿Triggers o BI detrás de la banda 150-190? (15-dic, composición por run de los datos d01k):** `beam_trigger` = 12 en
+  TODOS los eventos de 3, 6 y 7 GeV: no hay información del tipo de trigger que filtrar. El 5815 (7 GeV, trigger de todas
+  las partículas según la hoja) tiene la misma composición de la BI que el resto (e/mu/pi 0,83, K 0,06, p 0,11) y es el
+  3,6 % de los eventos de 7 GeV. A 6 y 7 GeV los Cherenkov no separan e de pi (los dos disparan); a 3 GeV sí (baja 1 = e),
+  pero el código de especie los junta (especie 0 = 0,80, especie 3 = p/K 0,20). Lectura: una fuga de e cambiaría la
+  normalización antes y después del BDT por igual; las trazas antes del BDT están planas (1,10 / 1,06 / 1,09) y después no
+  (1,04 / 1,18 / 1,25): es eficiencia del BDT sobre trazas de la banda (pi que paran), no composición del haz. Aparte: 6 GeV
+  5758-5760 sin Cherenkov (162.192 eventos, 25 %, fuera de B; conocido); 7 GeV 5146 con calidad del haz 4 % (19.718).
