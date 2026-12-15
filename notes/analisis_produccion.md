@@ -1700,3 +1700,19 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   pierdan más la K (si acaso al revés, ~-1,7 sigma). Contradice la estimación de dentro de la muestra (0,35 frente a 0,24).
   Pendiente: pureza con un ajuste del espectro (no la cuenta con la forma de la ventana de p), error del fondo, y lo mismo a
   6 y 7 GeV (K separadas por Cherenkov) como comprobación.
+  (10) **Control con el haz de K, con ajuste (`measB_kbeam_kn.C`, logs `data/kbeamkn/kn_{3,6,7}GeV_b{0,1}_c{0,1}.log`).**
+  Hipótesis del usuario (K de muy baja energía en el MC de 3 GeV): NO; la KE de la última K al nacer es algo menor a 3 GeV
+  (mediana 122 frente a 141 MeV) pero el MC de 3 GeV pierde MENOS la K en cada intervalo de KE (< 20 MeV 0,37 frente a
+  0,44; > 200 MeV 0,15 frente a 0,28). A cada momento el haz de K y el de pi pierden igual la K en el MC (se transfiere).
+  Ajuste conjunto del p de rango (150-400, 5 MeV/c) en los subconjuntos k_n == 0 y k_n > 0: señal = mu de K del MC del haz
+  de K alisados, escala libre; fondo = protones del haz de datos (b0) o exp(pol2) libre (b1); con (c1) y sin (c0) cortes del
+  lado del mu. Referencia = el MISMO ajuste sobre el MC del haz de K (la verdad en 150-400 no vale: el ajuste mide el pico, y
+  los mu de K sin K tienen más cola). f datos / f MC (ajuste):
+  3 GeV: b0c1 0,094 +- 0,065 / 0,224 +- 0,055; b1c1 0,076 / 0,165; b0c0 0,222 / 0,241.
+  6 GeV: b0c1 0,384 +- 0,083 / 0,263 +- 0,052; b1c1 0,334 / 0,269; b0c0 0,282 / 0,247.
+  7 GeV: b0c1 0,381 +- 0,069 / 0,381 +- 0,158; b0c0 0,395 / 0,387 (b1c1 del MC mal: 0,67).
+  **A 3 GeV los datos NO pierden más la K que el MC (-0,13 +- 0,09 a -0,02 +- 0,13); la estimación de dentro de la muestra
+  (+0,11) queda a ~1-3 sigma.** 6 y 7 GeV compatibles. La hipótesis "K no reconstruida" no explica la pendiente de 3 GeV.
+  Lo que sí se ve en los tres periodos (cuenta en la ventana sin ajuste): menos mu de K de puntuación alta en datos.
+  **Siguiente propuesto:** eficiencia del BDT datos/MC directamente con el haz de K (ajuste del pico antes y después del BDT,
+  3 GeV con el TOF), comprobando antes en el MC que la eficiencia del BDT del haz de K y del de pi es la misma.
