@@ -1434,3 +1434,14 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
 - **7 GeV por configuración del trigger (`data/runsplit/`, `measB_data` a ciegas, haz pi):** banda 150-190 tras el BDT
   5141-5174 1,254 +- 0,061 (antes del BDT 1,130), 5181-5815 1,435 +- 0,113 (antes 1,129); 260-400: 0,956 / 0,893.
   Compatibles (1,4 sigma) y los dos altos: la configuración del trigger no explica la banda.
+- **B DESBLINDADA (15-dic, usuario; configuración de `congelacion_B.md`; logs `data/measB_data_{3,6,7}GeV_d01l_unblind.log`,
+  espectros `data/measB_spectra_*_d01l_unblind.root`, figuras `claude/plots/measB_unblind/B_{3,6,7}GeV[_shape].png` con
+  `plot_measB_unblind.C`).** Haz pi, clase pi reconstruida, Y_reco = N_K/N_haz:
+  3 GeV N_K 498,5 +- 43,6, Y 0,00384 +- 0,00034, **datos/MC 0,982 +- 0,098** (modelos: BERT 10.6 0,993, FTFP_BERT 11.2 0,975);
+  6 GeV N_K 521,1 +- 47,0, Y 0,00481 +- 0,00043, **datos/MC 0,862 +- 0,086** (BERT 10.6 0,763, FTFP_BERT 11.2 1,148);
+  7 GeV N_K 408,1 +- 40,2, Y 0,00493 +- 0,00049, **datos/MC 0,936 +- 0,106** (BERT 10.6 0,771, FTFP_BERT 11.2 1,245).
+  chi2 116/98/87 para 45 y escala 1,006/1,013/1,008 (las de las pruebas a ciegas). En la figura de 6 GeV el pico de datos está
+  desplazado hacia arriba (déficit en 220-230, exceso en 240-250): lo absorbe la escala libre (+1,3 %).
+  **Cocientes dobles (estadístico solo, 3 GeV como control):** (datos/MC)6/3 = 0,878 +- 0,124, 7/3 = 0,953 +- 0,144. Predicción
+  relativa al nominal: BERT 10.6 1,14 / 1,23 (a 2,1 / 1,9 sigma), FTFP_BERT 11.2 0,75 / 0,75 (a 1,1 / 1,4 sigma), nominal 1.
+  Pendiente: sistemáticos (modelo del fondo, BDT, correlaciones), el Michel se cancela en los cocientes.
