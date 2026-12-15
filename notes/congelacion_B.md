@@ -174,4 +174,5 @@ el mismo método (fracción sobre el corte), se documenta y se dan los dos resul
   Sistemático del haz (100 toys, el peso del toy sustituye a la corrección; `measB_beamsyst_d01lw.log`): 0,84 / 0,69 / 0,56 %;
   cocientes 1,12 / 1,01 %. Por peso (`_w1c{1,2,4}.log`): composición +4,7 / +3,5 / +2,2 %, identificación +0,3 / -0,9 /
   -1,6 %, momento -1,1 / -0,6 / -1,3 %. Haz de K: 6 GeV 0,772 -> 0,766 (93 toys válidos), 7 GeV 1,116 -> 1,041.
-  Pendiente de decidir: si la corrección pasa a nominal (`beamW = 2` en `measB_nominal.cfg`).
+  **Decisión del usuario (15-dic noche): la corrección pasa a nominal** (`beamW = 2` y MC d01lw en `measB_nominal.cfg`;
+  `measB_run.C` reproduce los `_w2.log`, logs `data/measB_data_*_nominal_w2.log`).
