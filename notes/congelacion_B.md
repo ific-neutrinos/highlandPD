@@ -105,6 +105,32 @@ La tabla de arriba es sobre todo del procedimiento. Faltan, con su método (cont
 - 3 GeV (datos/MC 0,945 +- 0,090) mide en conjunto lo que no es producción; en los cocientes solo cuenta la parte que
   cambia con el momento.
 
+### 6c. Estado de los sistemáticos de B (15-dic, tabla viva; norma: pesos y variaciones de highland con toys)
+
+| fuente | método | tamaño | peso/variación de highland | estado |
+|---|---|---|---|---|
+| modelo del ajuste | variantes del ajuste | 4,8 / 4,5 / 10,1 %; 6/3 3,3 %, 7/3 9,3 % | (variantes del ajuste) | hecho |
+| forma del fondo (pi que paran) | pi x0,7 / x1,3 | < 5 % | no | a mano: rehacer como peso |
+| estadística de las plantillas | réplicas | 5,3 % | (toys) | hecho |
+| r (MC) | estadística del MC | 3,9 % | no | hecho |
+| escala del p del mu | libre en el ajuste | en el estadístico | no | hecho |
+| BDT, lado K | protones secundarios que paran | 0,96 / 1,02 / 1,06 +- 0,05-0,07 | no | medido; pasar a variación |
+| BDT, lado mu (Michel) | cósmicos con T0 | 0,94 +- 0,09 común | no | medido; afinar con 1 GeV |
+| calorimetría | residuos de la calibración (modelo 2, escala por run) | — | `dEdxVariation`, `RecombinationVariation` (tamaños de la tesis) | por hacer |
+| vida media | escala por run | — | `LifetimeVariation` (no registrada en xs) | por hacer |
+| trazas rotas | huecos de las APA (`beam_endz`) | — | `BrokenTrackWeight` (tesis) | por revisar |
+| traza y emparejamiento del haz | truncamiento (nota de 1 GeV) | c = 1,71 +- 0,26 | `BeamPartIdEffWeight` (meanMCANA en %) | por arreglar/rehacer |
+| SCE geométrico | ±8 % del mapa | — | `SCEGeometricVariation` | por revisar (doble corrección) |
+| mu en la clase pi | subclases y final en z | mu x1,65-1,75; Y_reco x0,96 en los tres | `BeamCompositionWeight` (inútil tal cual) | medido; falta el peso |
+| sección eficaz de los pi del haz | final en z | por cuantificar | no existe (tipo Geant4Reweight) | visto; por hacer |
+| raspado del tapón | región XY | 0,30 MC / 0,35 datos (1 GeV) | no existe | por hacer |
+| momento del haz | BI | — | `NominalBeamMomWeight` (tesis) | por revisar |
+| e en la clase pi | CNN EM | x1,17 / 0,94 / 1,09 | (peso de composición) | medido |
+| pileup y cósmicos | tasa datos/MC | fuera de la slice 0,5 (6, 7 GeV) | no | por hacer |
+| estado del detector por run | estabilidad de Y por run (run 5146) | — | no | por hacer |
+| transporte de las K | pesos por trayectoria | ~1 % | pesos en la macro | tamaño por fijar |
+| modelos de producción | pesos | (lo que se mide) | `KaonProductionModels` | hecho |
+
 ## 7. Regla para 1 GeV (fijada antes de desblindar)
 
 Las muestras de control de 1 GeV (mu y protones del haz) solo pueden cambiar el **tamaño** del sistemático de la
