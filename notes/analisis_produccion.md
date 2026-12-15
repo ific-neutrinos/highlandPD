@@ -1716,3 +1716,15 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   Lo que sí se ve en los tres periodos (cuenta en la ventana sin ajuste): menos mu de K de puntuación alta en datos.
   **Siguiente propuesto:** eficiencia del BDT datos/MC directamente con el haz de K (ajuste del pico antes y después del BDT,
   3 GeV con el TOF), comprobando antes en el MC que la eficiencia del BDT del haz de K y del de pi es la misma.
+  (11) **Eficiencia del BDT con el haz de K (16-dic, `measB_kbeam_eff.C` sobre el volcado `MEASB_KDUMP` de `measB_data.C`,
+  `mc/toys/measB_kdump_{3,6,7}GeV_d01lw.root`; logs `data/kbeamkn/eff_*`).** Ajuste del pico antes y tras el BDT (señal del
+  MC del haz de K, fondo = haz de protones de la misma muestra, escala libre; eps = S_pasan/(S_pasan+S_fallan)). Haces con
+  slice y calidad: datos 6.021 / 10.340 / 8.422, MC 2.882 / 14.472 / 5.302. MC: el haz de K y el de pi tienen la misma
+  eficiencia del BDT a 6 y 7 GeV (0,430 / 0,431, 0,426 / 0,396 al nominal); a 3 GeV algo menor con haz de K (0,376 / 0,471).
+  datos/MC de eps al nominal (sin cortes del mu / con ellos): 3 GeV 1,33 +- 0,34 / 1,06 +- 0,27; 6 GeV 0,87 +- 0,23 / 1,26 +-
+  0,34; 7 GeV 0,97 +- 0,40 / 0,81 +- 0,40; a d +0,17: 1,43 +- 0,49 / 1,22 +- 0,43, 1,09 +- 0,33 / 1,18 +- 0,39, 1,11 +- 0,66 /
+  0,80 +- 0,57. Media ponderada al nominal (sin cortes) 1,01 +- 0,17. **El control NO ve menos eficiencia en datos a 3 GeV,
+  pero su precisión (20-40 % por punto) no llega al 10-20 % de la pendiente**: no la confirma ni la excluye. Volcado de
+  `measB_data.C` solo salida (logs nominales idénticos). Opciones para el usuario: sistemático de eficiencia con la
+  precisión de este control (~17 % combinado, mayor que el estadístico), o reducirlo con controles por variable (cósmicos
+  que paran para las variables del mu; el haz de K para las de la K) y el ajuste por intervalos del BDT.

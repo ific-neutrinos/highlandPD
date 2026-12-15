@@ -92,6 +92,12 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   // (entrada, p de rango, categoría: 0 mu de K, 1 pi de K->pi pi0, 2 resto) para los toys de sesgo y cobertura (measB_toys.C).
   // Solo escribe: no cambia nada del resultado.
   const char* candOut = getenv("MEASB_CANDOUT");
+  // 16-dic: volcado de los candidatos de los haces de K y de protones (solo salida), para la eficiencia del BDT con el haz de K.
+  // Clase: 1 K, 2 p. MC: especie true. Datos: 6 y 7 GeV beam_species 1 / 2; 3 GeV especie ambigua (3) con el TOF en
+  // [95, 97,5] (K, con pi que se cuelan) o [98,5, 101,5] ns (p). Misma preselección y variables que el haz de pi; sin la
+  // corrección de la calorimetría en la macro (doCorr).
+  const char* kOut = getenv("MEASB_KDUMP");
+  std::vector<int> kdS, kdC, kdKn, kdSg; std::vector<Long64_t> kdE; std::vector<float> kdP, kdM, kdW, kdCnn, kdDst, kdArc; double nKB[2][3] = {{0}};
   std::vector<Long64_t> dBeamE, dCandE; std::vector<float> dCandP; std::vector<int> dCandC;
   // y todos los candidatos del haz de pi antes del BDT, de datos y MC, con el margen de su BDT sobre el corte (barrido del umbral)
   std::vector<int> dPreS, dPreC, dPreKn; std::vector<Long64_t> dPreE, dBeamDE; std::vector<float> dPreP, dPreM, dPreKd;
@@ -110,6 +116,7 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     t->SetBranchStatus("*", 0);
     auto I = [&](const char* b, void* a){ t->SetBranchStatus(b, 1); t->SetBranchAddress(b, a); };
     I("run", &run); I("subrun", &sub); I("evt", &evt); I("hasslice", &hs); I("beam_quality_sce", &q); I("beam_species", &bsp);
+    Float_t tof = -999; if(kOut && side == 1 && t->GetBranch("beam_tof"))I("beam_tof", &tof);
     if(useTrue)I("beam_truespecies", &sp);
     I("seltrk_endpos", end); I("seltrk_CNNscore", cnn); if(hasReach)I("beam_reach", reach);
     if(side == 0 && t->GetBranch("kmodel_w")){ hasKmw = true; I("kmodel_w", kmw); }
@@ -136,6 +143,26 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
       if(side == 0 && beamW){
         for(int k = 0; k < 3; k++)if(beamComp >> k & 1)w *= bwc[0][k];
         for(int it = 0; it < nToys; it++){ wT[it] = 1; for(int k = 0; k < 3; k++)if(beamComp >> k & 1)wT[it] *= bws[it][k]; }
+      }
+      if(kOut && !doCorr && hs && q == 1){
+        const int kc = side == 0 ? (sp == 1 ? 1 : sp == 2 ? 2 : 0)
+                     : (bsp == 1 ? 1 : bsp == 2 ? 2 : bsp == 3 ? (tof > 95 && tof < 97.5 ? 1 : tof > 98.5 && tof < 101.5 ? 2 : 0) : 0);
+        if(kc){
+          nKB[side][kc] += w;
+          bool tw = e % 2 == 0;
+          if(side == 0 && !kHalf.empty()){ const int h = kfold::Half(kHalf, run, sub, evt); if(h >= 0)tw = h == 0; }
+          for(int j = 0; j < nc; j++){
+            if(pop[j] != 0 || lev[j] < 1 || chi2mu[j] < 0 || chi2mu[j] >= 20 || std::min(fs[j], fa[j]) <= 10 || pr[j] < x0 || pr[j] >= x1)continue;
+            if(gapCut > 0){ auto gz = [](float z){ return std::min(std::fabs(z - 230.f), std::fabs(z - 462.f)); };
+              if(std::min(gz(cst[j][2]), gz(csp[j][2])) <= gapCut)continue; }
+            buf[0] = asn5[j] > 0 ? (gCal ? (qst[j] > 0 ? qst[j]*asc5[j]/asn5[j] : -1) : asc5[j]/asn5[j]) : -1; buf[1] = kd[j]; buf[2] = kn[j]; buf[3] = cnnm[j]; buf[4] = mown[j]; buf[5] = nm10[j];
+            buf[6] = cosb[j]; buf[7] = dstop[j]; buf[8] = gCal ? (qsp[j] > 0 ? qsp[j]*arc10[j] : -1) : arc10[j]; buf[9] = ipk[j];
+            if(side == 1 && ccalUnits && gCal){ const double cu = 1.0156e-3/1.038e-3; if(buf[0] > 0)buf[0] *= cu; if(buf[8] > 0)buf[8] *= cu; }
+            const double m = tw ? rd2.EvaluateMVA("BDT") - cut2 : rd.EvaluateMVA("BDT") - cut;
+            kdS.push_back(side); kdC.push_back(kc); kdE.push_back(e); kdP.push_back(pr[j]); kdM.push_back(m); kdKn.push_back(kn[j]);
+            kdSg.push_back(side == 0 ? sig[j] : -1); kdW.push_back(w); kdCnn.push_back(cnnm[j]); kdDst.push_back(dstop[j]); kdArc.push_back(arc10[j]);
+          }
+        }
       }
       if(g < 0 || g > 2 || !hs || q != 1)continue;
       if(g == 2){ nBeamP[side]++; continue; }
@@ -184,6 +211,19 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
         }
       }
     }
+  }
+  if(kOut && kOut[0]){
+    if(doCorr)printf("AVISO: MEASB_KDUMP sin efecto con la corrección de la calorimetría en la macro\n");
+    TFile fo(kOut, "RECREATE");
+    int s_, c_, kn_, sg_; Long64_t e_; float p_, m_, w_, cn_, ds_, ar_;
+    TTree tk("kpre", "candidatos de los haces de K (c 1) y p (c 2) antes del BDT; side 0 MC, 1 datos; m = margen del BDT");
+    tk.Branch("side", &s_); tk.Branch("c", &c_); tk.Branch("e", &e_); tk.Branch("p", &p_); tk.Branch("m", &m_); tk.Branch("k_n", &kn_);
+    tk.Branch("sig", &sg_); tk.Branch("w", &w_); tk.Branch("cnn_michel", &cn_); tk.Branch("dedx_stop", &ds_); tk.Branch("ar_charge10", &ar_);
+    for(size_t i = 0; i < kdE.size(); i++){ s_ = kdS[i]; c_ = kdC[i]; e_ = kdE[i]; p_ = kdP[i]; m_ = kdM[i]; kn_ = kdKn[i]; sg_ = kdSg[i]; w_ = kdW[i];
+      cn_ = kdCnn[i]; ds_ = kdDst[i]; ar_ = kdArc[i]; tk.Fill(); }
+    TH1D nb("nbeam_kp", "haces de K y p (bin 1 MC K, 2 MC p, 3 datos K, 4 datos p)", 4, 0, 4);
+    nb.SetBinContent(1, nKB[0][1]); nb.SetBinContent(2, nKB[0][2]); nb.SetBinContent(3, nKB[1][1]); nb.SetBinContent(4, nKB[1][2]);
+    tk.Write(); nb.Write(); fo.Close();
   }
   if(candOut && candOut[0]){
     TFile fo(candOut, "RECREATE"); Long64_t be, ce; float cp; int cc;
