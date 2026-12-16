@@ -24,6 +24,7 @@
 //   beamComp (bitmask, por defecto 7): qué pesos entran (1 identificación, 2 composición, 4 momento), para separar su efecto.
 #include "measB_mock.C"
 #include "TGraph.h"
+#include "bdt_reader_vars.h"
 #include <array>
 #include <vector>
 
@@ -61,9 +62,13 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
   if(!weights2[0]){ printf("ERROR: hace falta el BDT gemelo (weights2)\n"); return 1; }
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
-  gCal = std::string(weights).find("_cal") != std::string::npos;   // BDT con carga calibrada (8-dic; ver measB_mock.C)
+  // 16-dic: entradas leídas del fichero de pesos (bdt_reader_vars.h), para BDT con otras entradas; carga calibrada si el BDT
+  // usa as_mean5_cal o ar_charge10_cal (antes: "_cal" en la ruta; igual con los BDT nominales).
+  gCal = 0; for(auto& x : bdtvars::Read(weights))if(x.find("_cal") != std::string::npos)gCal = 1;
+  if(!gCal)gCal = std::string(weights).find("_cal") != std::string::npos;   // BDT con carga calibrada (8-dic; ver measB_mock.C)
   const char* vs[10] = {gCal ? "as_mean5_cal" : "as_mean5", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", gCal ? "ar_charge10_cal" : "ar_charge10", "intpeak"};
-  for(int i = 0; i < 10; i++){ rd.AddVariable(vs[i], &buf[i]); rd2.AddVariable(vs[i], &buf[i]); }
+  { const int n1 = bdtvars::Declare(rd, weights, vs, buf), n2 = bdtvars::Declare(rd2, weights2, vs, buf);
+    if(n1 < 0 || n2 < 0)return 1; printf("BDT: %d entradas (nominal), %d (gemelo)\n", n1, n2); }
   rd.BookMVA("BDT", weights); rd2.BookMVA("BDT", weights2);
   const int kNM = 8;
   const char* mn[kNM] = {"BERT 10.6", "FTFP_BERT 10.6 (nominal)", "FTF 10.6", "INCL 10.6", "BERT 11.2", "FTFP_BERT 11.2", "FTF 11.2", "INCL 11.2"};

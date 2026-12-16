@@ -33,6 +33,7 @@
 #include "TPad.h"
 #include "TMVA/Reader.h"
 #include "kfold_keys.h"
+#include "bdt_reader_vars.h"
 #include <map>
 #include <algorithm>
 #include <cmath>
@@ -141,7 +142,8 @@ int dataMC_bdtcontrol(const char* mcFiles, const char* dataFiles, const char* we
   const std::map<kfold::Key, int> kHalf = kfoldRef[0] ? kfold::Load(kfoldRef) : std::map<kfold::Key, int>();
   const char* vs[10] = {"as_mean5_cal", "k_dedx", "k_n", "cnn_michel", "michel_own", "nmich10", "cosbeam", "dedx_stop", "ar_charge10_cal", "intpeak"};
   TMVA::Reader rd("!Color:Silent"), rd2("!Color:Silent"); float buf[10];
-  for(int i = 0; i < 10; i++){ rd.AddVariable(vs[i], &buf[i]); rd2.AddVariable(vs[i], &buf[i]); }
+  // 16-dic: entradas leídas del fichero de pesos (BDT sin las del Michel, BDT de 3 GeV; bdt_reader_vars.h)
+  if(bdtvars::Declare(rd, weights, vs, buf) < 0 || bdtvars::Declare(rd2, weights2, vs, buf) < 0)return 1;
   rd.BookMVA("BDT", weights); rd2.BookMVA("BDT", weights2);
 
   // variables: las 10 entradas (carga calibrada), salida del BDT y p de rango

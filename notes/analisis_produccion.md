@@ -1728,3 +1728,20 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   `measB_data.C` solo salida (logs nominales idénticos). Opciones para el usuario: sistemático de eficiencia con la
   precisión de este control (~17 % combinado, mayor que el estadístico), o reducirlo con controles por variable (cósmicos
   que paran para las variables del mu; el haz de K para las de la K) y el ajuste por intervalos del BDT.
+- **¿La caída de datos/MC con el umbral del BDT se debe a entrenar solo a 6 GeV? (16-dic; ficheros en
+  `claude/files/minitrees/mc/bdt1216/` y `1GeV_xs/`).** Dos BDT nuevos con las opciones del nominal y k-fold:
+  `bdt_3gev[_h1]` (10 entradas, MC de 3 GeV `opt_flat_3GeV_d01l.root`, umbrales 0,15 / 0,22) y `bdt_nomich[_h1]` (MC de 6 GeV sin
+  `cnn_michel`, `michel_own` ni `nmich10`, 0,24 / 0,18). `measB_data.C` y `dataMC_bdtcontrol.C` leen ahora las entradas del
+  fichero de pesos (`bdt_reader_vars.h`; nominal idéntico: 477,0 / 0,977); `measB_thr.C` con `cand2` compara dos BDT con el mismo
+  bootstrap. (1) **BDT de 3 GeV a 3 GeV:** 0,949 frente a 0,945 (dif. +0,005 +- 0,081) y el barrido cae igual (1,17 a 0,10 ->
+  0,83 a 0,40): **el momento de entrenamiento no es la causa**. A 6 y 7 GeV: +0,07 +- 0,06, +0,01 +- 0,09. (2) **Sin el Michel:**
+  6 y 7 GeV iguales (+0,02 +- 0,07, +0,02 +- 0,10); **3 GeV 0,945 -> 0,767 (-0,178 +- 0,082, -2,2 sigma)**, barrido casi plano
+  0,77-0,85: el BDT se apoya más en las variables de la K y a 3 GeV los datos tienen menos "K" (encaja con la cola alta del
+  nominal, 0,74, y con la hipótesis k_n = 0 a 3 GeV, sin confirmar con el haz de K). El Michel no es la causa de la caída.
+  (3) **1 GeV (pasada xs local, sin escala de carga de sus runs ni TRKSMEARP propio; datos 62.734 sucesos, MC 9.424):**
+  mu/pi del haz que paran (MC 568, datos 4.366 candidatos) y protones (1.756 / 9.020) no llegan al corte (no hay K en el inicio):
+  no miden la eficiencia sobre la señal, solo el modelado del cuerpo de la salida. mu/pi: fracción sobre umbral datos/MC
+  1,11 (-0,20), 0,86 (-0,10), 0,77 +- 0,15 (0,00), 0,71 +- 0,29 (0,10) con el nominal; igual con el de 3 GeV y sin el Michel:
+  la cola del BDT de los mu va baja en datos con los tres BDT. Protones: plano dentro de errores. Entradas de los mu: michel_own y
+  nmich10 1,16, cnn_michel 0,88, carga (sin calibrar) 0,88-0,95, as_mean5 1,53 (inicio en la cara: actividad del haz, no vale).
+  Límite: MC de 1 GeV pequeño. Siguiente propuesto: calibrar la carga de los runs de 1 GeV y repetir; sistemático de eficiencia.
