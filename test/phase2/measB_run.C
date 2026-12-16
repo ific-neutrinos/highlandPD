@@ -51,7 +51,7 @@ int measB_run(const char* cfg, int pBeam, const char* overrides = ""){
                        "bkgMode", "emCut", "zMu", "gapCut", "corrFile", "ccalUnits", "seed", "outRoot", "beamW", "toyOut", "beamComp"};
   for(const char* r : req)if(!kv.count(r)){ printf("ERROR: falta la clave %s en %s (sección común o [%d])\n", r, cfg, pBeam); return 1; }
   // entorno de measB_mock.C: solo las MEASB_* del fichero (vacío = sin definir; las heredadas del shell se quitan)
-  for(const char* e : {"MEASB_SIGSHAPE", "MEASB_FREEWIDTH", "MEASB_FITLO", "MEASB_SMOOTHDEG", "MEASB_PDSHIFT", "MEASB_PDCATW"})unsetenv(e);
+  for(const char* e : {"MEASB_SIGSHAPE", "MEASB_FREEWIDTH", "MEASB_FITLO", "MEASB_SMOOTHDEG", "MEASB_PDSHIFT", "MEASB_PDCATW", "MEASB_FITOUT"})unsetenv(e);
   for(auto& p : kv)if(p.first.rfind("MEASB_", 0) == 0 && !p.second.empty())setenv(p.first.c_str(), p.second.c_str(), 1);
   // cabecera del log
   const std::string hpd = gSystem->Getenv("HIGHLANDPDROOT") ? gSystem->Getenv("HIGHLANDPDROOT") : "";

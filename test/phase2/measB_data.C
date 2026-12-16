@@ -262,6 +262,23 @@ int measB_data(const char* xs, const char* data, const char* weights, double cut
     if(gFreeScale)printf("; escala del momento de rango s = %.4f +- %.4f", gLastScale, gLastScaleErr);
     if(gSigMode && gFreeWidth)printf("; anchura de la señal w = %.4f +- %.4f (sigma %.2f MeV/c)", gLastWidth, gLastWidthErr, gSig[1]*gLastWidth);
     printf("\n");
+    // 16-dic, solo salida: MEASB_FITOUT=<fichero.root> guarda el espectro de datos y las componentes del ajuste nominal (mu de K,
+    // pi de K->pi pi0, resto del fondo), por especie (sufijo _s0 pi, _s1 K), para dibujar el ajuste (measB_techplots_1216.C)
+    if(getenv("MEASB_FITOUT") && getenv("MEASB_FITOUT")[0]){
+      double par[5]; double n0, e0; Fit(*hAll[1][s], tK, tP, n0, e0, par); const double sc = gLastScale;
+      TH1D cK(*hAll[1][s]), cP(*hAll[1][s]), cB(*hAll[1][s]); for(TH1D* x : {&cK, &cP, &cB}){ x->Reset(); x->SetDirectory(nullptr); }
+      for(int b = 1; b <= nb; b++){ const double x = cK.GetBinCenter(b), u = (x - x0)/100;
+        const double vK = gSigMode ? SigBin(x, sc, gLastWidth) : sc == 1 ? tK.GetBinContent(b) : std::max(0., tK.Interpolate(x/sc))/sc;
+        const double vP = sc == 1 ? tP.GetBinContent(b) : std::max(0., tP.Interpolate(x/sc))/sc;
+        const TH1D* tb = (gBkgMode == 3 || gBkgMode == 4) ? gTBs : gTB;
+        const double bk = gBkgMode == 0 ? std::exp(par[2] + par[3]*u + par[4]*u*u) : par[2]*tb->GetBinContent(b)*((gBkgMode == 2 || gBkgMode == 4) ? 1 + par[3]*u : 1);
+        cK.SetBinContent(b, par[0]*vK); cP.SetBinContent(b, par[1]*vP); cB.SetBinContent(b, bk); }
+      TFile fo(getenv("MEASB_FITOUT"), s == 0 ? "RECREATE" : "UPDATE");
+      TH1D d(*hAll[1][s]); d.Write(Form("data_s%d", s)); cK.Write(Form("fitK_s%d", s)); cP.Write(Form("fitKpi2_s%d", s)); cB.Write(Form("fitBkg_s%d", s));
+      TH1D info("info", "", 6, 0, 6); info.SetBinContent(1, n0); info.SetBinContent(2, e0); info.SetBinContent(3, gLastChi2); info.SetBinContent(4, gLastNdf);
+      info.SetBinContent(5, sc); info.SetBinContent(6, nBeam[1][s]); info.Write(Form("info_s%d", s));
+      printf("   componentes del ajuste en %s (especie %d)\n", getenv("MEASB_FITOUT"), s);
+    }
     // estadística de las plantillas (como en measB_mock)
     double eTpl = 0;
     { TRandom3 rnd(12345); std::vector<double> v;
