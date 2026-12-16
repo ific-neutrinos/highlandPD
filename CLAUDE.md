@@ -21,6 +21,11 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 
 ## Estado actual (15-dic-2026; detalle en las notas)
 
+- **16-dic (notas del usuario sobre B, `technote/notes_B.txt`):** nota técnica `01b1aa0`: capítulo nuevo de sistemáticos
+  (`8_syst/syst.tex`, tras A y C; la calorimetría sale del cap. 5) y B revisada (fondo contado no se resta, calidad del haz y
+  clasificación con datos, ajustes a datos, peso del momento antes/después, fig. 40 como datos - MC). Macros `technote_B_1216.C`
+  y `measB_techplots_1216.C`; `MEASB_FITOUT` en `measB_data.C` (`aea5287`). Visto: calidad del haz datos/MC 0,87-0,94; final
+  del haz con ~20-30 % más piones en datos tras el primer hueco (el factor 1,7 de los mu puede estar inflado).
 - **HANDOFF PARA EL 16-DIC (actualizado 15-dic, ~23:30 CST; lo primero).** Plan: `notes/mapa_proyecto.md` (fases 0-4).
   Detalle de hoy: `analisis_produccion.md` (entrada "Pendiente de 3 GeV con el umbral", puntos 1-11) y `congelacion_B.md`
   (sección 9: pesos del haz). Estado de las fases: 0.1 y 0.2 hechas; 0.3 (push, remoto de la nota, CERNBox) del usuario;
