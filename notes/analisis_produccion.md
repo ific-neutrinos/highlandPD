@@ -1745,3 +1745,16 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   la cola del BDT de los mu va baja en datos con los tres BDT. Protones: plano dentro de errores. Entradas de los mu: michel_own y
   nmich10 1,16, cnn_michel 0,88, carga (sin calibrar) 0,88-0,95, as_mean5 1,53 (inicio en la cara: actividad del haz, no vale).
   Límite: MC de 1 GeV pequeño. Siguiente propuesto: calibrar la carga de los runs de 1 GeV y repetir; sistemático de eficiencia.
+- **Escala de la carga de los runs de 1 GeV (16-dic, todo en local).** Volcados de la partícula del haz (sample 3, sin
+  corrección del MC ni escala) de los 1.974 minitrees de datos y 2.000 de MC (`1GeV_xs/dump_{data,mc}_1GeV.root`), `calib_flat.C`
+  con facesStartMin -1e9 -> `calib/flat_1GeV.root` (datos 7.040 trazas, MC 1.239); sesgo de muestra del MC (`calib_mcbias.C`):
+  **lnBias -0,0320 +- 0,0012** (0,9685; el 14-dic con 400 minitrees 0,972); `calib_runscale.C` con los cuatro planos y
+  `lnBias "0,0,0,-0.0320"` -> **26 runs de 1 GeV, s = 0,984-1,005** (5311 con pendiente, chi2 120, s 0,990-1,005); los 43 runs
+  anteriores idénticos. Tabla instalada en `src/pdCorrections/data/dataChargeScale.dat` (69 runs; solo cambia 1 GeV).
+  TRKSMEAR de 1 GeV (`calib/trksmear_1GeV.log`): 1,6 +- 0,5 % (0-15 grados), 2,3 +- 0,3 % (15-30): compatible con el de 6 GeV
+  (por defecto), sin línea TRKSMEARP 1. Pasada de datos repetida (`1GeV_xs/xs_data_1GeV_cs.root`) y control del BDT
+  (`1GeV_xs/bdtctl_cs/`): casi igual que sin escala (era ~1 %). mu/pi: datos/MC sobre umbral 1,11 / 0,87 / 0,79 / 0,81 / 0,76
+  (-0,20 a 0,10), igual con los tres BDT; protones planos hasta 0,05. **Lo que queda no es la calibración de los datos:**
+  dedx_stop 0,95-0,96 y ar_charge10_cal 0,87-0,89 (datos/MC) en mu y protones del haz de 1 GeV (MC alto cerca de la parada;
+  a 6 GeV con protones secundarios ~0,97). Repesado del MC variable a variable (umbral -0,10, 0,866): solo as_mean5_cal (0,94;
+  no vale aquí: inicio en la cara) y cnn_michel (0,92) lo acercan a 1; MC de 1 GeV pequeño (128 mu sobre el umbral).
