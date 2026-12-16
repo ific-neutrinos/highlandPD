@@ -19,8 +19,24 @@ Este fichero es corto a propósito (se carga en cada turno). El detalle está en
 - `notes/congelacion_B.md`: congelación de B antes de desblindar (15-dic): selección, BDT, ajuste, sistemáticos, regla de 1 GeV y lo que falta decidir.
 - `notes/camino_prd.md`: hoja de ruta hasta mandar A, B y C a PRD (27-nov): qué falta, por dependencias, camino crítico y alcance del primer artículo.
 
-## Estado actual (15-dic-2026; detalle en las notas)
+## Estado actual (16-dic-2026; detalle en las notas)
 
+- **HANDOFF PARA EL 17-DIC (16-dic noche; lo primero).** Pregunta del usuario: ¿la caída de datos/MC con el umbral del BDT
+  es por entrenar solo a 6 GeV? **No** (BDT entrenado a 3 GeV: igual, +0,005 +- 0,081 a 3 GeV). Sin las variables del Michel:
+  6/7 GeV iguales, **3 GeV 0,945 -> 0,767 (-2,2 sigma)** (variables de la K a 3 GeV). 1 GeV en local: pasada xs, escala de carga de
+  sus 26 runs (0,984-1,005, en `dataChargeScale.dat`, `8308bf7`), control del BDT con mu/pi del haz: la cola baja en datos con
+  los tres BDT (1,11 -> 0,79); queda el MC cerca de la parada (dedx_stop 0,95, carga 0,87-0,89). Detalle y ficheros:
+  `analisis_produccion.md` (final, 16-dic). **Sistemático de eficiencia: puse 17 / 4 / 6 % (máximo de 12 comparaciones con la
+  estadística restada en cuadratura) y está en la nota técnica (`c152166`, `sec:syst:bdtalt`, tabla de estado, resumen de B);
+  el usuario lo RECHAZA ("una barbaridad, sobreestimado"): hay que reevaluarlo.** Ya visto: las 12 juntas chi2 13,8/12 (p 0,32;
+  correladas, aproximado); sigma_sys para chi2/ndf = 1: 3 GeV 8,7 % (p 0,05), 6 y 7 GeV 0, todas 2,8 %; una a 2,2 sigma de 12 pasa
+  el 31 % de las veces. **Propuesta (sin decidir):** (1) Barlow: barrido, BDT alternativos y haz de K = comprobaciones, no el
+  número; (2) tamaño = entradas del BDT variadas según las muestras de control (cósmicos con T0, protones, mu de 1 GeV) y
+  propagadas con toys; (3) la tensión de 3 GeV (variables de la K) como pendiente con nombre, y solo lo que no cubra (2).
+  Pregunta abierta al usuario: quitar el 17 / 4 / 6 % de la nota y dejar esas pruebas como comprobaciones con el chi2.
+  Herramientas nuevas: `bdt_reader_vars.h` (entradas del BDT del fichero de pesos; `measB_data.C`, `dataMC_bdtcontrol.C`),
+  `measB_thr.C` con `cand2` (dos BDT en el mismo bootstrap), `measB_techplots_1216b.C`. Commits sin subir: highlandPD hasta el
+  de este handoff (desde `0353406`), nota técnica hasta `c152166`.
 - **16-dic (notas del usuario sobre B, `technote/notes_B.txt`):** nota técnica `01b1aa0`: capítulo nuevo de sistemáticos
   (`8_syst/syst.tex`, tras A y C; la calorimetría sale del cap. 5) y B revisada (fondo contado no se resta, calidad del haz y
   clasificación con datos, ajustes a datos, peso del momento antes/después, fig. 40 como datos - MC). Macros `technote_B_1216.C`

@@ -1764,3 +1764,7 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   (la parte de 3 GeV, de las variables de la K, no se cancela; suelo común 1,6 % de la pendiente combinada). Igual que la
   precisión del haz de K (~17 %). Domina 3 GeV y los cocientes dobles. Pendiente: como toys y con los pesos del haz.
   Figura `B_thr_bdtalt` (`measB_techplots_1216b.C`, solo logs).
+- **El 17 / 4 / 6 % RECHAZADO por el usuario (16-dic noche: sobreestimado; reevaluar).** Máximo de comparaciones ruidosas con
+  resta en cuadratura = sesgado hacia arriba. Las 12 diferencias (2 BDT alternativos + umbral -0,03 y +0,05, a 3/6/7 GeV):
+  chi2 frente a 0: 3 GeV 9,46/4 (p 0,05), 6 GeV 2,37/4, 7 GeV 1,94/4, todas 13,8/12 (p 0,32); sigma_sys común con chi2/ndf = 1:
+  8,7 % / 0 / 0, todas 2,8 % (diferencias correladas: aproximado). Propuesta en el handoff de `CLAUDE.md`.
