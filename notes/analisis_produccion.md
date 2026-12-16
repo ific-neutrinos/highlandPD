@@ -1758,3 +1758,9 @@ evento a evento; (1) datos/MC con SCE; (2) reajustar cortes geométricos; (3) re
   dedx_stop 0,95-0,96 y ar_charge10_cal 0,87-0,89 (datos/MC) en mu y protones del haz de 1 GeV (MC alto cerca de la parada;
   a 6 GeV con protones secundarios ~0,97). Repesado del MC variable a variable (umbral -0,10, 0,866): solo as_mean5_cal (0,94;
   no vale aquí: inicio en la cara) y cnn_michel (0,92) lo acercan a 1; MC de 1 GeV pequeño (128 mu sobre el umbral).
+- **Primera estimación del sistemático de la eficiencia sobre la señal (16-dic, nota técnica `sec:syst:bdtalt`):** máximo, por
+  momento, de (1) el cambio con el umbral en d de -0,03 a +0,05 y (2) la diferencia con los BDT alternativos, con la parte
+  estadística restada en cuadratura (errores del bootstrap común): **17 / 4 / 6 % a 3 / 6 / 7 GeV; 6/3 ~17 %, 7/3 ~18 %**
+  (la parte de 3 GeV, de las variables de la K, no se cancela; suelo común 1,6 % de la pendiente combinada). Igual que la
+  precisión del haz de K (~17 %). Domina 3 GeV y los cocientes dobles. Pendiente: como toys y con los pesos del haz.
+  Figura `B_thr_bdtalt` (`measB_techplots_1216b.C`, solo logs).
